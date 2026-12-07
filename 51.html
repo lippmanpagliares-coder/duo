@@ -1371,15 +1371,15 @@ function layoutName(){
  if(nmIn.value!==nameBuf&&document.activeElement!==nmIn)nmIn.value=nameBuf}
 const TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;
 const TB=[
- {k:'fire',x:W-44,y:H-74,r:22,l:'ATIRAR',c:'255,80,80'},
- {k:'e',x:W-94,y:H-58,r:15,l:'E',c:'255,220,80'},
- {k:'f',x:W-86,y:H-100,r:11,l:'F',c:'80,255,140'},
- {k:'arma',x:W-42,y:H-122,r:12,l:'ARMA',c:'200,140,255'},
- {k:'k',x:W-128,y:H-92,r:11,l:'K',c:'160,220,255'},
- {k:'q',x:W-138,y:H-52,r:10,l:'Q',c:'255,170,60'},
- {k:'r',x:W-164,y:H-70,r:10,l:'R',c:'80,140,255'},
- {k:'b',x:W-160,y:H-100,r:10,l:'B',c:'120,255,120'},
- {k:'menu',x:W-16,y:56,r:11,l:'≡',c:'255,255,255'}];
+ {k:'fire',x:W-44,y:H-80,r:22,l:'ATIRAR',c:'255,80,80'},
+ {k:'e',x:W-97,y:H-60,r:16,l:'USAR',c:'255,220,80'},
+ {k:'f',x:W-93,y:H-108,r:13,l:'AÇÃO',c:'80,255,140'},
+ {k:'arma',x:W-44,y:H-132,r:13,l:'ARMA',c:'200,140,255'},
+ {k:'k',x:W-136,y:H-96,r:13,l:'SOCO',c:'160,220,255'},
+ {k:'q',x:W-140,y:H-55,r:13,l:'COMER',c:'255,170,60'},
+ {k:'r',x:W-177,y:H-76,r:13,l:'BEBER',c:'80,140,255'},
+ {k:'b',x:W-176,y:H-114,r:13,l:'OBRAS',c:'120,255,120'},
+ {k:'menu',x:W-18,y:58,r:13,l:'MENU',c:'255,255,255'}];
 let joy=null;const tBtn={};
 function tpos(t){const r=cv.getBoundingClientRect();return{x:(t.clientX-r.left)/r.width*W,y:(t.clientY-r.top)/r.height*H}}
 function btnAt(p){if(scene!=='play'||ui==='pause'&&false)return null;return TB.find(b=>Math.hypot(p.x-b.x,p.y-b.y)<b.r+6)}
@@ -1411,7 +1411,7 @@ function drawTouch(){
  else{ctx.globalAlpha=.18;circ(64,H-110,30,'#fff');ctx.globalAlpha=.5;txt('andar',64,H-114,'#fff','center',7);ctx.globalAlpha=1}
  for(const b of TB){if(ui==='pause'&&b.k!=='menu')continue;const on=Object.values(tBtn).includes(b.k);
   ctx.fillStyle='rgba('+b.c+','+(on?.55:.25)+')';ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,6.283);ctx.fill();
-  ctx.strokeStyle='rgba('+b.c+',.8)';ctx.lineWidth=1;ctx.stroke();txt(b.l,b.x,b.y-(b.r>15?4:3),'#fff','center',b.r>15?7:6)}}
+  ctx.strokeStyle='rgba('+b.c+',.8)';ctx.lineWidth=1;ctx.stroke();txt(b.l,b.x,b.y-(b.r>15?4:3),'#fff','center',b.r>15?7:5)}}
 // ================== CONTROLE (Xbox e outros) ==================
 // Analógico esq: andar | Analógico dir: mirar | RT: atirar | A: E (usar) | X: F (hackear) | Y: B (construir)
 // B: voltar/menu | LT: K (soco/pisada) | LB/RB: trocar arma | Cruz: Q comer, R beber, H kit, G PEM | Start: menu | View: livros
@@ -2470,7 +2470,7 @@ function drawHUD(){
  const row1=['rocha','gelo','sucata','peca','nucleo','celula'],row2=['comida','agua','semente','medkit','pem','roda','motor','camera'];
  [row1,row2].forEach((row,ri)=>{const sp=(W-152)/row.length;row.forEach((k,i)=>{const x=ix+5+i*sp,y=iy+4+ri*11;F(x,y+1,5,5,ITEMS[k][1]);txt(ITEMS[k][0]+' '+(INV[k]||0),x+7,y,INV[k]?'#ddd':'#666','left',row.length>6?6:7)})});
  // prompt
- if(action&&ui!=='build'){ctx.font='bold 8px monospace';const tw=ctx.measureText(action.txt).width+10;panel(W/2-tw/2,H-62,tw,13,'#fd4');txt(action.txt,W/2,H-59,'#fd4','center',8)}
+ if(action&&ui!=='build'){const at=TOUCH?action.txt.split('[E]').join('[USAR]').split('[F]').join('[AÇÃO]'):action.txt;ctx.font='bold 8px monospace';const tw=ctx.measureText(at).width+10;panel(W/2-tw/2,H-62,tw,13,'#fd4');txt(at,W/2,H-59,'#fd4','center',8)}
  // boss
  if(raid){F(W/2-81,44,162,7,'#000');F(W/2-80,45,160*Math.max(0,raid.hp/100),5,raid.hp<35?'#f44':'#4f8');txt('ATAQUE À BASE - Onda '+Math.max(1,raid.wave)+'/'+raid.waves+'  -  Base '+Math.max(0,raid.hp|0)+'%',W/2,35,'#f84','center',7)}
  if(P.inRover){F(W/2-41,H-74,82,6,'#000');F(W/2-40,H-73,80*rover.en/100,4,rover.en<25?'#f44':'#fd4');txt(rover.kind==='jipe'?'BATERIA DO JIPE':'BATERIA DO VEÍCULO',W/2,H-83,'#fd4','center',6)}
