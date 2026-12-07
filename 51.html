@@ -85,7 +85,7 @@ const TD={0:{n:'Regolito'},1:{n:'Cratera'},2:{n:'Rocha',solid:1,mine:'rocha',hp:
 const ITEMS={rocha:['Rocha','#9a95a0','R'],gelo:['Gelo','#aee8ff','G'],sucata:['Sucata','#c07a44','S'],peca:['Peças','#5cf','P'],
 nucleo:['Núcleo','#f6e','N'],celula:['Célula','#d7f','Ce'],comida:['Comida','#fa4','C'],agua:['Água','#48f','A'],
 semente:['Semente','#7d4','Se'],medkit:['Kit Méd','#f55','K'],pem:['PEM','#ff4','PEM'],
-roda:['Roda','#555','Rd'],motor:['Motor','#c96','Mt'],camera:['Câmera','#f66','Cm'],torreta:['Torreta','#7f7','Tr'],glitch:['Glitch','#f0f','Gl'],cristal:['Cristal','#7ff','Cr']};
+roda:['Roda','#555','Rd'],motor:['Motor','#c96','Mt'],camera:['Câmera','#f66','Cm'],torreta:['Torreta','#7f7','Tr'],glitch:['Glitch','#f0f','Gl'],cristal:['Cristal','#7ff','Cr'],papel:['Papel','#eee','Pp'],enmech:['Energia de Mech','#ff0','EM']};
 const WPN=[
  {n:'Rifle Atordoador',cd:.22,spd:300,dmg:0,stun:2,ammo:0,col:'#7cf',pel:1,spr:.03,snd:'shoot'},
  {n:'Pistola de Plasma',cd:.3,spd:300,dmg:2.5,stun:.3,ammo:1,col:'#e6f',pel:1,spr:.04,snd:'plasma'},
@@ -119,7 +119,8 @@ const RECIPES=[
  {n:'Nave: Mísseis (tecla K)',c:{sucata:12,peca:10,nucleo:3},flag:'shipMissile'},
  {n:'Nave: Casco Reforçado',c:{sucata:14,peca:6,nucleo:2},flag:'shipHull'},
  {n:'Cachorro-Robô Pipoca',c:{sucata:8,peca:6,nucleo:1},flag:'dog'},
- {n:'Núcleo Estelar (+1 ponto de habilidade)',c:{cristal:3,nucleo:2},give:{},sp:1}];
+ {n:'Núcleo Estelar (+1 ponto de habilidade)',c:{cristal:3,nucleo:2},give:{},sp:1},
+ {n:'Estação de Mechs (monta mechs da garagem)',c:{sucata:20,peca:10,nucleo:2},flag:'mechSt'}];
 const BL=['parede','piso','porta','bancada','estufa','purificador','gerador','cama','lampada','torreta'];
 const BUILD={
  parede:{n:'Parede',c:{rocha:2},solid:1},piso:{n:'Piso',c:{rocha:1}},porta:{n:'Porta',c:{rocha:1,sucata:1}},
@@ -148,6 +149,7 @@ const EN={
  suca:{n:'Sucateiro',hp:3,st:3,spd:95,r:5,loot:{sucata:[2,3],peca:[0,1]}},
  guard:{n:'Guardião do Portão',hp:40,st:26,spd:18,r:12,loot:{sucata:[4,6],peca:[3,5]},nuc:1},
  eco:{n:'Echo',hp:60,st:20,spd:60,r:7,loot:{nucleo:[3,3],peca:[4,4]}}};
+EN.guard.loot.enmech=[1,1];['gprime','rainha','drako','titan','rgelo','dlava','smiler','levi','axion'].forEach(k=>EN[k].loot.enmech=[1,2]);
 const EW=240,EH=56,RY=28,BX=[4,64,124,184],WALLX=14,COVER=10;
 const VX=[24,44,76,104,142,164,196],HY2=[8,46],VXS=new Set();VX.forEach(x=>{VXS.add(x);VXS.add(x+1)});
 const ZN=['Zona 1: Cidade Velha','Zona 2: Floresta Cinza','Zona 3: Distrito Industrial','Zona 4: Fortaleza de AXION'];
@@ -633,7 +635,7 @@ function pemBlast(x,y){spark(x,y,40,'#ff4',140,.6);spark(x,y,20,'#7cf',100,.5);s
  for(const e of ents)if(!e.dead&&Math.hypot(e.x-x,e.y-y)<64){if(EN[e.type].boss)hurtEnemy(e,0,20);else hurtEnemy(e,0,e.mst)}}
 function hurtPlayer(dmg){if(P.down||P.iv>0||scene!=='play'||winT>0)return;dmg*=1-.15*UP.armor;if(markOn())dmg*=.8;
  if(isSpace()&&FL.shipHull)dmg*=.6;
- if(P.inMech){mech.hp-=dmg*.6;P.iv=.15;flash=.1;snd('ehit');if(mech.hp<=0){mech.hp=0;spark(P.x,P.y-10,30,'#fa4',110,.6);snd('boom');shake=8;exitMech();msg('O Mini Mech quebrou! Deixe ele parado pra se consertar.','#f88',4)}return}
+ if(P.inMech){mech.hp-=dmg*.6*(mech.shield?.6:1);P.iv=.15;flash=.1;snd('ehit');if(mech.hp<=0){mech.hp=0;spark(P.x,P.y-10,30,'#fa4',110,.6);snd('boom');shake=8;exitMech();msg('O Mini Mech quebrou! Deixe ele parado pra se consertar.','#f88',4)}return}
  dmg=shieldAbsorb(dmg);if(dmg<=0){P.iv=.15;return}P.hp-=dmg;P.iv=.3;shake=Math.max(shake,4);flash=.25;snd('hurt');if(P.hp<=0)die()}
 function die(){if(PVP&&world.kind==='pvp'){pvpDeath();return}if(mpOn()&&sameWorld()&&!P.down&&scene==='play'){downPlayer();return}realDie()}
 function realDie(){if(SVM)survEnd();P.down=false;P.inRover=false;P.inMech=false;raid=null;scene='dead';sceneT=0;ui=null;trans=null;talk=[];
@@ -690,7 +692,7 @@ function objAction(o){
 }
 function openCrate(o){
  o.open=true;snd('pick');spark(o.x,o.y,10,'#c96',50);
- const pool=[['comida',1,2],['agua',1,2],['sucata',1,3],['semente',1,2],['peca',1,2],['celula',2,6],['medkit',1,1],['gelo',1,2]];
+ const pool=[['comida',1,2],['agua',1,2],['sucata',1,3],['semente',1,2],['peca',1,2],['celula',2,6],['medkit',1,1],['gelo',1,2],['papel',1,2]];
  let yy=0;for(let i=0;i<3;i++){const p=pool[Math.random()*pool.length|0],n=RI(p[1],p[2]);INV[p[0]]+=n;if(p[0]==='sucata')FL.sucCol=(FL.sucCol||0)+n;texts.push({x:o.x,y:o.y-10-yy,s:'+'+n+' '+ITEMS[p[0]][0],c:ITEMS[p[0]][1],l:1.6});yy+=8}
 }
 function getAction(){
@@ -698,8 +700,8 @@ function getAction(){
  if(inInterior()){const a=interiorAction();if(a)return a}
  {const ra=reviveAction();if(ra)return ra;const ga=giftAction();if(ga)return ga;const da=dogAction();if(da)return da;const ta=trophyAction();if(ta&&!npcs.some(n=>Math.hypot(n.x-P.x,n.y-P.y)<24))return ta}
  if(P.inRover)return{txt:'[E] Sair do veículo   (bateria '+(rover.en|0)+'%)',act:exitRover};
- if(P.inMech)return{txt:'[E] Sair do mech   (mech '+(mech.hp|0)+'/150)',act:exitMech};
- if(mech&&Math.hypot(mech.x-P.x,mech.y-P.y)<24)return{txt:'[E] Pilotar o Mini Mech   ('+(mech.hp|0)+'/150)',act:enterMech};
+ if(P.inMech)return{txt:'[E] Sair do mech   (mech '+(mech.hp|0)+'/'+(mech.mhp||150)+')',act:exitMech};
+ if(mech&&Math.hypot(mech.x-P.x,mech.y-P.y)<24)return{txt:'[E] Pilotar o '+(mech.def?mech.def.n:'Mini Mech')+'   ('+(mech.hp|0)+'/'+(mech.mhp||150)+')',act:enterMech};
  if(world===earth){for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const tx=Math.floor(P.x/T)+dx,ty=Math.floor(P.y/T)+dy,t=gt(earth,tx,ty);if(t===31){let bi=0;MET_X.forEach((mx_,i)=>{if(Math.abs(mx_-tx)<Math.abs(MET_X[bi]-tx))bi=i});return{txt:'[E] Descer no metrô ('+MET_N[bi]+')',act:()=>enterInterior('metro',{i:bi})}}if(t===32)return{txt:'[E] Entrar no prédio',act:()=>enterInterior('inside',{key:tx*1000+ty})}}}
  if(world===earth&&earth.labTerm){for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const tx=Math.floor(P.x/T)+dx,ty=Math.floor(P.y/T)+dy;if(gt(earth,tx,ty)===30)return{txt:'[E] Ler o diário do computador',act:()=>readLog(tx,ty)}}}
  if(rover&&Math.hypot(rover.x-P.x,rover.y-P.y)<22)return{txt:'[E] Entrar no '+(rover.kind==='jipe'?'jipe':'veículo lunar'),act:enterRover};
@@ -1055,22 +1057,23 @@ function drawTutorial(sx,sy){
 }
 // ================== MINI MECH ==================
 let mech=null;
-function placeMech(x,y){mech=FL.mech?{x,y,hp:FL.mechHp??150,ang:Math.PI/2,walk:0,moving:false,scd:0}:null;P.inMech=false;if(mech&&hitWall(mech.x,mech.y,6)){mech.x=P.x+30;mech.y=P.y}}
-function enterMech(){if(mech.hp<20){msg('O mech está muito quebrado. Deixe ele parado um pouco pra consertar.','#f88',3);snd('err');return}
- P.inMech=true;P.x=mech.x;P.y=mech.y;snd('build');shake=4;msg('Pilotando o Mini Mech! Atire normal, [K] pisada, [E] sai.','#fd4',4)}
+function placeMech(x,y){mech=FL.mech?{x,y,hp:FL.mechHp??150,ang:Math.PI/2,walk:0,moving:false,scd:0}:null;if(mech&&FL.mechDef)applyMechDef(mech,FL.mechDef);P.inMech=false;if(mech&&hitWall(mech.x,mech.y,6)){mech.x=P.x+30;mech.y=P.y}}
+function enterMech(){if(mech.def&&mech.en<5){msg('A bateria do mech está vazia. Espere carregar.','#f88',3);snd('err');return}if(mech.hp<20){msg('O mech está muito quebrado. Deixe ele parado um pouco pra consertar.','#f88',3);snd('err');return}
+ P.inMech=true;P.x=mech.x;P.y=mech.y;snd('build');shake=4;msg('Pilotando o '+(mech.def?mech.def.n:'Mini Mech')+'! Atire normal, [K] '+(mech.def&&mech.def.leg>=2?'turbo':'pisada')+', [E] sai.','#fd4',4)}
 function exitMech(){P.inMech=false;mech.x=P.x;mech.y=P.y;for(const[dx,dy]of[[0,18],[18,0],[-18,0],[0,-18]])if(!hitWall(P.x+dx,P.y+dy,5)){P.x+=dx;P.y+=dy;break}snd('click')}
 function updMech(dt){if(!mech)return;mech.scd-=dt;
  if(P.inMech){mech.x=P.x;mech.y=P.y;mech.ang=P.ang;mech.walk=P.walk;mech.moving=P.moving;if(P.moving&&(P.walk*3.5|0)%2===0&&Math.random()<.2)shake=Math.max(shake,1.2)}
- else mech.hp=Math.min(150,mech.hp+3*dt);
- FL.mechHp=mech.hp}
-function mechShoot(){if(P.cd>0)return;P.cd=.13;mech.side=-(mech.side||1);
+ else mech.hp=Math.min(mech.mhp||150,mech.hp+3*dt);
+ FL.mechHp=mech.hp;updCustomMech(dt)}
+function mechShoot(){if(mech.def){cmShoot();return}if(P.cd>0)return;P.cd=.13;mech.side=-(mech.side||1);
  const c=Math.cos(P.ang),s=Math.sin(P.ang),px=-s*mech.side*9,py=c*mech.side*9;
  bullets.push({x:P.x+px+c*14,y:P.y-10+py+s*14,vx:c*330,vy:s*330,dmg:2.2,stun:.7,c:'#fd4',r:2,life:1,pl:1});snd('shoot');
  if(mpOn())mpSend({t:'shot',x:P.x+px+c*14|0,y:P.y-10+py+s*14|0,vx:c*330|0,vy:s*330|0,c:'#fd4'})}
-function mechStomp(){if(mech.scd>0)return;mech.scd=1.5;shake=Math.max(shake,7);snd('boom');
+function mechStomp(){if(mech.def){cmSpecial();return}if(mech.scd>0)return;mech.scd=1.5;shake=Math.max(shake,7);snd('boom');
  for(let i=0;i<26;i++){const a=i/26*6.283;parts.push({x:P.x+Math.cos(a)*12,y:P.y+8+Math.sin(a)*8,vx:Math.cos(a)*150,vy:Math.sin(a)*100,l:.4,ml:.4,c:'#aaa',s:2})}
  for(const e of ents){if(e.dead||e.buried||e.hacked)continue;if(Math.hypot(e.x-P.x,e.y-P.y)<44){hurtEnemy(e,5,3);ftxt(e.x,e.y-16,'PISOU!','#fd4')}}}
-function drawMech(x,y,ang,walk,moving,pilot,hp){
+function drawMech(x,y,ang,walk,moving,pilot,hp,def){
+ if(def)return drawCustomMech(x,y,ang,walk,moving,pilot,def,hp,(mech&&mech.fire||0)>0);
  const c=Math.cos(ang),s=Math.sin(ang),fx=c>=0?1:-1,w=moving?Math.sin(walk*7)*3|0:0,broken=hp<20;
  shadowE(x,y+12,13);
  // pernas
@@ -1671,7 +1674,7 @@ const TRACKS={
  estacao:{bpm:90,root:87,b:[0,N_,N_,7,N_,N_,5,N_,0,N_,N_,7,N_,N_,3,N_],l:[N_,19,N_,N_,17,N_,N_,15,N_,19,N_,N_,22,N_,N_,N_]},
  backrooms:{bpm:60,root:55,b:[0,N_,N_,N_,N_,N_,N_,N_,0,N_,N_,N_,N_,N_,N_,N_],l:[N_,N_,N_,N_,N_,N_,N_,N_,N_,N_,N_,N_,N_,N_,N_,N_],hum:1},
  boss:{bpm:150,root:82,b:[0,0,12,0,0,12,3,N_,0,0,12,0,5,N_,3,N_],l:[12,N_,15,N_,18,N_,17,N_,15,N_,12,N_,11,N_,12,N_]}};
-function curTrack(){if(scene==='title'||scene==='criar'||scene==='skined'||scene==='mundos'||scene==='name'||scene==='intro')return'titulo';if(scene==='ending'||scene==='dead')return'lua';if(!world)return'titulo';
+function curTrack(){if(scene==='title'||scene==='criar'||scene==='skined'||scene==='mundos'||scene==='meched'||scene==='name'||scene==='intro')return'titulo';if(scene==='ending'||scene==='dead')return'lua';if(!world)return'titulo';
  if(ents.some(e=>!e.dead&&(EN[e.type].boss||EN[e.type].mini)&&e.aggro&&Math.hypot(e.x-P.x,e.y-P.y)<420))return'boss';
  if(world===moon)return'lua';if(world===earth)return nightAmt()>.5?'noite':'terra';const k=world.kind;return k==='space'?'espaco':k==='metro'?'metro':k==='station'?'estacao':k==='backrooms'?'backrooms':'terra'}
 function note(freq,dur,type,vol){if(!AC||muted||!musOn)return;try{const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type=type;o.frequency.setValueAtTime(freq,t);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0005,t+dur);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+dur+.02)}catch(e){}}
@@ -1888,6 +1891,7 @@ function update(dt){
  else if(scene==='criar')updCriar();
  else if(scene==='skined')updSkinEd();
  else if(scene==='mundos')updMundos();
+ else if(scene==='meched')updMechEd();
  else if(scene==='intro'){const s=SLIDES()[slide];artT+=dt;
   const n=Math.min(s.t.length,Math.floor(sceneT*45));if(n>lastChars){if(n%2===0&&s.t[n-1]!==' ')snd('blip');lastChars=n}
   if(pressed.escape){scene='play';goMoon();return}
@@ -1902,6 +1906,7 @@ function updPlay(dt){
  if(trans){trans.t+=dt;if(trans.t>1&&!trans.done){trans.done=true;trans.fn()}if(trans.t>2)trans=null;return}
  if(JS){JS.t+=dt;shake=Math.max(0,shake-dt*10);if(JS.t>1.15)JS=null;else if(JS.t<.95)return}
  if(OPEN&&openInput(dt))return;
+ if(updMechTest(dt))return;
  if(pressed.m)muted=!muted;
  if(pressed.v)toggleGear('visor');if(pressed.z)toggleGear('mark');if(pressed.k){if(isSpace())shipMissile();else if(P.inMech)mechStomp();else punch()}if(isSpace()&&(pressed.f||pressed.shift))shipTurbo();updGear(dt);updBolts(dt);updShield(dt);
  if(pressed.n&&world===earth&&!ui)placeTurretEarth();
@@ -1916,7 +1921,9 @@ function updPlay(dt){
  if(pressed.l&&!ui){ui='lib';snd('click')}
  if(pressed.enter&&!ui)chatOpen();if(pressed.tab&&!ui){if(mpOn())ui='qchat';else chatOpen()}if(pressed.p&&(!ui||ui==='pause')){ui='prof';snd('click')}
  if(ui==='pause'&&M.click&&M.y>H-45&&M.y<H-31){ui='prof'}
- if(P.down)updDown(dt);if(!keys.e)reviveT=0;updChat(dt);updAch(dt);updRadio(dt);updSurvival(dt);updDog(dt);updBrBoss(dt);updPvp(dt);
+ if(P.down)updDown(dt);if(!keys.e)reviveT=0;updMechBuild();updChat(dt);updAch(dt);updRadio(dt);updSurvival(dt);updDog(dt);updBrBoss(dt);updPvp(dt);
+ if(ui==='craft'&&FL.mechSt&&(pressed.o||(M.click&&M.y>236&&M.y<252&&M.x>W/2-110&&M.x<W/2+110))){ui='garage';M.click=false;snd('click')}
+ if(ui==='garage'){garageInput();return}
  if(ui==='qchat')quickInput();if(ui==='give')giveInput();if(ui==='prof')profInput();
  if(ui==='book')bookInput();if(ui==='lib'||ui==='read')libInput();
  if(ui==='pause'||ui==='craft'||ui==='travel'||ui==='online'||ui==='cams'||ui==='book'||ui==='lib'||ui==='read'||ui==='qchat'||ui==='give'||ui==='prof'){menuInput();return}
@@ -1929,7 +1936,7 @@ function updPlay(dt){
  // movimento
  let mx=(P.inRover||P.down)?0:(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),my=(P.inRover||P.down)?0:(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);
  if(mx&&my){mx*=.707;my*=.707}
- const spd=P.inMech?62:74*(FL.useMark?(P.en>0?1.12:.72):1)*(1+.06*SKL('expl'));if(isSpace())updShip(dt);else if(OPEN&&OPEN.opt.voar&&world.kind==='aberto'){P.x=clamp(P.x+mx*spd*2.2*dt,8,world.w*T-8);P.y=clamp(P.y+my*spd*2.2*dt,8,world.h*T-8)}else moveBody(P,mx*spd*dt,my*spd*dt,5);P.moving=!!(mx||my);if(P.moving)P.walk+=dt;
+ const spd=P.inMech?(mech&&mech.def?mech.spd:62):74*(FL.useMark?(P.en>0?1.12:.72):1)*(1+.06*SKL('expl'));if(isSpace())updShip(dt);else if(OPEN&&OPEN.opt.voar&&world.kind==='aberto'){P.x=clamp(P.x+mx*spd*2.2*dt,8,world.w*T-8);P.y=clamp(P.y+my*spd*2.2*dt,8,world.h*T-8)}else moveBody(P,mx*spd*dt,my*spd*dt,5);P.moving=!!(mx||my);if(P.moving)P.walk+=dt;
  P.ang=Math.atan2(M.y+cam.y-P.y,M.x+cam.x-P.x);P.aimT=autoAim&&!P.inRover&&ui!=='build'?findAimTarget(P.ang):null;if(P.aimT)P.ang=Math.atan2(P.aimT.y-4-P.y,P.aimT.x-P.x);
  P.cd-=dt;P.iv-=dt;mineCd-=dt;
  if(ui==='build'){
@@ -1984,7 +1991,7 @@ function updBuilds(dt){if(!moon)return;const all=Object.assign({},moon.builds);i
  if(b.t==='purificador'&&b.gelo>0){b.tm=(b.tm||0)+dt;if(b.tm>=6){b.tm=0;b.gelo--;b.agua=(b.agua||0)+2}}}}
 function updEnemies(dt){
  if(mpMirror()){updMirror(dt);return}
- for(const e of ents)if(!e.dead){if(OPEN&&!OPEN.opt.robos&&!e.hacked)continue;if(e.hacked)updHacked(e,dt);else if(EN[e.type].boss||e.raid||Math.abs(e.x-P.x)<520||(REM&&sameWorld()&&Math.abs(e.x-REM.x)<520)){CUR_DM=(e.dm||1)*(1+.25*nightAmt())*DIF().dm;updEnemy(e,dt);CUR_DM=1}}
+ for(const e of ents)if(!e.dead){if(OPEN&&!OPEN.opt.robos&&!e.hacked){e.hit=Math.max(0,(e.hit||0)-dt);continue}if(e.dummy){e.hit=Math.max(0,(e.hit||0)-dt);e.anim=(e.anim||0)+dt;e.stun=0;continue}if(e.hacked)updHacked(e,dt);else if(EN[e.type].boss||e.raid||Math.abs(e.x-P.x)<520||(REM&&sameWorld()&&Math.abs(e.x-REM.x)<520)){CUR_DM=(e.dm||1)*(1+.25*nightAmt())*DIF().dm;updEnemy(e,dt);CUR_DM=1}}
  ents=ents.filter(e=>!e.dead);
 }
 function updFx(dt){
@@ -2736,6 +2743,7 @@ function draw(){
  if(scene==='criar')return drawCriar();
  if(scene==='skined')return drawSkinEd();
  if(scene==='mundos')return drawMundos();
+ if(scene==='meched')return drawMechEd();
  if(scene==='name'){drawStars();txt('Qual é o nome do soldado?',W/2,90,'#fd4','center',12);panel(W/2-90,115,180,24);
   txt(nameBuf+((gt_*2|0)%2?'_':' '),W/2,121,'#fff','center',12);txt('Digite e aperte ENTER',W/2,150,'#aaa','center',8);return}
  if(scene==='intro')return drawIntro();
@@ -2895,10 +2903,12 @@ function openInput(dt){if(!OPEN)return false;
  if(world&&world.kind==='aberto'){OPEN.saveT+=dt;if(OPEN.saveT>5){OPEN.saveT=0;saveOpen()}
   for(const k in ITEMS)INV[k]=999;P.o2=P.mo2;if(!OPEN.opt.fome){P.water=100;P.food=100}if(OPEN.opt.imortal)P.hp=P.mhp;
   WX.k=OPEN.opt.chuva?'chuva':'limpo';WX.t=9999;updWeather(dt)}
- if(M.click&&(!ui||ui==='build'||ui==='pintar'||ui==='robos'||ui==='opcoes'))for(const r of owBarRects())if(M.x>=r.x&&M.x<r.x+r.w&&M.y>=r.y&&M.y<r.y+r.h){M.click=false;snd('click');
-  if(r.k==='sair'){exitOpen();return true}if(r.k==='mech'){if(typeof mechSummonMenu==='function')mechSummonMenu();else msg('A Oficina de Mechs ainda vai chegar!','#7cf',3);return false}
+ if(M.click&&(!ui||ui==='build'||ui==='pintar'||ui==='robos'||ui==='opcoes'||ui==='mechs'))for(const r of owBarRects())if(M.x>=r.x&&M.x<r.x+r.w&&M.y>=r.y&&M.y<r.y+r.h){M.click=false;snd('click');
+  if(r.k==='sair'){exitOpen();return true}if(r.k==='mech'){mechSummonMenu();return false}
   ui=ui===r.k?null:r.k;return false}
  if(ui==='opcoes'){optInput();return true}
+ if(ui==='mechs'){mechsInput();return true}
+ if(world&&world.kind==='aberto')updMech(dt);
  if(ui==='pintar'){if(M.wheel){owTile=(owTile+M.wheel+OTILES.length)%OTILES.length;M.wheel=0}
   const bar=owBottomRects(OTILES.length);if(M.click)for(const r of bar)if(M.x>=r.x&&M.x<r.x+r.w&&M.y>=r.y&&M.y<r.y+r.h){owTile=r.i;M.click=false;snd('blip')}
   if(M.click&&M.x>W-70&&M.y>H-104&&M.y<H-90){owBig=!owBig;M.click=false;snd('click')}
@@ -2945,10 +2955,182 @@ function drawMundos(){drawStars();txt('MUNDO ABERTO',W/2,22,'#7f7','center',18);
    txt('Clique pra jogar',x+68,166,'#fd4','center',7);F(x+30,196,76,14,'#4a1a1a');txt('Apagar',x+68,199,'#f88','center',7)}
   else{txt('VAZIO',x+68,116,'#777','center',10);txt('Clique pra criar',x+68,166,'#fd4','center',7)}}
  txt('[Esc] voltar',W/2,H-18,'#aaa','center',7)}
+// ================== OFICINA DE MECHS ==================
+const MEK='revolucao51_mechs';
+const MP={
+ cab:[{n:'Cabine pequena',hp:20,wt:2,c:{sucata:6,peca:2}},{n:'Cabine média',hp:40,wt:4,c:{sucata:10,peca:4}},{n:'Cabine blindada',hp:80,wt:7,c:{sucata:16,peca:6,nucleo:1}}],
+ leg:[{n:'Duas pernas',spd:62,cap:16,wt:4,c:{sucata:8,peca:4}},{n:'Aranha (4 pernas)',spd:58,cap:22,wt:6,c:{sucata:12,peca:6,nucleo:1}},
+  {n:'Esteira de tanque',spd:46,cap:30,wt:7,hp:30,c:{sucata:14,peca:4,roda:2}},{n:'Rodas',spd:86,cap:12,wt:3,c:{sucata:6,peca:2,roda:4}}],
+ arm:[{n:'Nada',wt:0,c:{}},{n:'Metralhadora',wt:2,dps:16,c:{sucata:4,peca:3}},{n:'Canhão',wt:4,dps:12,c:{sucata:6,peca:4,nucleo:1}},{n:'Lança-chamas',wt:3,dps:15,c:{sucata:5,peca:4}},
+  {n:'Laser',wt:2,dps:11,c:{peca:6,nucleo:1,cristal:1}},{n:'Broca',wt:3,dps:15,c:{sucata:6,peca:2}},{n:'Escudo',wt:3,dps:0,c:{sucata:8}}],
+ bat:[{n:'Bateria pequena',t:90,wt:1,c:{celula:10}},{n:'Bateria média',t:180,wt:2,c:{celula:20,peca:2}},{n:'Bateria grande',t:300,wt:3,c:{celula:30,nucleo:1}}]};
+const MCOL=['#5c6248','#8a8d96','#d8dce4','#c33333','#3a6ad0','#e8c22a','#2a2a30','#40a050','#e07a2a','#8a4ad8','#e870b0','#7ad8e8'];
+const MPOW_LIM=80;
+const MECH_DEF=()=>({n:'Meu Mech',cab:1,leg:0,mot:1,arm:1,la:1,ra:1,bat:1,c1:'#5c6248',c2:'#d8b030'});
+function mechStats(d){const cab=MP.cab[d.cab],leg=MP.leg[d.leg],la=MP.arm[d.la],ra=MP.arm[d.ra],bat=MP.bat[d.bat];
+ const hp=60+cab.hp+d.arm*40+(leg.hp||0),wt=cab.wt+leg.wt+la.wt+ra.wt+bat.wt+d.mot*2+d.arm*3,cap=leg.cap+d.mot*4,heavy=wt>cap;
+ let spd=heavy?0:(leg.spd+d.mot*12)*(wt>cap*.8?.8:1);const dps=la.dps+ra.dps,shield=d.la===6||d.ra===6;
+ const pw=Math.round(hp/10+dps*1.6+spd/8+(shield?8:0)),c={};
+ const add=o=>{for(const k in o)c[k]=(c[k]||0)+o[k]};add(cab.c);add(leg.c);add(la.c);add(ra.c);add(bat.c);for(let i=0;i<d.mot;i++)add({motor:1,peca:2});for(let i=0;i<d.arm;i++)add({sucata:6});
+ const parts=4+d.mot+d.arm+(d.la?1:0)+(d.ra?1:0);c.papel=2+Math.floor(parts/3);const en=pw>MPOW_LIM?Math.ceil((pw-MPOW_LIM)/10):0;if(en)c.enmech=en;
+ return{hp,wt,cap,heavy,spd:Math.round(spd),dps,pw,shield,bat:bat.t,cost:c,en,time:30+parts*6,apelao:pw>MPOW_LIM}}
+function mkList(){try{return JSON.parse(localStorage.getItem(MEK)||'[]')}catch(e){return[]}}
+function mkStore(L){try{localStorage.setItem(MEK,JSON.stringify(L))}catch(e){}}
+function applyMechDef(m,d){const st=mechStats(d);m.def=d;m.mhp=st.hp;m.spd=st.spd;m.ben=st.bat;m.shield=st.shield;m.acd=[0,0];
+ if(m.hp==null||m.hp>m.mhp||FL.mechHp==null)m.hp=m.mhp;if(m.en==null)m.en=FL.mechEn??st.bat;return m}
+// ---------- desenho ----------
+function drawArm(ty,bx,by,c,s,c2,firing){
+ if(ty===1){const px=-s*1.5,py=c*1.5;pline(bx+c*2+px,by+s*2+py,bx+c*12+px,by+s*12+py,'#22241a',2);pline(bx+c*2-px,by+s*2-py,bx+c*12-px,by+s*12-py,'#33352a',2);if(firing)F(bx+c*13-1,by+s*13-1,3,3,'#fd4')}
+ else if(ty===2){pline(bx+c*2,by+s*2,bx+c*14,by+s*14,'#2a2a30',4);pline(bx+c*2,by+s*2-1,bx+c*14,by+s*14-1,'#5a5a64',1);F(bx+c*15-2,by+s*15-2,5,5,'#1a1a1e')}
+ else if(ty===3){circ(bx-c*3,by-s*3+2,3,'#c0502a');F(bx-c*3-1,by-s*3,2,1,'#f08a4a');pline(bx+c*2,by+s*2,bx+c*10,by+s*10,'#555',2);if(firing&&(gt_*20|0)%2){F(bx+c*11-2,by+s*11-2,4,4,'#fa4');F(bx+c*11-1,by+s*11-1,2,2,'#ff8')}}
+ else if(ty===4){pline(bx+c*2,by+s*2,bx+c*12,by+s*12,'#8a8d96',2);F(bx+c*13-1,by+s*13-1,3,3,'#f33');ctx.save();ctx.globalCompositeOperation='lighter';glow(bx+c*13,by+s*13,6,'255,60,60',.4);ctx.restore()}
+ else if(ty===5){const sp=gt_*30;for(let k=0;k<5;k++){const r=4-k*.7,xx=bx+c*(4+k*2.4),yy=by+s*(4+k*2.4);F(xx-r/2,yy-r/2,Math.max(1,r),Math.max(1,r),(k+(sp|0))%2?'#9a9aa4':'#c8c8d0')}}
+ else if(ty===6){const xx=bx+c*7,yy=by+s*7;F(xx-2,yy-7,5,14,shade(c2,-.2));F(xx-1,yy-6,3,12,c2);F(xx-1,yy-6,1,12,shade(c2,.3))}}
+function drawCustomMech(x,y,ang,walk,moving,pilot,d,hp,firing){
+ const c=Math.cos(ang),s=Math.sin(ang),fx=c>=0?1:-1,w=moving?Math.sin(walk*7)*3|0:0;
+ const c1=d.c1,c1h=shade(c1,.25),c1d=shade(c1,-.35),c2=d.c2,bw=[18,24,28][d.cab],bh=[14,18,20][d.cab],top=y-4-bh;
+ shadowE(x,y+12,bw/2+4);
+ // pernas
+ if(d.leg===0){F(x-9,y-4,6,12+w,c1d);F(x+3,y-4,6,12-w,c1d);F(x-11,y+8+w,9,4,'#26262c');F(x+2,y+8-w,9,4,'#26262c');F(x-11,y+8+w,9,1,c1h);F(x+2,y+8-w,9,1,c1h)}
+ else if(d.leg===1){[[-1,0],[1,1],[-1,1],[1,0]].forEach(([sx,ph],i)=>{const a=walk*8+ph*Math.PI,l=moving?Math.max(0,Math.sin(a))*3:0,kx=x+sx*(bw/2+5),ky=y-8-l+(i>1?3:0),fx2=x+sx*(bw/2+10)+(moving?Math.cos(a)*2:0),fy=y+9+(i>1?2:0)-l;
+  pline(x+sx*4,y-6,kx,ky,'#24222a',3);pline(kx,ky,fx2,fy,c1d,2);F(kx-1,ky-1,3,3,c2)})}
+ else if(d.leg===2){for(const sx of[-1,1]){const tx=x+sx*(bw/2)-4;F(tx,y-4,8,15,'#202026');F(tx,y-4,8,1,'#45454e');for(let k=0;k<4;k++)F(tx,y-3+((k*4+(moving?walk*40|0:0))%14),8,1,'#4a4a54');circ(tx+4,y-1,2,'#666');circ(tx+4,y+8,2,'#666')}}
+ else{for(const[sx,sy]of[[-1,0],[1,0],[-1,1],[1,1]]){const wx=x+sx*(bw/2-1),wy=y+2+sy*7;circ(wx,wy,4,'#1a1a1e');F(wx-1,wy-1,2,2,(moving&&(walk*20|0)%2)?'#888':'#aaa')}F(x-bw/2+2,y-4,bw-4,10,c1d)}
+ // motores (escapamento atras)
+ for(let i=0;i<d.mot;i++){const ex=x-fx*(bw/2+3)-2,ey=top+4+i*5;F(ex,ey,5,3,'#555');F(ex,ey,5,1,'#888');if(moving&&(gt_*15+i|0)%2){F(ex-fx*4+(fx>0?0:3),ey,3,3,'#fa4');F(ex-fx*5+(fx>0?1:3),ey+1,1,1,'#ff8')}}
+ // corpo
+ F(x-bw/2,top,bw,bh,c1);F(x-bw/2,top,bw,2,c1h);F(x-bw/2,top,2,bh,c1h);F(x+bw/2-2,top+2,2,bh-2,c1d);F(x-bw/2,top+bh-2,bw,2,c1d);
+ for(let i=0;i<d.arm;i++){F(x-bw/2-1,top+bh-5-i*3,bw+2,2,shade(c1,-.18));F(x-bw/2,top+bh-5-i*3,1,1,'#ccc');F(x+bw/2-1,top+bh-5-i*3,1,1,'#ccc')}
+ for(let i=0;i<4;i++)F(x-bw/2+3+i*(bw-6)/4,top+bh-4,3,1,i%2?c2:'#1a1a1a');
+ // bateria nas costas
+ const bx2=x-fx*(bw/2-5)-3;F(bx2,top-4,7,4,'#2a2a30');for(let i=0;i<=d.bat;i++)F(bx2+1+i*2,top-3,1,2,'#4f4');
+ // cabine
+ const cw=[8,10,12][d.cab];F(x-cw/2,top+3,cw,8,'#14202c');if(d.cab===2){F(x-cw/2,top+3,cw,1,c1d);F(x-cw/2,top+7,cw,1,c1d)}
+ if(pilot){F(x-3,top+5,6,5,'#e8c22a');F(x-2,top+6,4,2,'#1a1a20');F(x-1,top+6,1,1,'#8fd0f5')}
+ F(x-cw/2+1,top+4,2,3,'rgba(200,240,255,.4)');
+ pline(x-fx*(bw/2-3),top,x-fx*(bw/2-1),top-7,'#777');F(x-fx*(bw/2-1)-1,top-8,2,2,(gt_*2|0)%2?c2:'#222');
+ // bracos
+ for(const sd of[-1,1]){const ty=sd<0?d.la:d.ra,bx=x+sd*(bw/2+3),by=top+5;if(!ty)continue;F(bx-3,by-3,6,6,c1d);F(bx-3,by-3,6,1,c1h);drawArm(ty,bx,by,c,s,c2,firing)}
+ if(hp!=null&&hp<20&&(gt_*6|0)%2)for(let i=0;i<2;i++)F(x+R(-8,8),top-2+R(-3,3),2,2,'#888')}
+function drawMechPreview(x,y,d,t){scaled(x,y,1.3,()=>drawCustomMech(0,0,0,t,true,true,d,null,false))}
+// ---------- armas do mech montado ----------
+function cmShoot(){const d=mech.def;let any=false;
+ for(const k of[0,1]){const ty=k?d.ra:d.la;if(!ty||ty===6||mech.acd[k]>0)continue;any=true;const side=k?1:-1,c=Math.cos(P.ang),s=Math.sin(P.ang),ox=P.x-s*side*12+c*14,oy=P.y-12+c*side*6+s*14;
+  if(ty===1){mech.acd[k]=.12;bullets.push({x:ox,y:oy,vx:Math.cos(P.ang+R(-.04,.04))*340,vy:Math.sin(P.ang+R(-.04,.04))*340,dmg:2,stun:.5,c:'#fd4',r:2,life:1,pl:1});snd('shoot')}
+  else if(ty===2){mech.acd[k]=.9;bullets.push({x:ox,y:oy,vx:c*240,vy:s*240,dmg:10,stun:2,c:'#fa4',r:3,life:1.5,pl:1,splash:28});snd('boom');shake=Math.max(shake,3)}
+  else if(ty===3){mech.acd[k]=.05;const a=P.ang+R(-.25,.25);bullets.push({x:ox,y:oy,vx:Math.cos(a)*200,vy:Math.sin(a)*200,dmg:.8,stun:.2,c:Math.random()<.5?'#fa4':'#f62',r:2,life:.28,pl:1});if(Math.random()<.3)snd('blip')}
+  else if(ty===4){mech.acd[k]=.5;bullets.push({x:ox,y:oy,vx:c*620,vy:s*620,dmg:5.5,stun:1,c:'#f33',r:2,life:.8,pl:1});snd('laser')}
+  else if(ty===5){mech.acd[k]=.2;const hx=P.x+c*22,hy=P.y-6+s*22;spark(hx,hy,3,'#ccc',60,.15);for(const e of ents){if(e.dead||e.buried||e.hacked)continue;if(Math.hypot(e.x-hx,e.y-hy)<EN[e.type].r+12){hurtEnemy(e,3,.8);snd('ehit')}}
+   const tx=Math.floor(hx/T),ty2=Math.floor(hy/T),td=TD[gt(world,tx,ty2)];if(td&&td.mine&&world.kind!=='aberto'){world.dh=world.dh||{};world.dh[tx+','+ty2]=(world.dh[tx+','+ty2]||td.hp)-.5;if(world.dh[tx+','+ty2]<=0){INV[td.mine]=(INV[td.mine]||0)+1;world.t[ty2*world.w+tx]=world===moon?0:13;ftxt(hx,hy,'+1 '+ITEMS[td.mine][0],ITEMS[td.mine][1])}}}}
+ if(any)mech.fire=.12}
+function cmSpecial(){const d=mech.def;if(mech.scd>0)return;
+ if(d.leg>=2){mech.scd=2;const c=Math.cos(P.ang),s=Math.sin(P.ang);for(let i=0;i<8;i++)moveBody(P,c*8,s*8,5);shake=Math.max(shake,4);snd('travel');
+  for(const e of ents){if(e.dead||e.buried||e.hacked)continue;if(Math.hypot(e.x-P.x,e.y-P.y)<30){hurtEnemy(e,6,2);ftxt(e.x,e.y-16,'ATROPELOU!','#fd4')}}return}
+ mech.scd=d.leg===1?1.1:1.5;shake=Math.max(shake,7);snd('boom');const rr=d.leg===1?54:44;
+ for(let i=0;i<26;i++){const a=i/26*6.283;parts.push({x:P.x+Math.cos(a)*12,y:P.y+8+Math.sin(a)*8,vx:Math.cos(a)*150,vy:Math.sin(a)*100,l:.4,ml:.4,c:'#aaa',s:2})}
+ for(const e of ents){if(e.dead||e.buried||e.hacked)continue;if(Math.hypot(e.x-P.x,e.y-P.y)<rr){hurtEnemy(e,5+d.cab*2,3);ftxt(e.x,e.y-16,'PISOU!','#fd4')}}}
+function updCustomMech(dt){if(!mech||!mech.def)return;mech.acd[0]-=dt;mech.acd[1]-=dt;mech.fire=(mech.fire||0)-dt;
+ const free=TESTM||OPEN;
+ if(P.inMech){if(!free){mech.en-=dt*(1+.15*mech.def.mot);if(mech.en<=0){mech.en=0;exitMech();msg('A bateria do mech acabou! Deixe ele parado pra carregar.','#f88',4);snd('err')}}}
+ else mech.en=Math.min(mech.ben,mech.en+mech.ben/60*dt);
+ if(free)mech.en=mech.ben;FL.mechEn=mech.en}
+// ---------- editor ----------
+let ME=null,meR=[],TESTM=null;
+function openMechEd(){if(!ME)ME={d:MECH_DEF(),slot:-1,flash:null,t:0};scene='meched';snd('click')}
+function meMsg(s){ME.flash={s,t:3}}
+const MROWS=[['Cabine','cab',()=>MP.cab.map(p=>p.n)],['Pernas','leg',()=>MP.leg.map(p=>p.n)],['Motores','mot',()=>['0 motores','1 motor','2 motores','3 motores']],
+ ['Blindagem','arm',()=>['Sem placas','1 placa','2 placas','3 placas','4 placas']],['Braço esq.','la',()=>MP.arm.map(p=>p.n)],['Braço dir.','ra',()=>MP.arm.map(p=>p.n)],
+ ['Bateria','bat',()=>MP.bat.map(p=>p.n)],['Cor 1','c1',()=>MCOL],['Cor 2','c2',()=>MCOL]];
+function meCycle(k,dir){const d=ME.d;if(k==='c1'||k==='c2'){const i=MCOL.indexOf(d[k]);d[k]=MCOL[(i+dir+MCOL.length)%MCOL.length];return}const n=MROWS.find(r=>r[1]===k)[2]().length;d[k]=(d[k]+dir+n)%n}
+function updMechEd(){if(!ME)return;ME.t+=1/60;if(ME.flash){ME.flash.t-=1/60;if(ME.flash.t<=0)ME.flash=null}
+ if(pressed.escape){scene='criar';snd('click');return}
+ if(!M.click)return;for(const r of meR)if(M.x>=r.x&&M.x<r.x+r.w&&M.y>=r.y&&M.y<r.y+r.h){snd('click');r.f();return}}
+function meBtn(x,y,w,h,label,f,c,on){F(x,y,w,h,on?'#7cf':'#2a2d38');F(x,y,w,1,'#444a5a');txt(label,x+w/2,y+(h-6)/2,on?'#000':(c||'#ddd'),'center',6);meR.push({x,y,w,h,f})}
+function drawMechEd(){if(!ME)return;meR=[];drawStars();const d=ME.d,st=mechStats(d);
+ txt('OFICINA DE MECHS',W/2,5,'#7cf','center',12);txt('Nome: '+d.n+(ME.slot>=0?'  (na garagem)':'  (não salvo)'),W/2,19,'#ccc','center',7);
+ // previa
+ panel(8,30,150,152,'#7cf');F(9,140,148,41,'#1c1f28');for(let i=0;i<8;i++)F(9+((i*20-ME.t*30*(st.spd?1:0))%160+160)%160,150,8,1,'#2a2e3a');
+ const ang=[0,0,Math.PI,Math.PI/2][(ME.t/2.5|0)%4];scaled(83,138,2,()=>drawCustomMech(0,0,ang,ME.t,!st.heavy,true,d,null,(ME.t*2|0)%3===0));
+ if(st.heavy&&(ME.t*3|0)%2)txt('PESADO DEMAIS!',83,36,'#f44','center',8);
+ // pecas
+ MROWS.forEach(([n,k,L],i)=>{const y=31+i*16,v=k==='c1'||k==='c2'?null:L()[d[k]];txt(n,166,y+4,'#7cf','left',6);
+  meBtn(206,y,12,13,'<',()=>meCycle(k,-1));meBtn(316,y,12,13,'>',()=>meCycle(k,1));F(220,y,94,13,'rgba(255,255,255,.05)');
+  if(v!=null)txt(v,267,y+3,'#fff','center',6);else{F(240,y+3,54,7,d[k]);F(240,y+3,54,1,'#fff')}
+  const part=k==='cab'?MP.cab[d.cab]:k==='leg'?MP.leg[d.leg]:k==='la'?MP.arm[d.la]:k==='ra'?MP.arm[d.ra]:k==='bat'?MP.bat[d.bat]:null;
+  if(part&&Object.keys(part.c).length)txt(costShort(part.c),267,y+10,'#888','center',4)});
+ // status
+ panel(334,30,140,152,st.apelao?'#f6f':'#7cf');txt('STATUS',404,34,'#7cf','center',7);
+ const bar=(l,v,m,y,c,tx)=>{txt(l,340,y,'#ccc','left',6);F(386,y+1,60,5,'#000');F(387,y+2,58*clamp(v/m,0,1),3,c);txt(tx,470,y,'#fff','right',5)};
+ bar('Vida',st.hp,400,46,'#e33',''+st.hp);bar('Velocidade',st.spd,130,58,'#4ef',''+st.spd);bar('Dano',st.dps,34,70,'#fa4',''+st.dps);
+ bar('Peso',st.wt,st.cap,82,st.heavy?'#f44':st.wt>st.cap*.8?'#fd4':'#7f7',st.wt+'/'+st.cap);bar('Energia',st.bat,300,94,'#ff4',st.bat+'s');bar('PODER',st.pw,160,106,st.apelao?'#f6f':'#7cf',''+st.pw);
+ if(st.heavy)txt('Pesado demais: não anda!',404,118,'#f44','center',6);else if(st.apelao)txt('APELÃO: precisa de Energia de Mech',404,118,'#f6f','center',5);else txt('Equilibrado',404,118,'#7f7','center',6);
+ txt('No jogo normal custa:',404,128,'#fd4','center',6);
+ const cs=Object.keys(st.cost).map(k=>st.cost[k]+' '+ITEMS[k][0]);for(let i=0;i<Math.ceil(cs.length/2);i++)txt(cs.slice(i*2,i*2+2).join(', '),404,137+i*8,'#ddd','center',5);
+ txt('+ '+st.time+'s montando na Estação',404,173,'#aaa','center',5);
+ // botoes
+ const B=[['Testar',()=>{if(st.heavy){meMsg('Pesado demais! Tire peças ou ponha motores.');snd('err');return}startMechTest()},'#7f7'],['Salvar na garagem',()=>{const L=mkList();const o=JSON.parse(JSON.stringify(d));if(ME.slot>=0&&L[ME.slot])L[ME.slot]=o;else{if(L.length>=6){meMsg('Garagem cheia (6). Apague um mech.');snd('err');return}L.push(o);ME.slot=L.length-1}mkStore(L);meMsg('Mech guardado na garagem!');snd('build')},'#fd4'],
+  ['Novo',()=>{ME.d=MECH_DEF();ME.slot=-1}],['Nome',()=>{const n=prompt('Nome do mech:',d.n);if(n)d.n=n.slice(0,16)}],
+  ['Apagar',()=>{if(ME.slot<0){meMsg('Esse mech não está na garagem.');return}const L=mkList();if(!confirm('Apagar "'+(L[ME.slot]||{}).n+'" da garagem?'))return;L.splice(ME.slot,1);mkStore(L);ME.slot=-1;meMsg('Mech apagado.')},'#f88'],['Voltar',()=>{scene='criar'},'#f88']];
+ B.forEach(([n,f,c],i)=>meBtn(8+i*78,188,74,14,n,f,c));
+ const L=mkList();txt('GARAGEM ('+L.length+'/6)',10,208,'#7cf','left',6);
+ L.forEach((m,i)=>{const x=8+(i%3)*156,y=218+(i/3|0)*24,sel=i===ME.slot,s2=mechStats(m);F(x,y,152,22,sel?'rgba(120,200,255,.25)':'rgba(255,255,255,.05)');
+  ctx.save();ctx.beginPath();ctx.rect(x,y,30,22);ctx.clip();scaled(x+15,y+19,.5,()=>drawCustomMech(0,0,0,0,false,false,m,null,false));ctx.restore();
+  txt(m.n,x+34,y+4,'#fff','left',6);txt('Poder '+s2.pw+(s2.apelao?' (apelão)':''),x+34,y+13,s2.apelao?'#f6f':'#aaa','left',5);meR.push({x,y,w:152,h:22,f:()=>{ME.d=JSON.parse(JSON.stringify(m));ME.slot=i}})});
+ if(!L.length)txt('Vazia. Monte um mech e aperte "Salvar na garagem".',W/2,228,'#777','center',6);
+ if(ME.flash){F(W/2-130,H-14,260,12,'rgba(0,0,0,.85)');txt(ME.flash.s,W/2,H-11,'#fd4','center',7)}}
+// ---------- campo de teste ----------
+function startMechTest(){
+ NAME=NAME||'Piloto';INV={};for(const k in ITEMS)INV[k]=0;INV.celula=999;UP={armor:0,tank:0,heart:0};WOWN=[1,0,0,0,0,0,0];BEAC=[1,0,0,0];DAY=1;TIME=0;KILLS=0;BOSSDEAD=0;
+ FL={moon:1,earth:1,moonOut:1,jsBeetle:1,diff:1};Object.keys(EN).forEach(k=>FL['js_'+k]=1);
+ if(!moon)moon=genMoon();P=mkPlayer();recalc();ents=[];bullets=[];pickups=[];parts=[];msgs=[];talk=[];timers=[];objs=[];raid=null;comp=null;escorts=[];rover=null;TUT=null;CRIA=false;SVM=null;OUT=null;OPEN=null;dog=null;
+ const m=mkMap(40,24,17);m.kind='teste';m.name='CAMPO DE TESTE';for(let x=0;x<40;x++){m.t[x]=18;m.t[23*40+x]=18}for(let y=0;y<24;y++){m.t[y*40]=18;m.t[y*40+39]=18}
+ for(const[x,y]of[[12,8],[12,15],[27,8],[27,15]])m.t[y*40+x]=2;world=m;
+ P.x=6*T;P.y=12*T;mech=applyMechDef({x:P.x,y:P.y,hp:null,ang:0,walk:0,moving:false,scd:0},JSON.parse(JSON.stringify(ME.d)));P.inMech=true;
+ TESTM={t:0};testDummies();scene='play';ui=null;msg('CAMPO DE TESTE: atire nos alvos! [K] '+(ME.d.leg>=2?'turbo':'pisada')+'   [Esc] volta pra oficina','#7cf',8)}
+function testDummies(){const want=[[30,6,'gol'],[33,12,'andro'],[30,18,'esca'],[22,12,'gol']];for(const[x,y,t]of want){if(ents.some(e=>e.spot===x+','+y))continue;const e=mkEnemy(t,x*T+8,y*T+8);e.buried=false;e.dummy=1;e.spot=x+','+y;ents.push(e)}}
+function updMechTest(dt){if(!TESTM)return false;if(pressed.escape){endMechTest();return true}
+ P.hp=P.mhp;P.o2=P.mo2;P.food=P.water=100;if(mech)mech.hp=Math.max(mech.hp,1);updMech(dt);
+ TESTM.t+=dt;if(TESTM.t>2){TESTM.t=0;testDummies()}return false}
+function endMechTest(){TESTM=null;mech=null;P.inMech=false;world=null;ents=[];scene='meched';ui=null;snd('click')}
+// ---------- garagem no jogo normal ----------
+let garSel=0;
+function garageInput(){if(pressed.escape){ui='craft';return}const L=mkList();
+ if(M.click)for(const r of uiRects)if(M.x>=r.x&&M.x<r.x+r.w&&M.y>=r.y&&M.y<r.y+r.h){if(r.g!=null)buildMechFrom(L[r.g]);break}}
+function buildMechFrom(d){if(!d)return;if(FL.mechBuild){msg('A Estação já está montando um mech.','#f88',3);snd('err');return}const st=mechStats(d);
+ if(st.heavy){msg('Esse mech é pesado demais pra andar. Arrume ele na Oficina.','#f88',3);snd('err');return}
+ if(!has(st.cost)){msg('Faltam: '+Object.keys(st.cost).filter(k=>(INV[k]||0)<st.cost[k]).map(k=>(st.cost[k]-(INV[k]||0))+' '+ITEMS[k][0]).join(', '),'#f88',5);snd('err');return}
+ pay(st.cost);FL.mechBuild={d:JSON.parse(JSON.stringify(d)),end:TIME+st.time,tot:st.time};ui=null;snd('build');msg('A Estação de Mechs começou a montar o '+d.n+'! ('+st.time+'s)','#7cf',5);save()}
+function updMechBuild(){const b=FL&&FL.mechBuild;if(!b||TESTM||OPEN)return;if(TIME>=b.end){FL.mechBuild=null;FL.mechDef=b.d;FL.mech=1;FL.mechHp=null;FL.mechEn=null;
+ if(world===moon){placeMech(moon.pad.x-30,moon.pad.y+56)}msg('O mech '+b.d.n+' ficou pronto! Ele está perto da nave na Lua.','#7f7',6);snd('build');save()}}
+function drawGarage(){F(0,0,W,H,'rgba(0,0,0,.85)');const x=20,y=14,w=W-40,h=H-28;panel(x,y,w,h,'#7cf');txt('ESTAÇÃO DE MECHS - GARAGEM',W/2,y+4,'#7cf','center',9);uiRects=[];
+ txt('Você paga exatamente as peças do mech + papel pra planta. Mech apelão também gasta Energia de Mech (dos Guardiões e chefões).',W/2,y+16,'#aaa','center',5);
+ txt('Você tem: Papel '+(INV.papel||0)+'   Energia de Mech '+(INV.enmech||0),W/2,y+24,'#fd4','center',6);
+ if(FL.mechBuild){const b=FL.mechBuild,left=Math.max(0,b.end-TIME);txt('Montando: '+b.d.n+'  -  falta '+Math.ceil(left)+'s',W/2,y+34,'#7f7','center',7);F(W/2-80,y+44,160,4,'#000');F(W/2-80,y+44,160*(1-left/b.tot),4,'#7f7')}
+ const L=mkList();if(!L.length)txt('A garagem está vazia. Monte mechs no menu CRIAR > OFICINA DE MECHS.',W/2,y+90,'#ccc','center',7);
+ L.forEach((m,i)=>{const yy=y+54+i*30,st=mechStats(m),ok=has(st.cost)&&!st.heavy&&!FL.mechBuild,hov=M.x>=x+6&&M.x<x+w-6&&M.y>=yy&&M.y<yy+28;F(x+6,yy,w-12,28,hov?'rgba(120,200,255,.2)':'rgba(255,255,255,.05)');
+  ctx.save();ctx.beginPath();ctx.rect(x+8,yy,30,28);ctx.clip();scaled(x+23,yy+24,.6,()=>drawCustomMech(0,0,0,0,false,false,m,null,false));ctx.restore();
+  txt(m.n+'   (poder '+st.pw+(st.apelao?' - APELÃO':'')+', '+st.time+'s)',x+42,yy+3,'#fff','left',7);
+  txt(Object.keys(st.cost).map(k=>st.cost[k]+' '+ITEMS[k][0]).join(', '),x+42,yy+14,'#bbb','left',5);
+  F(x+w-70,yy+7,58,14,ok?'#2a6a2a':'#4a2a2a');txt(st.heavy?'PESADO':ok?'MONTAR':'FALTA',x+w-41,yy+11,ok?'#7f7':'#f88','center',6);uiRects.push({x:x+6,y:yy,w:w-12,h:28,g:i})});
+ txt('[Esc] voltar pra bancada',W/2,y+h-11,'#aaa','center',6)}
+function drawMechHud(){
+ if(FL&&FL.mechBuild&&!TESTM&&!OPEN){const b=FL.mechBuild;txt('Montando mech: '+Math.ceil(Math.max(0,b.end-TIME))+'s',8,60,'#7cf','left',6)}
+ if(P&&P.inMech&&mech&&mech.def){F(W/2-41,H-74,82,6,'#000');F(W/2-40,H-73,80*mech.hp/mech.mhp,4,'#e33');F(W/2-41,H-67,82,5,'#000');F(W/2-40,H-66,80*mech.en/mech.ben,3,mech.en<mech.ben*.2?'#f44':'#ff4');
+  txt(mech.def.n+'  [K] '+(mech.def.leg>=2?'turbo':'pisada'),W/2,H-83,'#7cf','center',6)}
+ if(TESTM)txt('CAMPO DE TESTE   [Esc] voltar pra oficina',W/2,14,'#7cf','center',7)}
+// ---------- chamar mech no Mundo Aberto ----------
+function mechSummonMenu(){ui=ui==='mechs'?null:'mechs'}
+function mechsInput(){if(pressed.escape){ui=null;return}if(!M.click)return;const L=mkList();
+ for(let i=0;i<=L.length;i++){const y=50+i*20;if(M.x>W/2-110&&M.x<W/2+110&&M.y>y&&M.y<y+18){if(P.inMech)exitMech();
+   mech={x:P.x+30,y:P.y,hp:null,ang:0,walk:0,moving:false,scd:0};if(i<L.length)applyMechDef(mech,JSON.parse(JSON.stringify(L[i])));else mech.hp=150;
+   if(hitWall(mech.x,mech.y,6)){mech.x=P.x;mech.y=P.y+30}ui=null;spark(mech.x,mech.y,16,'#7cf',80);snd('build');msg('Mech chegou! Chegue perto e aperte [E] pra pilotar.','#7cf',4);return}}}
+function drawMechsMenu(){const L=mkList();F(0,0,W,H,'rgba(0,0,0,.6)');panel(W/2-120,30,240,36+(L.length+1)*20,'#7cf');txt('CHAMAR UM MECH',W/2,36,'#7cf','center',9);
+ [...L,{n:'Mini Mech (normal)'}].forEach((m,i)=>{const y=50+i*20,hov=M.x>W/2-110&&M.x<W/2+110&&M.y>y&&M.y<y+18;F(W/2-110,y,220,18,hov?'rgba(120,200,255,.25)':'rgba(255,255,255,.06)');txt(m.n+(m.cab!=null?'   poder '+mechStats(m).pw:''),W/2,y+5,'#fff','center',7)});
+ txt(L.length?'No Mundo Aberto é de graça!   [Esc] fechar':'Monte mechs no CRIAR > OFICINA DE MECHS.   [Esc] fechar',W/2,58+(L.length+1)*20,'#aaa','center',6)}
 // ================== TELA INICIAL ==================
 let titleSel=0,titleCtl=false;const MENUY=120;
 function titleItems(){const L=[];if(hasSave())L.push(['Continuar',()=>loadGame()]);L.push(['Novo jogo',()=>{nameBuf='';scene='name'}]);L.push(['Sobrevivência (recorde: '+survBest()+')',()=>startSurvival()]);L.push(['Criar',()=>{scene='criar';criaSel=0}]);L.push(['Controles',()=>{titleCtl=true}]);return L}
-function updTitle(){if(OPEN)OPEN=null;
+function updTitle(){if(OPEN)OPEN=null;TESTM=null;
  if(titleCtl){if(pressed.escape||pressed.enter||pressed[' ']||M.click){titleCtl=false;snd('click')}return}
  const L=titleItems();titleSel=clamp(titleSel,0,L.length-1);
  if(pressed.arrowup||pressed.w){titleSel=(titleSel+L.length-1)%L.length;snd('blip')}
@@ -3057,9 +3239,9 @@ function drawGame(){
    if(Math.hypot(n.x-P.x,n.y-P.y)<56)txt(n.n,x,y-24,'#fd4','center',6)}])}
  if(world===earth)for(const a of allies){const x=Math.round(a.x-sx),y=Math.round(a.y-sy);if(x<-30||x>W+30||y<-30||y>H+30)continue;
   L.push([a.y,()=>{drawSoldier(x,y,a.ang,0,false,a.pal,'#9f6');if(Math.hypot(a.x-P.x,a.y-P.y)<50)txt('Resistência',x,y-24,'#9f6','center',6)}])}
- if((scene==='play'||scene==='dead')&&!P.inRover&&!(P.iv>0&&(gt_*20|0)%2))L.push([P.y,()=>{const px=Math.round(P.x-sx),py=Math.round(P.y-sy);if(isSpace()){ctx.save();ctx.translate(px,py);ctx.rotate((P.sang||0)+Math.PI/2);drawShip(0,0,P.thr);ctx.restore();drawShield(px,py+4);return}if(P.inMech){drawMech(px,py,P.ang,P.walk,P.moving,true,mech.hp);return}if(P.down){ctx.save();ctx.translate(px,py);ctx.rotate(Math.PI/2);drawSoldier(0,0,0,0,false,playerPal(),'#7cf');ctx.restore();txt('CAÍDO '+Math.ceil(P.downT)+'s',px,py-30,'#f84','center',7);return}drawSoldier(px,py,P.ang,P.walk,P.moving,playerPal(),WPN[P.w].col);drawGear(px,py,P.ang);drawShield(px,py);if(P.say)drawBubble(px,py-4,P.say.s)}]);
+ if((scene==='play'||scene==='dead')&&!P.inRover&&!(P.iv>0&&(gt_*20|0)%2))L.push([P.y,()=>{const px=Math.round(P.x-sx),py=Math.round(P.y-sy);if(isSpace()){ctx.save();ctx.translate(px,py);ctx.rotate((P.sang||0)+Math.PI/2);drawShip(0,0,P.thr);ctx.restore();drawShield(px,py+4);return}if(P.inMech){drawMech(px,py,P.ang,P.walk,P.moving,true,mech.hp,mech.def);return}if(P.down){ctx.save();ctx.translate(px,py);ctx.rotate(Math.PI/2);drawSoldier(0,0,0,0,false,playerPal(),'#7cf');ctx.restore();txt('CAÍDO '+Math.ceil(P.downT)+'s',px,py-30,'#f84','center',7);return}drawSoldier(px,py,P.ang,P.walk,P.moving,playerPal(),WPN[P.w].col);drawGear(px,py,P.ang);drawShield(px,py);if(P.say)drawBubble(px,py-4,P.say.s)}]);
  if(dog)L.push([dog.y,()=>drawDog(sx,sy)]);
- if(mech&&!P.inMech)L.push([mech.y,()=>drawMech(Math.round(mech.x-sx),Math.round(mech.y-sy),mech.ang,0,false,false,mech.hp)]);
+ if(mech&&!P.inMech)L.push([mech.y,()=>drawMech(Math.round(mech.x-sx),Math.round(mech.y-sy),mech.ang,0,false,false,mech.hp,mech.def)]);
  if(world===earth)for(const o of earthTurrets)L.push([o.y,()=>drawTurret(Math.round(o.x-sx),Math.round(o.y-sy),o.ang,o.fire)]);
  {const rr=drawRemote(sx,sy);if(rr)L.push(rr)}
  if(rover)L.push([rover.y,()=>drawRover(Math.round(rover.x-sx),Math.round(rover.y-sy))]);
@@ -3139,8 +3321,10 @@ function drawHUD(){
  if(boss){F(W/2-101,30,202,8,'#000');F(W/2-100,31,200*Math.max(0,boss.hp/boss.mhp),4,boss.hp<boss.mhp/2?'#f44':'#c3f');F(W/2-100,35,200*Math.min(1,boss.st/boss.mst),2,'#7cf');txt(EN[boss.type].n,W/2,21,'#f6f','center',8)}
  if(talk.length){panel(60,H-92,W-120,22,'#f44');txt(talk[0],W/2,H-85,'#fff','center',8)}
  if(ui==='build')drawBuildBar();
- drawOpenUI();
+ drawOpenUI();if(OPEN&&ui==='mechs')drawMechsMenu();drawMechHud();
  if(ui==='craft')drawCraft();
+ if(ui==='craft'&&FL.mechSt){F(W/2-110,237,220,14,'#1a3a5a');txt('[O] ESTAÇÃO DE MECHS: montar mech da garagem',W/2,241,'#7cf','center',6)}
+ if(ui==='garage')drawGarage();
  if(ui==='travel')drawTravel();
  if(ui==='pause')drawPause();
  if(ui==='online')drawOnline();
