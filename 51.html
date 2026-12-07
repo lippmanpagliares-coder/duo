@@ -3,14 +3,17 @@
 <head>
 <meta charset="utf-8">
 <title>Revolução 51</title>
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <style>
 html,body{margin:0;height:100%;background:#000;overflow:hidden}
-canvas{display:block;margin:auto;image-rendering:pixelated;image-rendering:crisp-edges;cursor:crosshair}
+canvas{display:block;margin:auto;image-rendering:pixelated;image-rendering:crisp-edges;cursor:crosshair;touch-action:none;-webkit-user-select:none;user-select:none}
+#nm{position:fixed;display:none;font:bold 18px monospace;background:#0b1220;color:#fff;border:2px solid #fd4;border-radius:4px;padding:6px 8px;text-align:center;outline:none;z-index:5}
+#nmok{position:fixed;display:none;font:bold 16px monospace;background:#fd4;color:#000;border:0;border-radius:4px;padding:8px 14px;z-index:5}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
+<input id="nm" maxlength="14" placeholder="Seu nome" autocomplete="off"><button id="nmok">OK</button>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 'use strict';
@@ -18,7 +21,7 @@ canvas{display:block;margin:auto;image-rendering:pixelated;image-rendering:crisp
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 const W=480,H=270,T=16,SK='revolucao51_save';
 let S=2;
-function resize(){S=Math.max(1,Math.floor(Math.min(innerWidth/W,innerHeight/H)));cv.width=W*S;cv.height=H*S;cv.style.marginTop=Math.max(0,(innerHeight-H*S)/2|0)+'px'}
+function resize(){const fit=Math.min(innerWidth/W,innerHeight/H);S=fit>=2?Math.floor(fit):fit;cv.width=W*S;cv.height=H*S;cv.style.marginTop=Math.max(0,(innerHeight-H*S)/2|0)+'px'}
 addEventListener('resize',resize);resize();
 
 const R=(a,b)=>a+Math.random()*(b-a),RI=(a,b)=>Math.floor(R(a,b+1));
@@ -51,7 +54,9 @@ addEventListener('keydown',e=>{
     else if(/^[a-zA-Z0-9]$/.test(e.key)&&mpCodeBuf.length<4)mpCodeBuf+=e.key.toUpperCase();
     e.preventDefault();return;
   }
-  if(scene==='title'&&e.key.length===1){titleCode=(titleCode+e.key.toUpperCase()).slice(-8);if(titleCode==='TUTORIAL'){titleCode='';startTutorial();return}}
+  if(scene==='title'&&e.key.length===1){titleCode=(titleCode+e.key.toUpperCase()).slice(-16);if(titleCode.endsWith('TUTORIAL')){titleCode='';startTutorial();return}
+    if(titleCode.endsWith('51CODEROFICIAL')){titleCode='';try{localStorage.setItem('revolucao51_bonus','1')}catch(_){}titleFlash={t:4,s:'CÓDIGO ACEITO! Seus prêmios aparecem quando o jogo começar.'};snd('build');return}}
+  if(scene==='name'&&e.target===nmIn)return;
   if(scene==='name'){
     if(e.key==='Backspace')nameBuf=nameBuf.slice(0,-1);
     else if(e.key==='Enter'){startNew();}
@@ -73,7 +78,7 @@ cv.addEventListener('wheel',e=>{M.wheel+=Math.sign(e.deltaY);e.preventDefault()}
 const TD={0:{n:'Regolito'},1:{n:'Cratera'},2:{n:'Rocha',solid:1,mine:'rocha',hp:3},3:{n:'Gelo',solid:1,mine:'gelo',hp:3},4:{n:'Pista'},5:{n:'Muro robótico',solid:1},6:{n:'Piso robótico'},7:{n:'Torre de sinal',solid:1},
 10:{n:'Chão'},11:{n:'Estrada'},12:{n:'Ruína',solid:1},13:{n:'Entulho'},14:{n:'Água',solid:1,water:1},15:{n:'Árvore',solid:1},
 17:{n:'Metal'},18:{n:'Muro',solid:1},19:{n:'Tubo',solid:1},20:{n:'Sucata',solid:1,mine:'sucata',hp:2},
-21:{n:'Carro destruído',solid:1,mine:'sucata',hp:5},27:{n:'Piso do laboratório'},28:{n:'Parede do laboratório',solid:1},29:{n:'Cápsula quebrada',solid:1},30:{n:'Terminal',solid:1,term:1},22:{n:'Poste',solid:1},23:{n:'Cratera'},24:{n:'Muralha',solid:1,wall:1},25:{n:'Barraca',solid:1},26:{n:'Marco'}};
+21:{n:'Carro destruído',solid:1,mine:'sucata',hp:5},31:{n:'Entrada do metrô'},32:{n:'Porta do prédio',solid:1},33:{n:'Piso da estação'},34:{n:'Parede da estação',solid:1},35:{n:'Trilhos'},36:{n:'Plataforma'},37:{n:'Parede do túnel',solid:1},38:{n:'Piso de madeira'},39:{n:'Parede do prédio',solid:1},40:{n:'Saída'},41:{n:'Vagão abandonado',solid:1},42:{n:'Móvel',solid:1},27:{n:'Piso do laboratório'},28:{n:'Parede do laboratório',solid:1},29:{n:'Cápsula quebrada',solid:1},30:{n:'Terminal',solid:1,term:1},22:{n:'Poste',solid:1},23:{n:'Cratera'},24:{n:'Muralha',solid:1,wall:1},25:{n:'Barraca',solid:1},26:{n:'Marco'}};
 const ITEMS={rocha:['Rocha','#9a95a0','R'],gelo:['Gelo','#aee8ff','G'],sucata:['Sucata','#c07a44','S'],peca:['Peças','#5cf','P'],
 nucleo:['Núcleo','#f6e','N'],celula:['Célula','#d7f','Ce'],comida:['Comida','#fa4','C'],agua:['Água','#48f','A'],
 semente:['Semente','#7d4','Se'],medkit:['Kit Méd','#f55','K'],pem:['PEM','#ff4','PEM'],
@@ -120,6 +125,8 @@ const EN={
  sent:{n:'Sentinela',hp:14,st:10,spd:0,r:7,loot:{sucata:[2,3],peca:[2,2]},nuc:.4},
  ceif:{n:'Ceifador',hp:12,st:9,spd:52,r:6,loot:{sucata:[1,2],peca:[2,3]},nuc:.25},
  axion:{n:'AXION',hp:220,st:40,spd:42,r:11,boss:1,loot:{}},
+ aster:{n:'Asteroide',hp:5,st:999,spd:0,r:11,fly:1,loot:{rocha:[1,2],gelo:[0,1],sucata:[0,1]}},
+ levi:{n:'LEVIATÃ',hp:220,st:120,spd:70,r:20,fly:1,mini:1,loot:{nucleo:[6,8],peca:[10,14]}},
  drako:{n:'DRAKONIX',hp:150,st:60,spd:34,r:20,mini:1,loot:{sucata:[10,12],peca:[8,10]}},
  esca:{n:'Escaravelho',hp:6,st:5,spd:58,r:6,loot:{sucata:[1,2],peca:[1,2]},nuc:.1},
  suca:{n:'Sucateiro',hp:3,st:3,spd:95,r:5,loot:{sucata:[2,3],peca:[0,1]}},
@@ -238,7 +245,8 @@ function updAllies(dt){
  if(c!==P.cover){if(P.cover!==undefined)msg(c?'De volta à cobertura da muralha.':'Você passou dos marcos: a muralha não te protege mais!',c?'#9f6':'#f88',4);P.cover=c}
 }
 function mkNpcs(){const cx=moon.cx,cy=moon.cy;npcs=NPCDEF.map(d=>({...d,x:(cx+d.dx)*T+8,y:(cy+d.dy)*T+8,ang:0,walk:0,moving:false,pal:mkPal(d.suit,d.vest),t:R(0,3),cd:0,tx:0,ty:0,wait:R(1,3)}));
- SURV.forEach(s=>{if(FL['resc'+s.id])npcs.push({n:s.n,role:s.role,surv:1,x:(cx+s.mdx)*T+8,y:(cy+s.mdy)*T+8,ang:Math.PI/2,walk:0,moving:false,pal:mkPal(s.suit,s.vest),t:R(0,3),cd:0,tx:0,ty:0,wait:R(1,3),still:s.role==='cook'||s.role==='eng'})});
+ npcs=npcs.filter(n=>!(FL.esc||[]).includes(n.n));
+ SURV.forEach(s=>{if(FL['resc'+s.id]&&!(FL.esc||[]).includes(s.n))npcs.push({n:s.n,role:s.role,surv:1,x:(cx+s.mdx)*T+8,y:(cy+s.mdy)*T+8,ang:Math.PI/2,walk:0,moving:false,pal:mkPal(s.suit,s.vest),t:R(0,3),cd:0,tx:0,ty:0,wait:R(1,3),still:s.role==='cook'||s.role==='eng'})});
  if(FL.ecoFriend)npcs.push({n:'Echo',role:'eco',still:1,x:(cx+12)*T+8,y:(cy-1)*T+8,ang:0,walk:0,moving:false,pal:PPAL,t:0,cd:0,wait:0})}
 const ECO_LINES=['Uma granada PEM deixa o AXION atordoado. Atordoado, ele leva o DOBRO de dano.','O Guardião do Portão só se defende pela frente. Ataque pelas costas!',
  'Os Escaravelhos ficam enterrados. Se o chão tremer... corre!','Eu fui feito antes do AXION. Ele aprendeu tudo comigo... inclusive a mentir.','Os Sucateiros são covardes. Atordoe antes que eles fujam.'];
@@ -324,6 +332,8 @@ function genEarth(){
  for(let i=0;i<90;i++){const x=WALLX+3+(r()*196|0),y=2+(r()*(EH-4)|0);if(G_(x,y)!==11)continue;
   const main=y>=RY-1&&y<=RY+2;if(main&&!(y===RY-1||y===RY+2))continue;S_(x,y,21)}
  stampLab(m,S_);
+ MET_X.forEach(mx=>{for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)S_(mx+dx,RY+4+dy,zoneOf(mx)===3?17:10);S_(mx,RY+4,31)});
+ {let nd=0;for(let i=0;i<4000&&nd<16;i++){const x=WALLX+3+(r()*100|0),y=3+(r()*(EH-6)|0);if(G_(x,y)===12&&[10,11,13].includes(G_(x,y+1))&&G_(x,y-1)!==10){S_(x,y,32);nd++}}}
  // posto avancado da Resistencia + muralha
  for(let y=1;y<EH-1;y++)for(let x=1;x<WALLX;x++)if(G_(x,y)!==11)S_(x,y,10);
  for(let y=1;y<EH-1;y++)S_(WALLX,y,24);
@@ -347,7 +357,7 @@ function startNew(){
  moon=genMoon();P=mkPlayer();recalc();
  scene='intro';slide=0;sceneT=0;artT=0;lastChars=0;
 }
-function save(){if(!moon||!P||TUT)return;try{localStorage.setItem(SK,JSON.stringify({NAME,INV,UP,WOWN,BEAC,DAY,TIME,KILLS,BOSSDEAD,FL,
+function save(){if(CRIA){saveCreative();return}if(!moon||!P||TUT)return;try{localStorage.setItem(SK,JSON.stringify({NAME,INV,UP,WOWN,BEAC,DAY,TIME,KILLS,BOSSDEAD,FL,
  P:{hp:P.hp,o2:P.o2,water:P.water,food:P.food},mt:Array.from(moon.t),mb:moon.builds}))}catch(e){}}
 function hasSave(){try{return!!localStorage.getItem(SK)}catch(e){return false}}
 function loadGame(){
@@ -365,7 +375,7 @@ function goMoon(){
  const bed=findBuild('cama');
  if(bed&&!P.landing){P.x=bed.x*T+8;P.y=bed.y*T+8+(solidAt(moon,bed.x,bed.y+1)?-14:14)}else{P.x=moon.pad.x+30;P.y=moon.pad.y}
  if(hitWall(P.x,P.y,5)){P.x=moon.pad.x+30;P.y=moon.pad.y}
- const fromEarth=P.landing;P.landing=false;mkNpcs();placeRover();placeMech(moon.pad.x-30,moon.pad.y+56);raid=null;
+ const fromEarth=P.landing;P.landing=false;mkNpcs();placeRover();placeMech(moon.pad.x-30,moon.pad.y+56);raid=null;placeEscorts();setTimeoutGame(.5,applyBonus);
  if(fromEarth){if(FL.lastRaid)FL.lastRaid=0;else if((rescued()>=2&&!FL.raids)||((rescued()>=1||DAY>=3)&&Math.random()<.35))setTimeoutGame(3,startRaid)}
  for(const o of MOON_OUT){
   ['andro','andro','andro','andro','sent','ceif'].forEach(type=>{for(let tr=0;tr<30;tr++){const tx=o.x+1+(Math.random()*(o.w-2)|0),ty=o.y+1+(Math.random()*(o.h-2)|0);
@@ -385,7 +395,7 @@ function goMoon(){
  save();
 }
 function goEarth(bi){
- earth=genEarth();world=earth;ents=[];bullets=[];pickups=[];parts=[];objs=[];
+ earth=genEarth();FL.ebuilds=FL.ebuilds||{};earth.builds=FL.ebuilds;world=earth;ents=[];bullets=[];pickups=[];parts=[];objs=[];
  BX.forEach((bx,i)=>objs.push({k:'beacon',i,x:bx*T+8,y:(RY-3)*T+8}));
  const sx=(BX[bi]+3)*T,sy=(RY-3)*T+6;objs.push({k:'ship',x:sx,y:sy});
  placeJipe(sx,sy);placeMech(sx-40,sy+44);earthTurrets=[];
@@ -406,7 +416,7 @@ function goEarth(bi){
  comp=null;
  if(FL.ecoFriend)comp={x:P.x-20,y:P.y,ang:0,cd:1,t:0};
  else if(!FL.ecoDead){for(let tr=0;tr<60;tr++){const tx=96+(Math.random()*20|0),ty=RY-14+(Math.random()*8|0);if(!solidAt(earth,tx,ty)&&!solidAt(earth,tx,ty+1)){ents.push(mkEnemy('eco',tx*T+8,ty*T+8));break}}}
- allies=[];invT=12;P.cover=undefined;raid=null;spawnSurvivors();
+ allies=[];invT=12;P.cover=undefined;raid=null;spawnSurvivors();placeEscorts();
  [[RY-16,0],[RY-11,0],[RY-6,0],[RY-2,1],[RY+3,1],[RY+7,0],[RY+12,0],[RY+17,0]].forEach(([y,g],i)=>
   allies.push({x:(WALLX-(g?2:1))*T+8,y:y*T+8,ang:0,cd:R(0,1),walk:0,pal:mkPal(['#6b7a4a','#7a6a4a','#5a6a7a'][i%3],'#2e3a24','#c22'),fire:0}));
  msg(ZN[zoneOf(BX[bi])],'#fd4',4);
@@ -428,6 +438,8 @@ function updEnemy(e,dt){
  if(e.stun>0){e.stun-=dt;if(Math.random()<dt*8)spark(e.x+R(-6,6),e.y+R(-8,4),1,'#7cf',20,.3);if(e.stun<=0){e.st=0;e.stun=0}return}
  if(e.dummy){e.ang=Math.atan2(P.y-e.y,P.x-e.x);return}
  e.st=Math.max(0,e.st-dt*(d.boss?2:.6));
+ if(e.seg)updSeg(e);
+ if(e.type==='aster'){e.x+=e.dvx*dt;e.y+=e.dvy*dt;return}
  if(e.buried){if(dd<55)unbury(e);return}
  if(e.type==='eco'&&e.mode!=='hostile'){e.ang=Math.atan2(dy,dx);
   if(dd<95&&!e.met){e.met=1;jumpscare('eco',e);talk=[];talkSay('Echo: ...cin...quenta... e... um...');talkSay('Echo: Eu fui o PRIMEIRO B.I.H.A.P. O AXION me desligou e me jogou fora.');talkSay('Echo: Fale comigo [E]... ou me desmonte. A escolha é sua, '+NAME+'.')}
@@ -436,7 +448,7 @@ function updEnemy(e,dt){
   if(hd>230||(hd>40&&dd>260)){e.aggro=false;if(d.spd)moveE(e,hx/hd*d.spd*dt,hy/hd*d.spd*dt);e.ang=Math.atan2(hy,hx);return}}
  if(d.boss){if(!e.aggro){if(tg.x>216*T){e.aggro=true;bossIntro()}else return}}
  else if(!e.aggro){
-  if(dd<170){e.aggro=true;if(e.type!=='gol'&&!FL['js_'+e.type]&&!JS){FL['js_'+e.type]=1;jumpscare(e.type,e)}}
+  if(dd<(e.type==='levi'?420:170)){e.aggro=true;if(e.type!=='gol'&&!FL['js_'+e.type]&&!JS){FL['js_'+e.type]=1;jumpscare(e.type,e)}}
   else if(e.raid){const B=moon.base,gx=(B.x0+B.x1)/2*T,gy=(B.y0+B.y1)/2*T,ex=gx-e.x,ey=gy-e.y,ed=Math.hypot(ex,ey)||1;e.ang=Math.atan2(ey,ex);if(ed>10&&d.spd)moveE(e,ex/ed*d.spd*.8*dt,ey/ed*d.spd*.8*dt);return}
   else if(e.inv){const gx=(WALLX-3)*T,gy=(RY+.5)*T+8,ex=gx-e.x,ey=gy-e.y,ed=Math.hypot(ex,ey)||1;e.ang=Math.atan2(ey,ex);
    if(ed>10)moveE(e,ex/ed*d.spd*.7*dt,ey/ed*d.spd*.7*dt);
@@ -445,7 +457,7 @@ function updEnemy(e,dt){
   else{e.wt-=dt;if(e.wt<=0){e.wa=R(0,6.283);e.wt=R(1,3);e.wm=Math.random()<.5}
    if(e.wm&&d.spd)moveE(e,Math.cos(e.wa)*d.spd*.35*dt,Math.sin(e.wa)*d.spd*.35*dt);return}
  }
- if(dd>400&&!d.boss){e.aggro=false;return}
+ if(dd>(e.type==='levi'?900:400)&&!d.boss){e.aggro=false;return}
  e.cd-=dt;
  if(e.type!=='sent'||e.charge<=0.3)e.ang=Math.atan2(dy,dx);
  if(!d.fly&&!NOTOUCH[e.type]&&dd<d.r+7&&e.touch<=0){hurtT(tg,e.type==='gol'?8:6);e.touch=.8}
@@ -480,6 +492,14 @@ function updEnemy(e,dt){
   e.cd-=0;moveE(e,ux*d.spd*.5*dt,uy*d.spd*.5*dt);
   if(e.cd<=0){e.cd=2.2;spark(e.x,e.y-8,16,'#6ef',70);const a=R(0,6.283);const nx=tg.x+Math.cos(a)*70,ny=tg.y+Math.sin(a)*70;if(!hitWall(nx,ny,6)){e.x=nx;e.y=ny}spark(e.x,e.y-8,16,'#6ef',70);snd('stun');
    setTimeoutGame(.35,()=>{if(e.dead)return;const aa=Math.atan2(tg.y-e.y,tg.x-e.x);for(let i=-1;i<=1;i++)ebullet(e.x,e.y-10,aa+i*.2,180,7,'#f44',3);snd('laser')})}
+  break}
+ case'levi':{ // leviata: serpente espacial gigante
+  const rage=e.hp<e.mhp/2;e.bite=(e.bite||0)-dt;
+  const ta=Math.atan2(dy,dx);let df=ta-(e.dir||0);while(df>Math.PI)df-=6.283;while(df<-Math.PI)df+=6.283;e.dir=(e.dir||0)+clamp(df,-1.8*dt,1.8*dt);
+  const sp=d.spd*(rage?1.35:1)*(dd<60?.6:1);e.x+=Math.cos(e.dir)*sp*dt;e.y+=Math.sin(e.dir)*sp*dt;
+  if(dd<34&&e.touch<=0){hurtT(tg,18);e.touch=1.2;e.bite=.3;shake=Math.max(shake,8);snd('boom')}
+  if(e.charge>0){e.charge-=dt;if(e.charge<=0){for(let i=-2;i<=2;i++)ebullet(e.x+Math.cos(e.dir)*20,e.y+Math.sin(e.dir)*20,ta+i*.18,150,8,'#c6f',4);snd('laser')}}
+  else if(e.cd<=0&&dd<380){e.cd=rage?2.4:3.6;e.charge=.6}
   break}
  case'drako':{ // dragao mecanico: fogo, mordida com investida e pisada
   const rage=e.hp<e.mhp/2;
@@ -553,6 +573,7 @@ function killEnemy(e,dism){
  if(d.nuc&&Math.random()<d.nuc)loot.nucleo=1;
  if(e.stolen)loot.sucata=(loot.sucata||0)+e.stolen;
  if(e.type==='gol'&&Math.random()<.35)loot.motor=1;
+ if(e.type==='levi'){FL['levi'+e.li]=1;msg('Você derrotou um LEVIATÃ!','#fd4',6);setTimeoutGame(.1,save)}
  if(e.type==='drako'){FL.boss_drako=1;loot.nucleo=(loot.nucleo||0)+4;msg('Você derrotou o DRAKONIX, o dragão mecânico!','#fd4',6);setTimeoutGame(.1,save)}
  if(e.type==='guard'){const p=mkEnemy('andro',e.x,e.y);p.aggro=true;p.stun=dism?3:0;ents.push(p);msg('O piloto pulou pra fora do Guardião!','#f84',3)}
  if(e.type==='eco'){FL.ecoDead=1;FL.chip=1;msg('Você pegou o CHIP DE DADOS do Echo: o AXION leva +25% de dano!','#6ef',6);talk=[];talkSay('Echo: ...obrigado... por... me... desligar...')}
@@ -601,7 +622,7 @@ function shoot(){
  if(mpOn())mpSend({t:'shot',x:P.x+Math.cos(P.ang)*10|0,y:P.y-1+Math.sin(P.ang)*10|0,vx:Math.cos(P.ang)*w.spd|0,vy:Math.sin(P.ang)*w.spd|0,c:w.col});
 }
 function insideBase(){const B=moon.base,x=P.x/T,y=P.y/T;return x>B.x0+1&&x<B.x1&&y>B.y0+1&&y<B.y1}
-function nearBuild(t,r){for(const k in moon.builds)if(moon.builds[k].t===t){const[x,y]=k.split(',').map(Number);if(Math.hypot(x*T+8-P.x,y*T+8-P.y)<r)return true}return false}
+function nearBuild(t,r){for(const k in world.builds)if(world.builds[k].t===t){const[x,y]=k.split(',').map(Number);if(Math.hypot(x*T+8-P.x,y*T+8-P.y)<r)return true}return false}
 function mineTile(tx,ty){
  const t=gt(world,tx,ty),d=TD[t],k=tx+','+ty;
  world.hp[k]=(world.hp[k]??d.hp)-1;spark(tx*T+8,ty*T+8,5,t===3?'#cff':t===20?'#c07a44':'#999',50,.3);snd('mine');
@@ -630,9 +651,10 @@ function buildAction(b,tx,ty){
  return null;
 }
 function objAction(o){
- if(o.k==='ship')return{txt:'[E] Entrar na nave',act:()=>{ui='travel';snd('click')}};
+ if(o.k==='ship')return CRIA?{txt:'(No Modo Construção a nave não viaja)',act:()=>{}}:{txt:'[E] Entrar na nave',act:()=>{ui='travel';snd('click')}};
  if(o.k==='beacon'){if(BEAC[o.i])return null;return{txt:'[E] Ativar farol de pouso',act:()=>{BEAC[o.i]=1;spark(o.x,o.y-14,20,'#4f4',70);snd('build');msg('Farol ativado! Agora a nave pode pousar aqui.','#4f4');save()}}}
  if(o.k==='crate')return{txt:'[E] Abrir caixa',act:()=>openCrate(o)};
+ if(o.k==='chest')return o.open?null:{txt:'[E] Abrir o baú da estação',act:()=>openChest(o)};
  return null;
 }
 function openCrate(o){
@@ -641,16 +663,20 @@ function openCrate(o){
  let yy=0;for(let i=0;i<3;i++){const p=pool[Math.random()*pool.length|0],n=RI(p[1],p[2]);INV[p[0]]+=n;texts.push({x:o.x,y:o.y-10-yy,s:'+'+n+' '+ITEMS[p[0]][0],c:ITEMS[p[0]][1],l:1.6});yy+=8}
 }
 function getAction(){
+ if(isSpace())return spaceAction();
+ if(inInterior()){const a=interiorAction();if(a)return a}
  if(P.inRover)return{txt:'[E] Sair do veículo   (bateria '+(rover.en|0)+'%)',act:exitRover};
  if(P.inMech)return{txt:'[E] Sair do mech   (mech '+(mech.hp|0)+'/150)',act:exitMech};
  if(mech&&Math.hypot(mech.x-P.x,mech.y-P.y)<24)return{txt:'[E] Pilotar o Mini Mech   ('+(mech.hp|0)+'/150)',act:enterMech};
+ if(world===earth){for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const tx=Math.floor(P.x/T)+dx,ty=Math.floor(P.y/T)+dy,t=gt(earth,tx,ty);if(t===31){let bi=0;MET_X.forEach((mx_,i)=>{if(Math.abs(mx_-tx)<Math.abs(MET_X[bi]-tx))bi=i});return{txt:'[E] Descer no metrô ('+MET_N[bi]+')',act:()=>enterInterior('metro',{i:bi})}}if(t===32)return{txt:'[E] Entrar no prédio',act:()=>enterInterior('inside',{key:tx*1000+ty})}}}
  if(world===earth&&earth.labTerm){for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const tx=Math.floor(P.x/T)+dx,ty=Math.floor(P.y/T)+dy;if(gt(earth,tx,ty)===30)return{txt:'[E] Ler o diário do computador',act:()=>readLog(tx,ty)}}}
  if(rover&&Math.hypot(rover.x-P.x,rover.y-P.y)<22)return{txt:'[E] Entrar no '+(rover.kind==='jipe'?'jipe':'veículo lunar'),act:enterRover};
  if(world===earth)for(const s of survivors)if(!s.follow&&Math.hypot(s.x-P.x,s.y-P.y)<26)return{txt:'[E] Resgatar '+s.n,act:()=>{s.follow=true;talk=[];talkSay(s.n+': Graças a Deus! Me leva pra base na Lua!');msg('Leve '+s.n+' até a nave!','#7f7',4);snd('pick')}};
  for(const e of ents)if(!e.dead&&e.type==='eco'&&e.mode!=='hostile'&&e.stun<=0&&Math.hypot(e.x-P.x,e.y-P.y)<36)return{txt:'[E] Falar com Echo',act:()=>befriendEco(e)};
  for(const e of ents)if(!e.dead&&e.stun>0&&!e.hacked&&e.type!=='eco'&&!EN[e.type].boss&&!EN[e.type].mini&&Math.hypot(e.x-P.x,e.y-P.y)<32)return{txt:'[E] Desmontar '+EN[e.type].n+'   [F] Hackear (1 Peça)',act:()=>dismantle(e),alt:()=>hackEnemy(e)};
  {const mtx=Math.floor((M.x+cam.x)/T),mty=Math.floor((M.y+cam.y)/T),mb=world.builds[mtx+','+mty];if(mb&&BUILD[mb.t].use&&Math.hypot(mtx*T+8-P.x,mty*T+8-P.y)<40){const a=buildAction(mb,mtx,mty);if(a)return a}}
- if(world===moon){let bn=null,bd=24;for(const n of npcs){const d=Math.hypot(n.x-P.x,n.y-P.y);if(d<bd){bd=d;bn=n}}if(bn)return{txt:'[E] Falar com '+bn.n,act:()=>npcTalk(bn)}}
+ for(const es of escorts)if(Math.hypot(es.x-P.x,es.y-P.y)<20)return{txt:'[F] Dispensar '+es.n,act:()=>{talk=[];talkSay(es.n+': Tô contigo! Aperte F se quiser que eu volte pra base.')},alt:()=>dismissEscort(es)};
+ if(world===moon){let bn=null,bd=24;for(const n of npcs){const d=Math.hypot(n.x-P.x,n.y-P.y);if(d<bd){bd=d;bn=n}}if(bn)return HIRE[bn.role]&&!CRIA?{txt:'[E] Falar com '+bn.n+'   [F] Contratar (5 Sucata)',act:()=>npcTalk(bn),alt:()=>hireNpc(bn)}:{txt:'[E] Falar com '+bn.n,act:()=>npcTalk(bn)}}
  let bo=null,bd=30;for(const o of objs){if(o.k==='crate'&&o.open)continue;const d=Math.hypot(o.x-P.x,o.y-P.y);if(d<bd){bd=d;bo=o}}
  if(bo){const a=objAction(bo);if(a)return a}
  const mx=M.x+cam.x,my=M.y+cam.y;let tx=Math.floor(mx/T),ty=Math.floor(my/T);
@@ -666,8 +692,10 @@ function getAction(){
 }
 function buildTarget(){const tx=Math.floor((M.x+cam.x)/T),ty=Math.floor((M.y+cam.y)/T);return{tx,ty}}
 function canPlace(tx,ty){
- const t=gt(moon,tx,ty),bd=BUILD[BL[buildSel]];
- const ex=moon.builds[tx+','+ty];
+ const t=gt(world,tx,ty),bd=BUILD[BL[buildSel]];
+ if(world!==moon&&world!==earth)return false;
+ if(world===earth&&tx>=WALLX+COVER)return false;
+ const ex=world.builds[tx+','+ty];
  if(TD[t].solid||t===4||(ex&&!(ex.t==='piso'&&BL[buildSel]!=='piso')))return false;
  if(npcs.some(n=>Math.abs(tx*T+8-n.x)<12&&Math.abs(ty*T+8-n.y)<12)&&bd.solid)return false;
  if(Math.hypot(tx*T+8-P.x,ty*T+8-P.y)>90)return false;
@@ -675,6 +703,7 @@ function canPlace(tx,ty){
  return true}
 function travelRows(){
  const r=[];
+ r.push({txt:'Pilotar a nave pelo ESPAÇO (estações e leviatãs)',fn:()=>doTravel(()=>{const fr=world===earth?'earth':'moon';if(fr==='earth')rescueFollowers();goSpace(fr)},'Decolando...')});
  if(world===moon){BEAC.forEach((a,i)=>{if(a)r.push({txt:'Terra - Farol '+(i+1)+': '+ZN[i],fn:()=>doTravel(()=>goEarth(i),'Descendo para a Terra...')})})}
  else r.push({txt:'Voltar para a Lua (base segura)',fn:()=>doTravel(()=>{rescueFollowers();P.landing=true;goMoon()},'Voltando para a Lua...')});
  r.push({txt:'Cancelar',fn:()=>{ui=null}});return r}
@@ -1027,12 +1056,6 @@ const REVS=['fogo: esquentar, cozinhar e espantar os bichos','ferramentas de ped
  'o computador','o foguete','o satélite','o pouso na Lua','a internet',
  'o celular','a energia do sol e do vento','os robôs de fábrica','o GPS','o smartphone',
  'os primeiros robôs que conversavam','as impressoras 3D','os carros que dirigem sozinhos','a primeira cidade no espaço','a energia limpa pra todo mundo'];
-function histTalk(n){talk=[];const say=s=>talkSay(n.n+': '+s);FL.hist=FL.hist||0;
- if(FL.hist>=50){if(!FL.histDone){FL.histDone=1;INV.nucleo++;ftxt(P.x,P.y-16,'+1 Núcleo','#f6e');save()}
-  say('E a revolução 51 foi o B.I.H.A.P... a que deu errado.');say('Mas toda revolução que deu errado ensinou a gente a fazer a próxima. A 52 vai ser sua, '+NAME+'.');return}
- if(FL.hist===0)say('Quer saber das 50 revoluções? Cada vez que você falar comigo, eu conto um pedaço!');
- for(let i=0;i<5&&FL.hist<50;i++){say('Revolução '+(FL.hist+1)+': '+REVS[FL.hist]+'.');FL.hist++}
- if(FL.hist<50)say('Volte depois que eu conto mais! ('+FL.hist+' de 50)');else say('Essas foram as 50! Fala comigo de novo pra saber da 51.')}
 // ================== LABORATORIO ONDE TUDO COMECOU ==================
 const LAB={x0:146,y0:RY+6,w:17,h:11};
 const LAB_LOGS={
@@ -1064,7 +1087,7 @@ function drawTurret(x,y,ang,fire){shadowE(x,y+6,7);F(x-6,y-2,12,8,'#4a4e5a');F(x
  pline(x+c*3,y-4+s*3,x+c*11,y-4+s*11,'#1e1e24',2);if(fire>0)F(x+c*12-1,y-4+s*12-1,3,3,'#7f7');F(x-1,y-6,2,2,(gt_*3|0)%2?'#4f4':'#1a4')}
 let earthTurrets=[];
 function updTurrets(dt){
- if(world===moon)for(const k in moon.builds){const b=moon.builds[k];if(b.t!=='torreta')continue;const[tx,ty]=k.split(',').map(Number);b.x=tx*T+8;b.y=ty*T+8;turretFire(b,dt)}
+ for(const k in world.builds){const b=world.builds[k];if(b.t!=='torreta')continue;const[tx,ty]=k.split(',').map(Number);b.x=tx*T+8;b.y=ty*T+8;turretFire(b,dt)}
  if(world===earth)for(const o of earthTurrets)turretFire(o,dt)}
 function placeTurretEarth(){if(INV.torreta<1){msg('Você não tem torreta. Fabrique na bancada.','#f88',3);snd('err');return}
  INV.torreta--;earthTurrets.push({x:P.x+Math.cos(P.ang)*18,y:P.y+Math.sin(P.ang)*18,ang:0,cd:.5});snd('build');msg('Torreta colocada! Ela fica aqui até você ir embora da Terra.','#7f7',4)}
@@ -1072,6 +1095,357 @@ function placeTurretEarth(){if(INV.torreta<1){msg('Você não tem torreta. Fabri
 function updShield(dt){if(!FL.shield){P.sh=0;return}if(P.sh==null)P.sh=40;P.shT=(P.shT||0)-dt;if(P.shT<=0&&P.sh<40)P.sh=Math.min(40,P.sh+9*dt);P.shHit=Math.max(0,(P.shHit||0)-dt)}
 function shieldAbsorb(dmg){if(!FL.shield||!(P.sh>0))return dmg;const a=Math.min(P.sh,dmg);P.sh-=a;P.shT=3;P.shHit=.3;snd('stun');if(P.sh<=0)msg('Escudo quebrou! Ele volta sozinho em 3 segundos.','#7cf',2);return dmg-a}
 function drawShield(x,y){if(!FL.shield||!(P.sh>0))return;const a=.12+(P.shHit||0)*1.5+Math.sin(gt_*4)*.04;ctx.strokeStyle='rgba(120,220,255,'+Math.min(.9,a+.15)+')';ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,y-4,14,0,6.283);ctx.stroke();ctx.fillStyle='rgba(120,220,255,'+a*.5+')';ctx.fill()}
+// ================== LIVRO DAS 50 REVOLUCOES ==================
+const REV2=[
+ ['O fogo','Esquentar, cozinhar e espantar os bichos à noite.'],['Ferramentas de pedra','Machados e facas pra caçar e cortar.'],['A fala','As pessoas começaram a conversar e combinar coisas.'],['A agricultura','Plantar comida em vez de só caçar.'],['A roda','Carregar coisas pesadas ficou muito mais fácil.'],
+ ['A escrita','Guardar ideias e histórias pra sempre.'],['Os números','Contar, medir e fazer contas.'],['O bronze','O primeiro metal forte, misturando cobre e estanho.'],['O ferro','Ferramentas e armas ainda mais fortes.'],['Os barcos à vela','Usar o vento pra atravessar rios e mares.'],
+ ['O dinheiro','Trocar coisas ficou mais fácil.'],['O calendário','Saber os dias certos de plantar e colher.'],['As leis','Regras pra todo mundo viver junto em paz.'],['Pontes e aquedutos','Levar água limpa até as cidades.'],['O papel','Escrever ficou barato e leve.'],
+ ['A bússola','Achar o norte e nunca se perder no mar.'],['A pólvora','Fogos de artifício... e canhões.'],['A imprensa','Livros pra todo mundo, não só pros reis.'],['As grandes navegações','Barcos atravessando o oceano inteiro.'],['O relógio','Saber a hora exata do dia.'],
+ ['O telescópio','Ver as luas de Júpiter e as crateras da Lua.'],['A ciência','Testar as ideias com experimentos.'],['As vacinas','Proteger as pessoas das doenças.'],['A máquina a vapor','Fábricas e máquinas trabalhando sozinhas.'],['O trem','Viagens longas em poucas horas.'],
+ ['A fotografia','Guardar um momento numa imagem.'],['O telégrafo','Mensagens instantâneas por fio.'],['A eletricidade','Energia pra tudo funcionar.'],['A lâmpada','A noite ficou clara como o dia.'],['O telefone','Falar com alguém muito longe.'],
+ ['O carro','Cada família com o seu veículo.'],['O avião','Voar de um país pro outro.'],['O rádio','Música e notícias pelo ar.'],['Os antibióticos','Remédios que vencem as infecções.'],['A televisão','Imagens chegando em todas as casas.'],
+ ['O computador','Uma máquina que faz contas sozinha.'],['O foguete','Sair da Terra pela primeira vez.'],['O satélite','Olhos no céu ajudando aqui embaixo.'],['O pouso na Lua','O primeiro passo de um humano em outro mundo.'],['A internet','O mundo inteiro conectado.'],
+ ['O celular','Um telefone no bolso.'],['Energia do sol e do vento','Energia limpa pro planeta.'],['Os robôs de fábrica','Máquinas montando carros e aparelhos.'],['O GPS','Nunca mais se perder na cidade.'],['O smartphone','Um computador inteiro na mão.'],
+ ['Robôs que conversam','Máquinas que entendem o que a gente fala.'],['Impressoras 3D','Imprimir objetos de verdade.'],['Carros que dirigem sozinhos','Viajar sem precisar segurar o volante.'],['A cidade no espaço','Gente morando em órbita.'],['Energia limpa pra todos','Ninguém mais sem luz.']];
+let bookPage=0;
+function histTalk(n){FL.hist=FL.hist||0;talk=[];giveBooks();
+ if(FL.hist>=50){if(!FL.histDone){FL.histDone=1;INV.nucleo++;ftxt(P.x,P.y-16,'+1 Núcleo','#f6e');save()}
+  talkSay(n.n+': E a revolução 51 foi o B.I.H.A.P... a que deu errado.');talkSay(n.n+': Mas toda revolução que deu errado ensinou a gente a fazer a próxima. A 52 vai ser sua, '+NAME+'.');bookPage=4;ui='book';return}
+ const from=FL.hist;FL.hist=Math.min(50,FL.hist+5);bookPage=Math.floor(from/10);ui='book';FL.bookNew=from;snd('pick');
+ talkSay(n.n+(from===0?': Este é o Livro das Revoluções! Cada vez que você falar comigo, eu conto mais 5.':': Mais 5 revoluções no livro! ('+FL.hist+' de 50)'))}
+function bookInput(){if(pressed.arrowright||pressed.d){bookPage=Math.min(4,bookPage+1);snd('blip')}if(pressed.arrowleft||pressed.a){bookPage=Math.max(0,bookPage-1);snd('blip')}}
+function drawBook(){
+ F(0,0,W,H,'rgba(0,0,0,.6)');const x=40,y=14,w=W-80,h=H-28;F(x,y,w,h,'#e8dcc0');F(x,y,w,3,'#8a6a3a');F(x,y+h-3,w,3,'#8a6a3a');F(x+w/2-1,y,2,h,'#c8b898');
+ txt('LIVRO DAS REVOLUÇÕES',W/2,y+7,'#5a3a1a','center',9);txt('Página '+(bookPage+1)+' de 5',W/2,y+19,'#8a6a3a','center',6);
+ const u=FL.hist||0;
+ for(let i=0;i<10;i++){const k=bookPage*10+i,col=i<5?0:1,row=i%5,bx=x+10+col*(w/2),by=y+32+row*36;
+  if(k<u){const nw=FL.bookNew!=null&&k>=FL.bookNew&&k<FL.bookNew+5;txt((k+1)+'. '+REV2[k][0],bx,by,nw?'#b03010':'#3a2a10','left',8);drawText(wrap(REV2[k][1],38),bx+4,by+11,'#5a4a30','left',6,8)}
+  else{txt((k+1)+'. ???',bx,by,'#b8a888','left',8)}}
+ txt('← → mudar página    [Esc] fechar',W/2,y+h-13,'#8a6a3a','center',6);
+}
+function wrap(s,n){const W_=s.split(' ');let L=[''];for(const w of W_){if((L[L.length-1]+' '+w).trim().length>n)L.push(w);else L[L.length-1]=(L[L.length-1]+' '+w).trim()}return L.join('\n')}
+// ================== SOLDADOS CONTRATADOS ==================
+const HIRE={rec:1,guard:1,soldier:1};let escorts=[];
+function hireNpc(n){
+ if(escorts.length>=2){msg('Você já tem 2 soldados te seguindo. Dispense um falando com ele.','#f88',3);snd('err');return}
+ if(INV.sucata<5){msg('Precisa de 5 Sucata pra contratar um soldado.','#f88',3);snd('err');return}
+ INV.sucata-=5;FL.esc=FL.esc||[];FL.esc.push(n.n);npcs=npcs.filter(x=>x!==n);
+ escorts.push(mkEscort(n.n,n.pal,n.x,n.y));talk=[];talkSay(n.n+': Pode contar comigo! Vou te seguir e atirar nos robôs.');snd('build');save()}
+function mkEscort(name,pal,x,y){return{n:name,pal,x,y,ang:0,walk:0,moving:false,cd:R(0,1)}}
+function dismissEscort(es){escorts=escorts.filter(x=>x!==es);FL.esc=(FL.esc||[]).filter(x=>x!==es.n);talk=[];talkSay(es.n+': Valeu! Vou voltar pra base.');snd('click');save()}
+function placeEscorts(){const old=escorts;escorts=[];(FL.esc||[]).forEach((name,i)=>{const d=NPCDEF.find(x=>x.n===name)||SURV.find(x=>x.n===name);const pal=d?mkPal(d.suit,d.vest):PPAL;escorts.push(mkEscort(name,pal,P.x-20-i*14,P.y+14))})}
+function updEscorts(dt){let k=0;for(const s of escorts){k++;s.cd-=dt;
+ let tg=null,bd=190;for(const e of ents){if(e.dead||e.buried||e.hacked||(e.type==='eco'&&e.mode!=='hostile'))continue;const d=Math.hypot(e.x-s.x,e.y-s.y);if(d<bd&&los(s,e)){bd=d;tg=e}}
+ const tx=P.x-Math.cos(P.ang)*(18+k*14),ty=P.y-Math.sin(P.ang)*(18+k*14)+6,dx=tx-s.x,dy=ty-s.y,d=Math.hypot(dx,dy);
+ if(d>260){s.x=P.x;s.y=P.y+12}else if(d>8){const sp=Math.min(88,d*3);moveBody(s,dx/d*sp*dt,dy/d*sp*dt,4);s.moving=true;s.walk+=dt}else s.moving=false;
+ if(tg){s.ang=Math.atan2(tg.y-s.y,tg.x-s.x);if(s.cd<=0){s.cd=R(.7,1);bullets.push({x:s.x+Math.cos(s.ang)*10,y:s.y-1+Math.sin(s.ang)*10,vx:Math.cos(s.ang)*320,vy:Math.sin(s.ang)*320,dmg:1.6,stun:.8,c:'#9f6',r:2,life:1,pl:1});snd('shoot')}}
+ else if(s.moving)s.ang=Math.atan2(dy,dx)}}
+// ================== MODO CONSTRUCAO ==================
+const CK='revolucao51_criativo';let CRIA=false;
+function startCreative(){
+ NAME='Construtor';INV={};for(const k in ITEMS)INV[k]=999;UP={armor:0,tank:0,heart:0};WOWN=[1,0,0,0,0,0];BEAC=[1,0,0,0];DAY=1;TIME=0;KILLS=0;BOSSDEAD=0;
+ FL={moon:1,earth:1,moonOut:1,jsBeetle:1,rover:1};Object.keys(EN).forEach(k=>FL['js_'+k]=1);
+ moon=genMoon();try{const d=JSON.parse(localStorage.getItem(CK)||'null');if(d){moon.t=Uint8Array.from(d.mt);moon.builds=d.mb}}catch(e){}
+ P=mkPlayer();recalc();world=moon;ents=[];bullets=[];pickups=[];parts=[];msgs=[];talk=[];timers=[];raid=null;comp=null;escorts=[];mech=null;TUT=null;
+ objs=[{k:'ship',x:moon.pad.x,y:moon.pad.y}];mkNpcs();placeRover();P.x=(moon.cx+5)*T+8;P.y=moon.cy*T+8;ui='build';CRIA=true;scene='play';
+ msg('MODO CONSTRUÇÃO: material infinito, sem robôs e sem fome.','#fd4',7);msg('[B] liga/desliga a construção. Botão direito remove. [Esc] menu.','#fff',7);msg('Clique na barra de baixo pra escolher a peça.','#7cf',7)}
+function saveCreative(){try{localStorage.setItem(CK,JSON.stringify({mt:Array.from(moon.t),mb:moon.builds}))}catch(e){}}
+function updCreative(dt){if(!CRIA)return;for(const k in ITEMS)INV[k]=999;P.hp=P.mhp;P.o2=P.mo2;P.water=100;P.food=100;ents=[];
+ FL.crSave=(FL.crSave||0)+dt;if(FL.crSave>5){FL.crSave=0;saveCreative()}}
+function exitCreative(){saveCreative();CRIA=false;ui=null;scene='title'}
+// ================== CODIGO SECRETO 51coderoficial ==================
+let titleFlash=null;
+function applyBonus(){let on=false;try{on=localStorage.getItem('revolucao51_bonus')==='1'}catch(e){}if(!on||FL.bonus51||CRIA||TUT)return;
+ FL.bonus51=1;const add={sucata:100,peca:60,nucleo:20,celula:100,comida:20,agua:20,semente:10,medkit:10,pem:10,rocha:50,gelo:30,roda:4,motor:2,camera:3,torreta:3};
+ for(const k in add)INV[k]=(INV[k]||0)+add[k];WOWN=[1,1,1,1,1,1];FL.visor=1;FL.mark=1;FL.shield=1;FL.rover=1;FL.jipe=1;FL.mech=1;
+ msg('CÓDIGO 51coderoficial: você ganhou um monte de coisas!','#fd4',8);msg('Todas as armas, visor, armadura, escudo, veículo, jipe e mech!','#7f7',8);snd('build');shake=6;save()}
+// ================== LIVROS DA PROFESSORA: como o jogo foi criado ==================
+const BOOKS=[
+ {t:'Como nasceu a Revolução 51',c:'#b03a2a',p:[
+  'Tudo começou com uma ideia: um jogo 8-bit, visto de cima, de construção, exploração e sobrevivência. O criador, o 51 Coder Oficial, foi contando a história aos poucos, pergunta por pergunta.',
+  'Primeiro veio a Terra. Cientistas trabalhavam dia e noite pra criar um robô autoconsciente, alto, com aparência humana e os circuitos pra fora.',
+  'O nome do robô deu trabalho! O criador pensou em B.I.H.A.P.: Biocomputador Inteligente Humanoide Autônomo Primus. E o robô escolheu o próprio nome: AXION.',
+  'Cinco dias depois apareceu o primeiro Goliathan: quatro pernas de aranha, uma base e uma metralhadora. Vinte e cinco dias depois, já era um exército.',
+  'E o nome do jogo? A humanidade já tinha feito 50 revoluções que deram certo. Quando tentou a de número 51, deu errado. Por isso: Revolução 51.',
+  'A Resistência levou os sobreviventes pra Lua e construiu uma base. O soldado é você: o rifle só atordoa, e as peças dos robôs viram armas de plasma.',
+  'O visual do soldado veio do jeito de quem cai nas Backrooms: traje amarelo de proteção e máscara de gás. Combinou com a falta de ar na Lua!']},
+ {t:'Os robôs desenhados à mão',c:'#2a6a5e',p:[
+  'Vários robôs do jogo foram desenhados no papel, a lápis, pelo próprio criador. Depois viraram pixel art.',
+  'O Escaravelho: corpo redondo, uma crista de espinhos em cima, bolinhas dos lados e dois ganchos embaixo. Fica enterrado esperando você passar.',
+  'O Sucateiro: espinhos em cima, braços compridos com garras e uma boca cheia de dentes. Os dentes são o triturador!',
+  'O Echo: cabeça de caveira, a boca solta pendurada, um chip de dados no peito e um braço quebrado pingando óleo. Ele foi o primeiro B.I.H.A.P.',
+  'O Guardião: um robô enorme com um piloto dentro da cabine no peito, lança-mísseis no ombro, braço metralhadora e braço lança.',
+  'O DRAKONIX ia ser um dinossauro robô. Mas o criador mudou de ideia: virou um dragão mecânico gigante, que solta fogo.',
+  'O Goliathan também mudou: ganhou pernas mecânicas grossas com garras, base cheia de circuitos e uma torre de tanque de guerra.',
+  'E o AXION ficou todo branco, com um olho pequeno todo preto. Simples... e assustador.']},
+ {t:'As ideias do criador',c:'#3a4a8a',p:[
+  'Depois da história, vieram as ideias. Uma das primeiras: uma muralha na Terra com soldados que protegem você, mas só até 10 blocos de distância.',
+  'Depois: sustos em todos os robôs (menos no Goliathan!), um jeito de dar sucata pros soldados te seguirem e sobreviventes pra resgatar.',
+  'Também veio o modo online pra jogar com os amigos, a mira automática pra ficar mais fácil acertar e o tutorial escondido num código secreto.',
+  'O criador pediu uma nave igual a um ônibus espacial, uma arma de raios, um visor de astronauta e uma armadura cinza que não fosse apelona.',
+  'E ainda: jipe, câmeras na cidade, mini mech, torretas, escudo de energia e o laboratório onde tudo começou.',
+  'Até esta professora foi ideia dele: alguém que conta as 50 revoluções e te dá livros pra ler com calma, sem pressa.',
+  'E a história não acabou. O criador avisou: a atualização grande ainda vem por aí...']}];
+let readB=0,readP=0,readAuto=true,readT=0;
+function giveBooks(){if(FL.books)return;FL.books=1;msg('A Professora te deu 3 livros! Aperte [L] pra ler.','#fd4',6);snd('pick');save()}
+function libInput(){
+ if(ui==='lib'){const L=libList();for(let i=0;i<L.length;i++)if(pressed[String(i+1)])L[i].fn();
+  if(M.click)for(const r of uiRects)if(M.x>=r.x&&M.x<r.x+r.w&&M.y>=r.y&&M.y<r.y+r.h){L[r.i].fn();break}}
+ if(ui==='read'){const B=BOOKS[readB];
+  if(pressed.arrowright||pressed.d){readP=Math.min(B.p.length-1,readP+1);readT=0;snd('blip')}
+  if(pressed.arrowleft||pressed.a){readP=Math.max(0,readP-1);readT=0;snd('blip')}
+  if(pressed[' ']){readAuto=!readAuto;readT=0}
+  if(pressed.backspace)ui='lib'}}
+function updRead(dt){if(ui!=='read'||!readAuto)return;readT+=dt;if(readT>10){readT=0;const B=BOOKS[readB];readP=(readP+1)%B.p.length;snd('blip')}}
+function libList(){const L=[{t:'Livro das Revoluções ('+(FL.hist||0)+' de 50)',c:'#8a6a3a',fn:()=>{bookPage=Math.max(0,Math.floor(((FL.hist||1)-1)/10));ui='book'}}];
+ if(FL.books)BOOKS.forEach((b,i)=>L.push({t:b.t,c:b.c,fn:()=>{readB=i;readP=0;readT=0;ui='read';snd('pick')}}));return L}
+function drawLib(){
+ F(0,0,W,H,'rgba(0,0,0,.6)');const x=110,y=40,w=W-220,L=libList(),h=56+L.length*26;panel(x,y,w,h,'#c9a43a');txt('ESTANTE DE LIVROS',W/2,y+7,'#fd4','center',9);uiRects=[];
+ L.forEach((b,i)=>{const yy=y+26+i*26,hov=M.x>=x+8&&M.x<x+w-8&&M.y>=yy&&M.y<yy+22;F(x+8,yy,w-16,22,hov?'rgba(255,255,255,.12)':'rgba(255,255,255,.04)');F(x+12,yy+3,10,16,b.c);F(x+12,yy+3,2,16,'rgba(255,255,255,.3)');
+  txt((i+1)+'  '+b.t,x+28,yy+7,'#fff','left',7);uiRects.push({x:x+8,y:yy,w:w-16,h:22,i})});
+ if(!FL.books)txt('Fale com a Professora Iara pra ganhar mais livros.',W/2,y+h-18,'#aaa','center',6);
+ txt('Aperte o número ou clique   [Esc] fechar',W/2,y+h-9,'#888','center',6);
+}
+function drawRead(){
+ const B=BOOKS[readB];F(0,0,W,H,'rgba(0,0,0,.7)');const x=60,y=16,w=W-120,h=H-32;
+ F(x-4,y-4,w+8,h+8,B.c);F(x,y,w,h,'#efe5cc');F(x+w/2-1,y,2,h,'#d8cba8');
+ txt(B.t,x+w/4,y+10,'#5a3a1a','center',8);txt('Página '+(readP+1)+' de '+B.p.length,x+w*3/4,y+10,'#8a6a3a','center',7);
+ drawText(wrap(B.p[readP],46),x+16,y+32,'#3a2a10','left',8,12);
+ // desenho pequeno de enfeite em cada livro
+ const cx=x+w*3/4,cy=y+h/2+10;
+ if(readB===0)scaled(cx,cy,2.4,()=>drawAxion(0,0,gt_,false,Math.PI/2));
+ else if(readB===1){const k=['andro','esca','suca','eco','guard','drako','gol','axion'][readP];if(k==='axion')scaled(cx,cy,2.4,()=>drawAxion(0,0,gt_,false,Math.PI/2));else if(k==='eco')scaled(cx,cy,2.4,()=>drawEco(0,0,gt_,false,Math.PI/2));else{const e=mkEnemy(k,0,0);e.anim=gt_;e.buried=false;e.ang=Math.PI;scaled(cx,cy,k==='drako'?1.4:k==='guard'?2:2.6,()=>drawEnemy(e,0,0))}}
+ else scaled(cx,cy,3,()=>drawSoldier(0,0,Math.PI/2+Math.sin(gt_)*.3,gt_,false,PPAL,'#7cf'));
+ if(readAuto){const k=readT/10;F(x+16,y+h-26,(w/2-32)*k,2,'#c9a43a')}
+ txt('← → virar página   [Espaço] leitura automática: '+(readAuto?'LIGADA':'DESLIGADA')+'   [Esc] fechar',W/2,y+h-14,'#8a6a3a','center',6);
+}
+// ================== ESPACO ==================
+const SPW=400,SPH=300;let SPACE=null;
+const SP_EARTH={x:900,y:2400,r:300},SP_MOON={x:5500,y:2400,r:170};
+const STATIONS=[
+ {id:0,n:'Estação Órbita 7',x:2200,y:900,log:'Guardamos aqui as plantas do Canhão de Plasma. Que ninguém do AXION ache isso.',rw:{celula:40,nucleo:3},wpn:4},
+ {id:1,n:'Estação Esperança',x:3700,y:4100,log:'Os últimos cientistas fugiram pra Lua. Deixamos sementes, comida e remédios.',rw:{semente:10,medkit:5,comida:10,agua:10}},
+ {id:2,n:'Ferro-Velho Espacial',x:3200,y:1700,log:'Sucata de mil naves. Se você achar rodas e motores, são seus.',rw:{sucata:60,roda:4,motor:2}},
+ {id:3,n:'Estação Abandonada X',x:5300,y:600,log:'O AXION quase nos achou aqui. Deixamos núcleos de energia escondidos.',rw:{nucleo:8,peca:20},heart:1}];
+const LEVI_POS=[[2900,2600],[4400,1300],[1700,3900]];
+function genSpace(){const m=mkMap(SPW,SPH,0);m.kind='space';m.name='ESPAÇO';return m}
+function goSpace(from){
+ if(!SPACE)SPACE=genSpace();world=SPACE;ents=[];bullets=[];pickups=[];parts=[];objs=[];rover=null;mech=null;P.inRover=false;P.inMech=false;allies=[];survivors=[];comp=null;earthTurrets=[];raid=null;
+ const o=from==='earth'?SP_EARTH:SP_MOON;P.x=o.x+(from==='earth'?o.r+90:-o.r-90);P.y=o.y;P.vx=P.vy=0;P.sang=from==='earth'?0:Math.PI;
+ const r=mulberry(77);for(let i=0;i<70;i++){const x=600+r()*5200,y=300+r()*4200;if(Math.hypot(x-SP_EARTH.x,y-SP_EARTH.y)<SP_EARTH.r+150||Math.hypot(x-SP_MOON.x,y-SP_MOON.y)<SP_MOON.r+150)continue;
+  if(STATIONS.some(s=>Math.hypot(s.x-x,s.y-y)<220))continue;const a=mkEnemy('aster',x,y);a.dvx=R(-8,8);a.dvy=R(-8,8);a.sz=.7+r()*.8;a.hp=a.mhp=Math.round(5*a.sz);ents.push(a)}
+ LEVI_POS.forEach(([x,y],i)=>{if(FL['levi'+i])return;const e=mkEnemy('levi',x,y);e.li=i;e.seg=[...Array(14)].map((_,k)=>({x:x-k*16,y}));e.dir=0;ents.push(e)});
+ escorts=[];msg('ESPAÇO! WASD pilota, atire nos asteroides e cuidado com os LEVIATÃS.','#7cf',6);msg('Chegue perto de uma estação, da Terra ou da Lua e aperte [E].','#fff',6);
+ if(!FL.spaceTip){FL.spaceTip=1;talkSay('Téo, o piloto: Achei 4 estações no radar! Mas tem coisa enorme se mexendo lá fora...')}}
+function isSpace(){return world&&world.kind==='space'}
+function updShip(dt){
+ let mx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),my=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);if(mx&&my){mx*=.707;my*=.707}
+ P.vx=(P.vx||0)+mx*300*dt;P.vy=(P.vy||0)+my*300*dt;P.vx*=1-Math.min(1,.7*dt);P.vy*=1-Math.min(1,.7*dt);
+ let sp=Math.hypot(P.vx,P.vy);if(sp>260){P.vx*=260/sp;P.vy*=260/sp;sp=260}
+ P.x=clamp(P.x+P.vx*dt,40,SPW*T-40);P.y=clamp(P.y+P.vy*dt,40,SPH*T-40);P.moving=!!(mx||my);P.thr=P.moving;
+ if(sp>10){let df=Math.atan2(P.vy,P.vx)-(P.sang||0);while(df>Math.PI)df-=6.283;while(df<-Math.PI)df+=6.283;P.sang=(P.sang||0)+clamp(df,-5*dt,5*dt)}
+ if(P.thr&&Math.random()<.7)parts.push({x:P.x-Math.cos(P.sang)*20+R(-3,3),y:P.y-Math.sin(P.sang)*20+R(-3,3),vx:-Math.cos(P.sang)*60,vy:-Math.sin(P.sang)*60,l:.35,ml:.35,c:Math.random()<.5?'#fa4':'#ffd34a',s:2})}
+function shipShoot(){if(P.cd>0)return;P.cd=.15;P.side=-(P.side||1);const c=Math.cos(P.ang),s=Math.sin(P.ang),px=-s*P.side*8,py=c*P.side*8;
+ bullets.push({x:P.x+px+c*16,y:P.y+py+s*16,vx:c*420+(P.vx||0)*.5,vy:s*420+(P.vy||0)*.5,dmg:2.5,stun:.5,c:'#5cf',r:2,life:1.2,pl:1});snd('shoot')}
+function spaceAction(){
+ if(Math.hypot(P.x-SP_EARTH.x,P.y-SP_EARTH.y)<SP_EARTH.r+110)return{txt:'[E] Pousar na Terra',act:()=>doTravel(()=>goEarth(BEAC.lastIndexOf(1)<0?0:BEAC.lastIndexOf(1)),'Descendo pra Terra...')};
+ if(Math.hypot(P.x-SP_MOON.x,P.y-SP_MOON.y)<SP_MOON.r+110)return{txt:'[E] Pousar na Lua',act:()=>doTravel(()=>{P.landing=true;goMoon()},'Pousando na base da Lua...')};
+ for(const s of STATIONS)if(Math.hypot(P.x-s.x,P.y-s.y)<120)return{txt:'[E] Atracar na '+s.n,act:()=>doTravel(()=>enterInterior('station',s),'Atracando...')};
+ return null}
+function drawPlanet(x,y,r,red){ctx.save();ctx.globalCompositeOperation='lighter';glow(x,y,r*1.35,red?'255,60,60':'200,200,220',.18);ctx.restore();
+ const g=ctx.createRadialGradient(x-r*.3,y-r*.3,r*.1,x,y,r);g.addColorStop(0,red?'#6a3a4a':'#c8c8d0');g.addColorStop(1,red?'#2a1020':'#6a6a72');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,6.283);ctx.fill();
+ const rr=mulberry(red?5:9);for(let i=0;i<14;i++){const a=rr()*6.283,d=rr()*r*.8,s=r*(.06+rr()*.14);ctx.fillStyle=red?'rgba(120,40,40,.55)':'rgba(90,90,100,.5)';ctx.beginPath();ctx.arc(x+Math.cos(a)*d,y+Math.sin(a)*d,s,0,6.283);ctx.fill()}
+ if(red)for(let i=0;i<24;i++){const a=rr()*6.283,d=rr()*r*.85;if((gt_*2+i|0)%3)F(x+Math.cos(a)*d,y+Math.sin(a)*d,2,2,'#ff5040')}}
+function drawStation(x,y,s){const t=gt_,near=Math.hypot(P.x-s.x,P.y-s.y)<120;
+ ctx.save();ctx.globalCompositeOperation='lighter';glow(x,y,70,'120,220,255',.1);ctx.restore();
+ F(x-60,y-4,120,8,'#556');for(const sd of[-1,1]){F(x+sd*62-(sd<0?28:0),y-14,28,28,'#2a4a8a');for(let i=0;i<4;i++)F(x+sd*62-(sd<0?28:0)+i*7,y-14,1,28,'#4a6aaa')}
+ for(let i=0;i<16;i++){const a=t*.3+i/16*6.283;F(x+Math.cos(a)*34-3,y+Math.sin(a)*34-3,6,6,i%2?'#c8ccd6':'#9aa0ac')}
+ circ(x,y,16,'#d8dce4');circ(x,y,10,'#9aa0ac');F(x-3,y-3,6,6,near?'#4f4':'#4af');
+ F(x-1,y-40,2,10,'#888');F(x-2,y-42,4,3,(t*2|0)%2?'#f33':'#611');
+ txt(s.n+(FL['st'+s.id]?' (explorada)':''),x,y+44,near?'#4f4':'#9cf','center',7)}
+function drawSpaceBG(sx,sy){
+ F(0,0,W,H,'#03040a');
+ for(let l=0;l<3;l++){const k=.15+l*.25,n=50;for(let i=0;i<n;i++){const h=h2(i,l*31),x=((h%2000)-sx*k)%W,y=(((h>>11)%1400)-sy*k)%H;F(x<0?x+W:x,y<0?y+H:y,l===2?2:1,1,'rgba(255,255,255,'+(.25+l*.25)+')')}}
+ ctx.save();ctx.globalCompositeOperation='lighter';[[1500,1200,'140,60,200'],[4200,3400,'200,40,90'],[3000,600,'40,120,200']].forEach(([x,y,c])=>glow(x-sx*.6,y-sy*.6,260,c,.08));ctx.restore();
+ drawPlanet(SP_EARTH.x-sx,SP_EARTH.y-sy,SP_EARTH.r,true);drawPlanet(SP_MOON.x-sx,SP_MOON.y-sy,SP_MOON.r,false);
+ circ(SP_MOON.x-sx+40,SP_MOON.y-sy-30,8,'#e8ecf4');F(SP_MOON.x-sx+34,SP_MOON.y-sy-30,12,3,'#c8ccd6');
+ for(const s of STATIONS){const x=s.x-sx,y=s.y-sy;if(x>-120&&x<W+120&&y>-120&&y<H+120)drawStation(x,y,s)}}
+function drawRadar(){const x=W-118,y=36,w=112,h=84,k=w/(SPW*T);panel(x-2,y-2,w+4,h+4,'#4af');F(x,y,w,h,'rgba(0,10,20,.85)');
+ const pt=(px,py)=>[x+px*k,y+py*(h/(SPH*T))];
+ let[a,b]=pt(SP_EARTH.x,SP_EARTH.y);circ(a,b,5,'#a33');[a,b]=pt(SP_MOON.x,SP_MOON.y);circ(a,b,3,'#aaa');
+ for(const s of STATIONS){[a,b]=pt(s.x,s.y);F(a-1,b-1,3,3,FL['st'+s.id]?'#4f4':'#4af')}
+ for(const e of ents)if(e.type==='levi'&&!e.dead&&Math.hypot(e.x-P.x,e.y-P.y)<1600){[a,b]=pt(e.x,e.y);if((gt_*4|0)%2)F(a-1,b-1,3,3,'#f44')}
+ [a,b]=pt(P.x,P.y);F(a-1,b-1,3,3,'#fff');txt('RADAR',x+w/2,y+h+3,'#4af','center',5)}
+// ---- Leviata: serpente espacial gigante ----
+function updSeg(e){let px=e.x,py=e.y;for(const s of e.seg){const dx=s.x-px,dy=s.y-py,d=Math.hypot(dx,dy)||1;if(d>15){s.x=px+dx/d*15;s.y=py+dy/d*15}px=s.x;py=s.y}}
+function drawLevi(e,x,y,sx,sy){const t=e.anim,rage=e.hp<e.mhp/2,G=rage?'#ff4a6a':'#5cf',G2=rage?'#ffb040':'#c6f';
+ for(let i=e.seg.length-1;i>=0;i--){const s=e.seg[i],X=s.x-sx,Y=s.y-sy,r=Math.max(4,14-i*.7);circ(X,Y,r,i%2?'#2a2440':'#352e52');circ(X-r*.3,Y-r*.3,r*.5,'#4a4270');
+  if(i%2===0){F(X-1,Y-r+1,2,2,G);F(X-r+2,Y,2,2,G2)}if(i%3===1){pline(X,Y,X-6,Y-r-6,'#2a2440',2);pline(X,Y,X+6,Y+r+6,'#2a2440',2)}}
+ const a=e.dir||0,c=Math.cos(a),s=Math.sin(a),jo=e.bite>0?6:Math.abs(Math.sin(t*3))*3;
+ circ(x,y,18,'#3a3260');circ(x-4,y-4,10,'#4e4680');
+ for(const sd of[-1,1]){const jx=x+c*16-s*sd*(6+jo),jy=y+s*16+c*sd*(6+jo);pline(x+c*8-s*sd*8,y+s*8+c*sd*8,jx,jy,'#2a2440',4);for(let k=0;k<3;k++)F(jx-c*k*4-1,jy-s*k*4-1,2,2,'#eee')}
+ for(const[ex,ey]of[[-5,-6],[5,-6],[-7,0],[7,0]]){const X=x+c*ex*0+(-s)*ex+c*6,Y=y+s*6+c*ex*.0+(c)*ex*0+ey*.3;F(X-1,Y-1,3,3,G)}
+ if(e.charge>0)circ(x+c*20,y+s*20,4+Math.sin(t*20)*2,G2)}
+// ================== INTERIORES: estacoes, metro e predios ==================
+let OUT=null;
+const MET_X=[30,92,150,200],MET_N=['Estação Velha','Estação Floresta','Estação Fábrica','Estação Fortaleza'];
+function enterInterior(kind,data){
+ OUT={world,ents,objs,bullets:[],pickups,rover,mech,earthTurrets,survivors,allies,comp,x:P.x,y:P.y,data,kind};
+ const r=mulberry(kind==='station'?900+data.id:kind==='metro'?4242:Math.abs(data.key|0)+7);
+ let m,spawn;if(kind==='station'){m=genStation(r,data);spawn=m.spawn}else if(kind==='metro'){m=genMetro(r);spawn={x:(10+data.i*36)*T+8,y:5*T+8}}else{m=genBuilding(r);spawn=m.spawn}
+ world=m;ents=[];objs=[];bullets=[];pickups=[];parts=[];rover=null;mech=null;earthTurrets=[];allies=[];survivors=[];comp=null;P.inRover=false;P.inMech=false;P.vx=P.vy=0;
+ P.x=spawn.x;P.y=spawn.y;
+ const pool=kind==='station'?['andro','andro','sent','ceif','vespa']:kind==='metro'?['esca','rast','suca','andro','rast']:['rast','esca','suca','andro'];
+ const nE=kind==='station'?8:kind==='metro'?16:3;
+ for(let i=0;i<nE;i++)for(let tr=0;tr<40;tr++){const tx=2+(r()*(m.w-4)|0),ty=2+(r()*(m.h-4)|0);if(solidAt(m,tx,ty)||Math.hypot(tx*T-P.x,ty*T-P.y)<120)continue;const e=mkEnemy(pool[r()*pool.length|0],tx*T+8,ty*T+8);e.home={x:e.x,y:e.y};ents.push(e);break}
+ const nC=kind==='station'?4:kind==='metro'?7:3;
+ for(let i=0;i<nC;i++)for(let tr=0;tr<40;tr++){const tx=2+(r()*(m.w-4)|0),ty=2+(r()*(m.h-4)|0);if(solidAt(m,tx,ty)||gt(m,tx,ty)===35)continue;objs.push({k:'crate',x:tx*T+8,y:ty*T+8,open:false});break}
+ if(kind==='station'&&!FL['st'+data.id])objs.push({k:'chest',x:m.chest.x,y:m.chest.y,st:data});
+ msg(m.name,'#fd4',4);if(kind==='metro')msg('Está escuro aqui embaixo... cuidado com os Escaravelhos.','#aaa',4)}
+function exitInterior(toMetro){
+ const o=OUT;if(!o)return;world=o.world;ents=o.ents;objs=o.objs;bullets=[];pickups=o.pickups;rover=o.rover;mech=o.mech;earthTurrets=o.earthTurrets;survivors=o.survivors;allies=o.allies;comp=o.comp;
+ if(o.kind==='metro'&&toMetro!=null){P.x=MET_X[toMetro]*T+8;P.y=(RY+5)*T+8;for(const e of ents)if(Math.hypot(e.x-P.x,e.y-P.y)<120&&!EN[e.type].boss){e.x+=200}}
+ else if(o.kind==='station'){P.x=o.data.x+130;P.y=o.data.y;P.vx=P.vy=0}
+ else{P.x=o.x;P.y=o.y+16}
+ OUT=null;snd('click')}
+function inInterior(){return world&&(world.kind==='station'||world.kind==='metro'||world.kind==='inside')}
+function genStation(r,s){const w=48,h=33,m=mkMap(w,h,34);m.kind='station';m.name=s.n;
+ const rooms=[];for(let ry=0;ry<2;ry++)for(let rx=0;rx<3;rx++){const x0=1+rx*15,y0=1+ry*16;rooms.push({x0,y0});for(let y=y0+1;y<y0+15;y++)for(let x=x0+1;x<x0+14;x++)m.t[y*w+x]=33}
+ for(let ry=0;ry<2;ry++)for(let rx=0;rx<2;rx++){const x=1+rx*15+14,y=1+ry*16+7;for(let k=0;k<3;k++){m.t[(y+k)*w+x]=33;m.t[(y+k)*w+x+1]=33}}
+ for(let rx=0;rx<3;rx++){const x=1+rx*15+6,y=1+15;for(let k=0;k<3;k++){m.t[y*w+x+k]=33;m.t[(y+1)*w+x+k]=33}}
+ m.t[3*w+3]=40;m.spawn={x:4*T+8,y:5*T+8};
+ const tr=rooms[1];m.t[(tr.y0+3)*w+tr.x0+7]=30;m.labTerm={[(tr.x0+7)+','+(tr.y0+3)]:'st'};m.stLog=s.log;
+ const far=rooms[5];m.chest={x:(far.x0+7)*T+8,y:(far.y0+8)*T+8};
+ for(let i=0;i<14;i++){const ro=rooms[r()*6|0],x=ro.x0+2+(r()*11|0),y=ro.y0+2+(r()*12|0);if(m.t[y*w+x]===33&&!(x===3&&y<6))m.t[y*w+x]=42}
+ return m}
+function genMetro(r){const w=130,h=20,m=mkMap(w,h,37);m.kind='metro';m.name='METRÔ ABANDONADO';
+ for(let x=1;x<w-1;x++){for(let y=6;y<=7;y++)m.t[y*w+x]=36;for(let y=8;y<=11;y++)m.t[y*w+x]=35;for(let y=12;y<=13;y++)m.t[y*w+x]=36}
+ m.exits={};MET_X.forEach((_,i)=>{const sx=10+i*36;for(let x=sx-5;x<=sx+5;x++)for(let y=3;y<=5;y++)m.t[y*w+x]=36;for(let x=sx-5;x<=sx+5;x++)for(let y=14;y<=15;y++)m.t[y*w+x]=36;m.t[3*w+sx]=40;m.exits[sx+',3']=i});
+ for(let i=0;i<7;i++){const x=4+(r()*118|0),row=r()<.5?8:10,len=4+(r()*3|0);for(let k=0;k<len&&x+k<w-1;k++){m.t[row*w+x+k]=41;m.t[(row+1)*w+x+k]=41}}
+ for(let x=6;x<w-2;x+=9){if(m.t[5*w+x]===37){}m.t[6*w+x]=37}
+ return m}
+function genBuilding(r){const w=26,h=18,m=mkMap(w,h,39);m.kind='inside';m.name='PRÉDIO ABANDONADO';
+ for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++)m.t[y*w+x]=38;
+ for(let y=1;y<h-1;y++)if(y!==4&&y!==5&&y!==12)m.t[y*w+13]=39;
+ for(let x=1;x<13;x++)if(x!==6&&x!==7)m.t[9*w+x]=39;
+ for(let i=0;i<10;i++){const x=2+(r()*22|0),y=2+(r()*13|0);if(m.t[y*w+x]===38&&!(x>10&&x<16&&y>13))m.t[y*w+x]=42}
+ m.t[(h-2)*w+13]=40;m.spawn={x:13*T+8,y:(h-3)*T+8};return m}
+function interiorAction(){
+ const ptx=Math.floor(P.x/T),pty=Math.floor(P.y/T);
+ for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const tx=ptx+dx,ty=pty+dy,t=gt(world,tx,ty);
+  if(t===40){if(world.kind==='metro'){const sx=Math.round((tx-10)/36),i=clamp(sx,0,3);return{txt:'[E] Subir na '+MET_N[i],act:()=>exitInterior(i)}}
+   return{txt:world.kind==='station'?'[E] Voltar pra nave':'[E] Sair do prédio',act:()=>exitInterior()}}
+  if(t===30&&world.kind==='station')return{txt:'[E] Ler o computador da estação',act:()=>{talk=[];talkSay(world.name+': '+world.stLog);snd('blip')}}}
+ return null}
+function openChest(o){o.open=true;const s=o.st;FL['st'+s.id]=1;let yy=0;for(const k in s.rw){INV[k]=(INV[k]||0)+s.rw[k];texts.push({x:o.x,y:o.y-10-yy,s:'+'+s.rw[k]+' '+ITEMS[k][0],c:ITEMS[k][1],l:2.5});yy+=8}
+ if(s.wpn!=null&&!WOWN[s.wpn]){WOWN[s.wpn]=1;msg('Você achou as plantas: ganhou o '+WPN[s.wpn].n+'!','#e6f',6)}
+ if(s.heart&&UP.heart<2){UP.heart++;recalc();msg('Coração Cibernético encontrado! +25 de vida máxima.','#f55',6)}
+ msg('Baú da '+s.n+' aberto!','#fd4',5);spark(o.x,o.y,30,'#fd4',90,.6);snd('build');save()}
+function drawChest(x,y,open){if(open)return;shadowE(x,y+6,8);F(x-8,y-6,16,11,'#8a6a1a');F(x-8,y-6,16,3,'#c9a43a');F(x-8,y-1,16,1,'#5a4410');F(x-1,y-3,3,4,'#ffe28a');
+ ctx.save();ctx.globalCompositeOperation='lighter';glow(x,y-2,18,'255,220,120',.18+Math.sin(gt_*4)*.06);ctx.restore()}
+// escuridao do metro: so enxerga perto e na direcao da lanterna
+let darkCv=null;
+function drawDark(sx,sy){
+ if(!darkCv){darkCv=document.createElement('canvas');darkCv.width=W;darkCv.height=H}
+ const g=darkCv.getContext('2d');g.globalCompositeOperation='source-over';g.clearRect(0,0,W,H);g.fillStyle='rgba(2,2,8,.86)';g.fillRect(0,0,W,H);
+ g.globalCompositeOperation='destination-out';const px=P.x-sx,py=P.y-sy;
+ let rg=g.createRadialGradient(px,py,4,px,py,60);rg.addColorStop(0,'rgba(0,0,0,1)');rg.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=rg;g.fillRect(px-60,py-60,120,120);
+ const a=P.ang,L=170;rg=g.createRadialGradient(px,py,10,px,py,L);rg.addColorStop(0,'rgba(0,0,0,.95)');rg.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=rg;
+ g.beginPath();g.moveTo(px,py);g.arc(px,py,L,a-.45,a+.45);g.closePath();g.fill();
+ for(const b of bullets){const r2=g.createRadialGradient(b.x-sx,b.y-sy,0,b.x-sx,b.y-sy,16);r2.addColorStop(0,'rgba(0,0,0,.8)');r2.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r2;g.fillRect(b.x-sx-16,b.y-sy-16,32,32)}
+ for(let ty=Math.floor(sy/T);ty<=Math.floor(sy/T)+H/T+1;ty++)for(let tx=Math.floor(sx/T);tx<=Math.floor(sx/T)+W/T+1;tx++)if(gt(world,tx,ty)===40){const x=tx*T+8-sx,y=ty*T+8-sy,r3=g.createRadialGradient(x,y,0,x,y,40);r3.addColorStop(0,'rgba(0,0,0,.9)');r3.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r3;g.fillRect(x-40,y-40,80,80)}
+ ctx.drawImage(darkCv,0,0,W,H);
+ for(const e of ents){if(e.dead||e.buried)continue;const x=e.x-sx,y=e.y-sy;if(x>-10&&x<W+10&&y>-10&&y<H+10){F(x-2,y-3,1,1,'#f22');F(x+1,y-3,1,1,'#f22')}}}
+// ================== CELULAR: campo de nome e controles de toque ==================
+const nmIn=document.getElementById('nm'),nmOk=document.getElementById('nmok');
+nmIn.addEventListener('input',()=>{nameBuf=nmIn.value.slice(0,14)});
+nmIn.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();nameOk()}});
+nmOk.addEventListener('click',e=>{e.preventDefault();nameOk()});
+function nameOk(){if(scene!=='name')return;nameBuf=nmIn.value||nameBuf;nmIn.blur();startNew()}
+function layoutName(){
+ const on=scene==='name';nmIn.style.display=nmOk.style.display=on?'block':'none';
+ if(!on){if(document.activeElement===nmIn)nmIn.blur();return}
+ const r=cv.getBoundingClientRect(),k=r.width/W;
+ nmIn.style.left=(r.left+(W/2-90)*k)+'px';nmIn.style.top=(r.top+112*k)+'px';nmIn.style.width=(180*k-20)+'px';
+ nmOk.style.left=(r.left+(W/2-28)*k)+'px';nmOk.style.top=(r.top+150*k)+'px';
+ if(nmIn.value!==nameBuf&&document.activeElement!==nmIn)nmIn.value=nameBuf}
+const TOUCH=('ontouchstart' in window)||navigator.maxTouchPoints>0;
+const TB=[
+ {k:'fire',x:W-44,y:H-74,r:22,l:'ATIRAR',c:'255,80,80'},
+ {k:'e',x:W-94,y:H-58,r:15,l:'E',c:'255,220,80'},
+ {k:'f',x:W-86,y:H-100,r:11,l:'F',c:'80,255,140'},
+ {k:'arma',x:W-42,y:H-122,r:12,l:'ARMA',c:'200,140,255'},
+ {k:'k',x:W-128,y:H-92,r:11,l:'K',c:'160,220,255'},
+ {k:'q',x:W-138,y:H-52,r:10,l:'Q',c:'255,170,60'},
+ {k:'r',x:W-164,y:H-70,r:10,l:'R',c:'80,140,255'},
+ {k:'b',x:W-160,y:H-100,r:10,l:'B',c:'120,255,120'},
+ {k:'menu',x:W-16,y:56,r:11,l:'≡',c:'255,255,255'}];
+let joy=null;const tBtn={};
+function tpos(t){const r=cv.getBoundingClientRect();return{x:(t.clientX-r.left)/r.width*W,y:(t.clientY-r.top)/r.height*H}}
+function btnAt(p){if(scene!=='play'||ui==='pause'&&false)return null;return TB.find(b=>Math.hypot(p.x-b.x,p.y-b.y)<b.r+6)}
+function pressBtn(k,down){
+ if(k==='fire'){keys[' ']=down;return}
+ if(k==='e'){keys.e=down;if(down)pressed.e=true;return}
+ if(!down)return;
+ if(k==='f')pressed.f=true;else if(k==='k')pressed.k=true;else if(k==='q')pressed.q=true;else if(k==='r')pressed.r=true;else if(k==='b')pressed.b=true;
+ else if(k==='arma')M.wheel+=1;else if(k==='menu')pressed.escape=true}
+function setJoyKeys(){if(!joy){keys.w=keys.a=keys.s=keys.d=false;return}const dx=joy.x-joy.ox,dy=joy.y-joy.oy,d=Math.hypot(dx,dy);
+ keys.a=dx<-8&&Math.abs(dx)>d*.38;keys.d=dx>8&&Math.abs(dx)>d*.38;keys.w=dy<-8&&Math.abs(dy)>d*.38;keys.s=dy>8&&Math.abs(dy)>d*.38;
+ if(d>8&&P&&scene==='play'){M.x=P.x-cam.x+dx/d*60;M.y=P.y-cam.y+dy/d*60}}
+cv.addEventListener('touchstart',e=>{e.preventDefault();try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)()}catch(_){}
+ for(const t of e.changedTouches){const p=tpos(t);
+  if(scene==='play'&&!(ui&&ui!=='build')){const b=btnAt(p);if(b){tBtn[t.identifier]=b.k;pressBtn(b.k,true);continue}
+   if(p.x<W*.42&&ui!=='build'){joy={id:t.identifier,ox:p.x,oy:p.y,x:p.x,y:p.y};setJoyKeys();continue}}
+  else if(scene==='play'&&ui){const b=btnAt(p);if(b&&b.k==='menu'){pressBtn('menu',true);continue}}
+  M.x=p.x;M.y=p.y;M.click=true}},{passive:false});
+cv.addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches){const p=tpos(t);
+ if(joy&&t.identifier===joy.id){const dx=p.x-joy.ox,dy=p.y-joy.oy,d=Math.hypot(dx,dy);if(d>30){joy.ox=p.x-dx/d*30;joy.oy=p.y-dy/d*30}joy.x=p.x;joy.y=p.y;setJoyKeys()}
+ else if(!tBtn[t.identifier]){M.x=p.x;M.y=p.y}}},{passive:false});
+function tEnd(e){e.preventDefault();for(const t of e.changedTouches){if(joy&&t.identifier===joy.id){joy=null;setJoyKeys()}const k=tBtn[t.identifier];if(k){pressBtn(k,false);delete tBtn[t.identifier]}}}
+cv.addEventListener('touchend',tEnd,{passive:false});cv.addEventListener('touchcancel',tEnd,{passive:false});
+function drawTouch(){
+ if(!TOUCH)return;
+ if(innerHeight>innerWidth){F(0,0,W,H,'rgba(0,0,0,.85)');txt('Vire o celular de lado',W/2,H/2-10,'#fd4','center',14);txt('pra jogar melhor  ↻',W/2,H/2+10,'#fff','center',10);return}
+ if(scene!=='play'||(ui&&ui!=='build'&&ui!=='pause'))return;
+ if(joy){ctx.globalAlpha=.35;circ(joy.ox,joy.oy,30,'#fff');ctx.globalAlpha=.6;circ(joy.x,joy.y,12,'#fff');ctx.globalAlpha=1}
+ else{ctx.globalAlpha=.18;circ(64,H-110,30,'#fff');ctx.globalAlpha=.5;txt('andar',64,H-114,'#fff','center',7);ctx.globalAlpha=1}
+ for(const b of TB){if(ui==='pause'&&b.k!=='menu')continue;const on=Object.values(tBtn).includes(b.k);
+  ctx.fillStyle='rgba('+b.c+','+(on?.55:.25)+')';ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,6.283);ctx.fill();
+  ctx.strokeStyle='rgba('+b.c+',.8)';ctx.lineWidth=1;ctx.stroke();txt(b.l,b.x,b.y-(b.r>15?4:3),'#fff','center',b.r>15?7:6)}}
+// ================== CONTROLE (Xbox e outros) ==================
+// Analógico esq: andar | Analógico dir: mirar | RT: atirar | A: E (usar) | X: F (hackear) | Y: B (construir)
+// B: voltar/menu | LT: K (soco/pisada) | LB/RB: trocar arma | Cruz: Q comer, R beber, H kit, G PEM | Start: menu | View: livros
+let padPrev=[],padOn=false,padMsg=false;
+function pollPad(dt){
+ const gps=navigator.getGamepads?navigator.getGamepads():[];let gp=null;for(const g of gps)if(g&&g.connected){gp=g;break}
+ if(!gp){if(padOn){padOn=false;keys.w=keys.a=keys.s=keys.d=false;keys[' ']=false;keys.e=false}return}
+ if(!padMsg){padMsg=true;if(scene==='play')msg('Controle conectado! RT atira, A usa, analógicos andam e miram.','#7cf',5)}
+ const b=i=>!!(gp.buttons[i]&&(gp.buttons[i].pressed||gp.buttons[i].value>.5)),just=i=>b(i)&&!padPrev[i];
+ const ax=i=>{const v=gp.axes[i]||0;return Math.abs(v)<.22?0:v};
+ const lx=ax(0),ly=ax(1),rx=ax(2),ry=ax(3);
+ if(lx||ly||rx||ry||gp.buttons.some(x=>x.pressed))padOn=true;
+ if(!padOn)return;
+ const menu=scene!=='play'||(ui&&ui!=='build');
+ if(menu){
+  // cursor virtual nos menus
+  M.x=clamp(M.x+(lx+rx)*260*dt,0,W);M.y=clamp(M.y+(ly+ry)*260*dt,0,H);
+  if(just(12))pressed.arrowup=true;if(just(13))pressed.arrowdown=true;if(just(14))pressed.arrowleft=true;if(just(15))pressed.arrowright=true;
+  if(just(0)){pressed.enter=true;M.click=true;if(scene==='name'){if(!nameBuf)nameBuf='Soldado';startNew()}}
+  if(just(1)||just(9))pressed.escape=true;
+  if(scene==='play'&&ui==='book'){if(just(5))pressed.arrowright=true;if(just(4))pressed.arrowleft=true}
+  keys[' ']=false;keys.e=false;keys.w=keys.a=keys.s=keys.d=false}
+ else{
+  keys.a=lx<-.3;keys.d=lx>.3;keys.w=ly<-.3;keys.s=ly>.3;
+  if((rx||ry)&&P){const d=Math.hypot(rx,ry);M.x=P.x-cam.x+rx/d*70;M.y=P.y-cam.y+ry/d*70}
+  else if((lx||ly)&&P){const d=Math.hypot(lx,ly);M.x=P.x-cam.x+lx/d*60;M.y=P.y-cam.y+ly/d*60}
+  keys[' ']=b(7);keys.e=b(0);if(just(0))pressed.e=true;
+  if(just(2))pressed.f=true;if(just(3))pressed.b=true;if(just(1)||just(9))pressed.escape=true;if(just(6))pressed.k=true;
+  if(just(5))M.wheel+=1;if(just(4))M.wheel-=1;if(just(8))pressed.l=true;
+  if(just(12))pressed.q=true;if(just(13))pressed.r=true;if(just(14))pressed.h=true;if(just(15))pressed.g=true;
+  if(ui==='build'){M.x=clamp(M.x+rx*200*dt,0,W);M.y=clamp(M.y+ry*200*dt,0,H);if(just(0))M.click=true;if(just(2))M.rclick=true}}
+ padPrev=gp.buttons.map((x,i)=>b(i))}
+function drawPadCursor(){if(!padOn)return;if(!(scene!=='play'||ui))return;F(M.x-4,M.y,9,1,'#fd4');F(M.x,M.y-4,1,9,'#fd4');F(M.x-1,M.y-1,3,3,'#fff')}
+addEventListener('gamepadconnected',()=>{padMsg=false});
 // ================== MIRA AUTOMATICA ==================
 let autoAim=(()=>{try{return localStorage.getItem('revolucao51_autoaim')!=='0'}catch(e){return true}})();
 function findAimTarget(mouseAng){
@@ -1094,8 +1468,8 @@ function update(dt){
   if(pressed.enter||pressed[' ']||M.click){if(sceneT*45<s.t.length)sceneT=999;else{slide++;sceneT=0;artT=0;lastChars=0;if(slide>=SLIDES().length){scene='play';goMoon()}}}}
  else if(scene==='ending'){const s=ENDING()[slide];
   if(pressed.enter||pressed[' ']||M.click){if(sceneT*40<s.length)sceneT=999;else{slide++;sceneT=0;if(slide>=ENDING().length){save();scene='title'}}}}
- else if(scene==='dead'){if(sceneT>1&&(pressed.enter||pressed[' ']))respawn()}
- else if(scene==='play'){updPlay(dt);updTutorial(dt)}
+ else if(scene==='dead'){if(sceneT>1&&(pressed.enter||pressed[' ']||M.click))respawn()}
+ else if(scene==='play'){updPlay(dt);updTutorial(dt);updRead(dt)}
  if(scene==='play'||scene==='dead')mpUpdate(dt);
 }
 function updPlay(dt){
@@ -1109,17 +1483,21 @@ function updPlay(dt){
  if(pressed.escape){if(ui==='online'&&mpTyping)mpTyping=false;else if(ui)ui=null;else ui='pause'}
  if(ui==='pause'&&pressed.o){ui='online';mpTyping=false}
  if(ui==='pause'&&TUT&&pressed.x){TUT=null;ui=null;scene='title';return}
+ if(ui==='pause'&&CRIA&&pressed.x){exitCreative();return}
  if(ui==='online'){if(!mpTyping){if(pressed['1']&&!mpOn())mpHost();if(pressed['2']&&!mpOn()){mpTyping=true;mpCodeBuf=''}if(pressed['3']&&mpOn())mpLeave()}}
- if(ui==='pause'||ui==='craft'||ui==='travel'||ui==='online'||ui==='cams'){menuInput();return}
+ if(pressed.l&&!ui){ui='lib';snd('click')}
+ if(ui==='book')bookInput();if(ui==='lib'||ui==='read')libInput();
+ if(ui==='pause'||ui==='craft'||ui==='travel'||ui==='online'||ui==='cams'||ui==='book'||ui==='lib'||ui==='read'){menuInput();return}
  if(winT>0){winT-=dt;updFx(dt);if(winT<=0){scene='ending';slide=0;sceneT=0;save()}return}
  TIME+=dt;DAY=1+Math.floor(TIME/240);
  for(const t of timers)t.t-=dt;const due=timers.filter(t=>t.t<=0);timers=timers.filter(t=>t.t>0);due.forEach(t=>t.fn());
- if(pressed.b){if(world===moon){ui=ui==='build'?null:'build';snd('click')}else if(!placeCamera())msg('Só dá pra construir na Lua.','#f88')}
+ if(pressed.b){ui=ui==='build'?null:'build';snd('click');if(ui==='build'&&world===earth&&!FL.tipEB){FL.tipEB=1;msg('Na Terra dá pra construir perto da base da Resistência, até os marcos vermelhos. Fica salvo!','#7f7',5)}}
+ if(pressed.u&&world===earth&&!ui)placeCamera();
  if(pressed.c){if(world===moon&&nearBuild('bancada',44)){ui='craft';snd('click')}else msg('Fique perto de uma BANCADA (na Lua) pra fabricar.','#f88')}
  // movimento
  let mx=P.inRover?0:(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),my=P.inRover?0:(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);
  if(mx&&my){mx*=.707;my*=.707}
- const spd=P.inMech?62:74*(FL.useMark?(P.en>0?1.12:.72):1);moveBody(P,mx*spd*dt,my*spd*dt,5);P.moving=!!(mx||my);if(P.moving)P.walk+=dt;
+ const spd=P.inMech?62:74*(FL.useMark?(P.en>0?1.12:.72):1);if(isSpace())updShip(dt);else moveBody(P,mx*spd*dt,my*spd*dt,5);P.moving=!!(mx||my);if(P.moving)P.walk+=dt;
  P.ang=Math.atan2(M.y+cam.y-P.y,M.x+cam.x-P.x);P.aimT=autoAim&&!P.inRover&&ui!=='build'?findAimTarget(P.ang):null;if(P.aimT)P.ang=Math.atan2(P.aimT.y-4-P.y,P.aimT.x-P.x);
  P.cd-=dt;P.iv-=dt;mineCd-=dt;
  if(ui==='build'){
@@ -1127,16 +1505,16 @@ function updPlay(dt){
   if(M.wheel)buildSel=(buildSel+M.wheel+BL.length)%BL.length;
   const{tx,ty}=buildTarget();
   if(M.click){const bd=BUILD[BL[buildSel]];
-   if(!canPlace(tx,ty)){msg('Não dá pra construir aí.','#f88',2);snd('err')}
+   if(!canPlace(tx,ty)){msg(world===earth&&tx>=WALLX+COVER?'Na Terra só dá pra construir perto da base da Resistência (até os marcos vermelhos).':'Não dá pra construir aí.','#f88',3);snd('err')}
    else if(!has(bd.c)){msg('Faltam materiais: '+costStr(bd.c),'#f88',3);snd('err')}
-   else{pay(bd.c);const ex=moon.builds[tx+','+ty];moon.builds[tx+','+ty]=ex?{t:BL[buildSel],under:1}:{t:BL[buildSel]};spark(tx*T+8,ty*T+8,10,'#ccc',50);snd('build')}}
-  if(M.rclick){const k=tx+','+ty,b=moon.builds[k];
-   if(b&&b.pre){msg('Isso é da base da Resistência, não dá pra remover.','#f88',2);snd('err')}
-   else if(b){for(const it in BUILD[b.t].c)INV[it]+=BUILD[b.t].c[it];if(b.under)moon.builds[k]={t:'piso',pre:1};else delete moon.builds[k];msg(BUILD[b.t].n+' removido (materiais devolvidos).','#ccc',2);snd('mine')}}
+   else{pay(bd.c);const ex=world.builds[tx+','+ty];world.builds[tx+','+ty]=ex?{t:BL[buildSel],under:1}:{t:BL[buildSel]};spark(tx*T+8,ty*T+8,10,'#ccc',50);snd('build')}}
+  if(M.rclick){const k=tx+','+ty,b=world.builds[k];
+   if(b&&b.pre&&!CRIA){msg('Isso é da base da Resistência, não dá pra remover.','#f88',2);snd('err')}
+   else if(b){for(const it in BUILD[b.t].c)INV[it]+=BUILD[b.t].c[it];if(b.under)world.builds[k]={t:'piso',pre:1};else delete world.builds[k];msg(BUILD[b.t].n+' removido (materiais devolvidos).','#ccc',2);snd('mine')}}
  }else{
   for(let i=0;i<6;i++)if(pressed[String(i+1)]){if(WOWN[i]){P.w=i;snd('click')}else msg('Você ainda não tem: '+WPN[i].n,'#f88',2)}
   if(M.wheel){let n=P.w;for(let k=0;k<6;k++){n=(n+M.wheel+6)%6;if(WOWN[n])break}P.w=n}
-  if((M.down||keys[' ']||keys.j)&&!P.inRover){if(P.inMech)mechShoot();else shoot()}
+  if((M.down||keys[' ']||keys.j)&&!P.inRover){if(isSpace())shipShoot();else if(P.inMech)mechShoot();else shoot()}
  }
  // consumiveis
  if(pressed.q){if(INV.comida>0&&P.food<100){INV.comida--;P.food=Math.min(100,P.food+35);ftxt(P.x,P.y-16,'+35 comida','#fa4');snd('pick')}else msg(INV.comida?'Você está sem fome.':'Sem comida! Abra caixas ou plante na estufa.','#f88',2)}
@@ -1156,17 +1534,19 @@ function updPlay(dt){
   else if(!P.inRover&&!P.inMech)P.o2-=.9*dt;
   updRover(dt);updDefenders(dt);updMech(dt);updTurrets(dt);
   if(ins!==P.wasIn){P.wasIn=ins;if(!ins)msg('Saindo da base: o O2 do traje começa a gastar!','#4ee',3)}
- }else{P.o2=Math.min(P.mo2,P.o2+12*dt);updAllies(dt);updComp(dt);updSurvivors(dt);updMech(dt);updTurrets(dt)}
+ }else if(world===earth){P.o2=Math.min(P.mo2,P.o2+12*dt);updAllies(dt);updComp(dt);updSurvivors(dt);updMech(dt);updTurrets(dt)}
+ else if(world.kind==='station'){P.o2-=.6*dt;if(warnT<=0&&P.o2<P.mo2*.3){warnT=6;msg('Não tem ar na estação! Volte pra nave se o O2 acabar.','#4ee',3)}}
+ else P.o2=Math.min(P.mo2,P.o2+12*dt);
  P.water-=.3*dt;P.food-=.2*dt;
  P.o2=Math.max(0,P.o2);P.water=Math.max(0,P.water);P.food=Math.max(0,P.food);
  warnT-=dt;
  if(P.o2<=0||P.water<=0||P.food<=0){P.hp-=4*dt;if(warnT<=0){warnT=4;msg(P.o2<=0?'SEM OXIGÊNIO! Volte pro gerador!':P.water<=0?'Desidratado! Beba água [R]':'Faminto! Coma algo [Q]','#f44',3)}if(P.hp<=0){die();return}}
  else if(warnT<=0&&world===moon&&P.o2<P.mo2*.25){warnT=6;msg('Oxigênio baixo! Fique perto do gerador.','#4ee',3)}
- updEnemies(dt);if(!mpMirror())updRaid(dt);
+ updEnemies(dt);if(!mpMirror())updRaid(dt);updEscorts(dt);updCreative(dt);
  updFx(dt);
  if(talk.length){talkT-=dt;if(talkT<=0){talk.shift();talkT=3}}
 }
-function updBuilds(dt){if(!moon)return;for(const k in moon.builds){const b=moon.builds[k];
+function updBuilds(dt){if(!moon)return;const all=Object.assign({},moon.builds);if(FL&&FL.ebuilds)for(const k in FL.ebuilds)all["e"+k]=FL.ebuilds[k];for(const k in all){const b=all[k];
  if(b.t==='estufa'&&b.s===1){b.g+=dt;if(b.g>=60)b.s=2}
  if(b.t==='purificador'&&b.gelo>0){b.tm=(b.tm||0)+dt;if(b.tm>=6){b.tm=0;b.gelo--;b.agua=(b.agua||0)+2}}}}
 function updEnemies(dt){
@@ -1182,7 +1562,7 @@ function updFx(dt){
   if(bulletBlock(world,Math.floor(b.x/T),Math.floor(b.y/T),b.al)){b.dead=true;spark(b.x-b.vx*dt,b.y-b.vy*dt,3,b.c,40,.2);if(b.pem)pemBlast(b.x-b.vx*dt,b.y-b.vy*dt);else if(b.splash)splash(b);continue}
   if(b.life<=0){b.dead=true;if(b.pem)pemBlast(b.x,b.y);continue}
   if(b.ghost)continue;
-  if(b.pl){if(b.pem)continue;for(const e of ents){if(e.dead||e.hacked)continue;const d=EN[e.type];if(e.buried)continue;if(Math.hypot(e.x-b.x,e.y-b.y)<d.r+5){
+  if(b.pl){if(b.pem)continue;for(const e of ents){if(e.dead||e.hacked)continue;const d=EN[e.type];if(e.buried)continue;if(Math.hypot(e.x-b.x,e.y-b.y)<d.r+5||(e.seg&&e.seg.some(s=>Math.hypot(s.x-b.x,s.y-b.y)<11))){
    hurtEnemy(e,b.dmg,b.stun);b.dead=true;spark(b.x,b.y,4,b.c,50,.2);if(b.splash)splash(b,e);break}}}
   else if(Math.hypot(P.x-b.x,P.y-b.y)<6){hurtPlayer(b.dmg);b.dead=true;if(b.net)usedBul.add(b.id)}}
  bullets=bullets.filter(b=>!b.dead);
@@ -1196,7 +1576,7 @@ function updFx(dt){
  cam.x=clamp(P.x-W/2,0,world.w*T-W);cam.y=clamp(P.y-H/2,0,world.h*T-H);
 }
 function menuInput(){
- if(ui==='online'||ui==='pause'||ui==='cams')return;
+ if(ui==='online'||ui==='pause'||ui==='cams'||ui==='book'||ui==='lib'||ui==='read')return;
  let rows=null;
  if(ui==='craft'){for(let i=0;i<10;i++)if(pressed[String((i+1)%10)])craft(i)}
  if(ui==='travel'){rows=travelRows();for(let i=0;i<rows.length;i++)if(pressed[String(i+1)]){rows[i].fn();return}}
@@ -1314,6 +1694,22 @@ function drawTile(t,tx,ty,x,y){
  case 28:{const below=gt(world,tx,ty+1)!==28;F(x,y,16,16,'#e8ecf2');F(x,y,16,2,'#ffffff');F(x+2,y+4,12,3,'#cdd4dc');if(below){F(x,y+9,16,7,'#9aa4b2');F(x,y+9,16,1,'#7a8492');F(x+4,y+12,8,1,'#4af');F(x,y+15,16,1,'#6a7482')}break}
  case 29:F(x,y,16,16,'#cfd5dd');F(x+1,y+2,14,13,'#2a3a4a');F(x+2,y+3,12,10,'rgba(80,200,255,.25)');F(x+3,y+4,3,2,'#bdf');F(x+9,y+9,4,3,'#bdf');F(x+1,y+14,14,2,'#6a7482');if((gt_*3+tx|0)%4===0)F(x+6,y+5,1,1,'#ff8');break;
  case 30:F(x,y,16,16,'#cfd5dd');F(x+2,y+3,12,11,'#3a4250');F(x+3,y+4,10,7,'#0a2a1a');for(let i=0;i<3;i++)F(x+4,y+5+i*2,(h>>i&3)+4,1,'#3f8');F(x+4,y+12,8,1,(gt_*2|0)%2?'#4f4':'#141');break;
+ case 31:ground(tx,ty,x,y,h);F(x+1,y+2,14,13,'#1a1a1e');for(let i=0;i<4;i++)F(x+2,y+3+i*3,12,1,'#3a3a42');F(x+1,y+1,14,2,'#6a6a72');F(x+5,y-6,6,6,'#2a5ac8');txt('M',x+8,y-6,'#fff','center',6);break;
+ case 32:F(x,y,16,16,'#6f655b');F(x,y,16,3,'#867b6f');F(x+3,y+4,10,12,'#5a3a20');F(x+4,y+5,8,10,'#7a5230');F(x+10,y+10,2,2,'#e8c050');F(x+6,y+2,4,1,'#ffd34a');break;
+ case 33:F(x,y,16,16,(tx+ty)&1?'#2e3440':'#2a303b');F(x,y,16,1,'#3e4654');F(x,y,1,16,'#3e4654');if(h%6===0)F(x+3,y+7,10,1,'#4af');F(x+2,y+2,1,1,'#55606e');F(x+13,y+13,1,1,'#55606e');break;
+ case 34:{const below=gt(world,tx,ty+1)!==34;F(x,y,16,16,'#c8ccd6');F(x,y,16,2,'#e8ecf2');F(x+2,y+4,12,3,'#aab0bc');if(below){F(x,y+9,16,7,'#7a8090');F(x,y+9,16,1,'#5a6070');F(x+3,y+12,10,1,'#4af');F(x,y+15,16,1,'#4a5060')}break}
+ case 35:F(x,y,16,16,'#2a2622');F(x+(h&7)+2,y+(h>>3&7)+3,2,1,'#3a3630');for(let i=0;i<16;i+=5)F(x+i,y,2,16,'#4a3a2a');F(x,y+4,16,2,'#8a8a92');F(x,y+11,16,2,'#8a8a92');break;
+ case 36:{F(x,y,16,16,(tx+ty)&1?'#5a5a60':'#55555b');F(x,y,16,1,'#66666c');F(x,y,1,16,'#66666c');if(gt(world,tx,ty+1)===35)F(x,y+14,16,2,'#d8b030');if(gt(world,tx,ty-1)===35)F(x,y,16,2,'#d8b030');if(h%9===0)F(x+4,y+6,5,3,'#3a3a3e');break}
+ case 37:{const below=gt(world,tx,ty+1)!==37;F(x,y,16,16,'#2a2420');F(x,y,16,2,'#3a332c');F(x+(h&7)+2,y+4,4,2,'#221d1a');if(below){F(x,y+9,16,7,'#3e352e');for(let i=0;i<16;i+=5)F(x+i+((ty&1)?2:0),y+9,1,7,'#2e2620');F(x,y+15,16,1,'#1a1612');if(h%5===0)F(x+5,y+11,4,3,'#1e4a2a')}break}
+ case 38:F(x,y,16,16,'#7a5a3a');for(let i=0;i<16;i+=4)F(x,y+i,16,1,'#6a4a2a');F(x+(h&15),y+((h>>4&3)*4)+1,1,3,'#5a3a1a');break;
+ case 39:{const below=gt(world,tx,ty+1)!==39;F(x,y,16,16,'#d8ccb0');F(x,y,16,2,'#e8dcc0');F(x+2,y+3,12,3,'#c8bca0');if(below){F(x,y+9,16,7,'#a89478');F(x,y+11,16,1,'#8a6a4a');F(x,y+15,16,1,'#7a6448');if(h%4===0)F(x+5,y+12,6,2,'#6a7a9a')}break}
+ case 40:F(x,y,16,16,'#1e4a2a');F(x+1,y+1,14,14,'#2a6a3a');F(x+7,y+3,2,8,'#bfffd0');F(x+5,y+5,6,1,'#bfffd0');F(x+6,y+4,4,1,'#bfffd0');txt('SAÍDA',x+8,y+11,'#bfffd0','center',4);break;
+ case 41:F(x,y,16,16,'#2a2622');F(x,y+1,16,14,'#6a7078');F(x,y+1,16,2,'#8a9098');F(x+2,y+5,5,4,'#1a2a3a');F(x+9,y+5,5,4,'#1a2a3a');F(x,y+12,16,1,'#c33');F(x+15,y+1,1,14,'#3a3e44');break;
+ case 42:{const fl=world.kind==='station'?'#2e3440':'#7a5a3a';F(x,y,16,16,fl);const k=h%4;
+  if(k===0){F(x+1,y+3,14,10,'#7a2a3a');F(x+1,y+3,14,3,'#9a4a5a');F(x+1,y+3,2,10,'#6a1a2a');F(x+13,y+3,2,10,'#6a1a2a')}
+  else if(k===1){F(x+2,y+4,12,8,'#8a6a3a');F(x+2,y+4,12,2,'#aa8a5a');F(x+3,y+11,2,3,'#5a3a1a');F(x+11,y+11,2,3,'#5a3a1a')}
+  else if(k===2){F(x+1,y+1,14,14,'#5a4a3a');for(let i=0;i<3;i++){F(x+2,y+3+i*4,12,1,'#3a2a1a');F(x+3+i*3,y+1+i*4,2,2,['#c33','#3a8','#48f'][i])}}
+  else{F(x+2,y+2,12,12,'#4a5a8a');F(x+2,y+2,12,3,'#e8e8f0');F(x+2,y+5,12,1,'#3a4a7a')}break}
  case 26:ground(tx,ty,x,y,h);F(x+7,y+3,2,12,'#ddd');F(x+7,y+5,2,2,'#c33');F(x+7,y+9,2,2,'#c33');F(x+9,y+3,4,3,'#f44');F(x+6,y+14,4,1,'rgba(0,0,0,.3)');break;
  default:ground(tx,ty,x,y,h);
  }
@@ -1322,7 +1718,7 @@ const FULLB={parede:1,piso:1,porta:1};
 function drawBuild(b,x,y,tx,ty){
  if(!FULLB[b.t]&&(b.pre||b.under))drawBuild({t:'piso'},x,y,tx,ty);
  switch(b.t){
- case'parede':{const nb=moon.builds[tx+','+(ty+1)],below=!(nb&&nb.t==='parede');
+ case'parede':{const nb=world.builds[tx+','+(ty+1)],below=!(nb&&nb.t==='parede');
   F(x,y,16,16,'#9b99a6');F(x,y,16,1,'#b8b6c2');F(x,y,1,16,'#a9a7b4');F(x+3,y+3,10,4,'#8e8c99');F(x+3,y+3,10,1,'#7c7a87');
   if(below){F(x,y+9,16,7,'#5f5c6a');F(x,y+9,16,1,'#4a4856');F(x+2,y+11,1,1,'#8a8896');F(x+13,y+11,1,1,'#8a8896');F(x,y+15,16,1,'#3e3c48');if(tx%4===0)F(x+5,y+12,6,1,'#4ee')}
   break}
@@ -1543,7 +1939,7 @@ function drawJumpscare(){
  for(let i=0;i<500;i++){const v=Math.random()*90|0;F(Math.random()*W,Math.random()*H,2,1,'rgb('+v+','+v+','+v+')')}
  if(t<.12)F(0,0,W,H,'rgba(255,0,0,.25)');
  const s=2.5+Math.min(1,t*3)*2.2,jx=R(-4,4),jy=R(-4,4);
- const sc={rast:7,vespa:7,suca:6,esca:6,andro:5,ceif:5,sent:6,guard:3.4,eco:4,axion:3.2,drako:1.7}[JS.k]||5,k2=s/4.7*sc*1.5,oy={andro:3,ceif:3,guard:4,eco:6,axion:4,drako:2}[JS.k]||0;
+ const sc={rast:7,vespa:7,suca:6,esca:6,andro:5,ceif:5,sent:6,guard:3.4,eco:4,axion:3.2,drako:1.7,levi:2.2}[JS.k]||5,k2=s/4.7*sc*1.5,oy={andro:3,ceif:3,guard:4,eco:6,axion:4,drako:2}[JS.k]||0;
  if(JS.e){JS.e.anim=t*2;scaled(W/2+jx,H/2+oy*k2+jy,k2,()=>{if(JS.k==='axion')drawAxion(0,0,t*3,true,Math.PI/2);else if(JS.k==='eco')drawEco(0,0,t*2,true,Math.PI/2);else drawEnemy(JS.e,0,0)})}
  for(let i=0;i<6;i++){const y=Math.random()*H;F(0,y,W,1,'rgba(255,255,255,.15)')}
  ctx.globalAlpha=1;
@@ -1555,6 +1951,8 @@ function drawEnemy(e,x,y){
   F(x-4,y-3,8,6,'#3b3740');F(x-3,y-3,6,1,'#55505c');const near=Math.hypot(P.x-e.x,P.y-e.y)<60;F(x-1,y-1,2,2,(t*(near?14:4)|0)%2?'#f33':'#911');break}
  case'vespa':drawVespa(x,y,t,e.ang,1.3);break;
  case'drako':drawDrako(e,x,y);break;
+ case'levi':drawLevi(e,x,y,e.x-x,e.y-y);break;
+ case'aster':{const s=e.sz||1,r=Math.round(9*s);circ(x,y,r,'#5a5560');circ(x-r*.3,y-r*.3,Math.round(r*.6),'#6e6a76');circ(x+r*.35,y+r*.2,Math.max(1,Math.round(r*.25)),'#46424e');circ(x-r*.2,y+r*.4,Math.max(1,Math.round(r*.18)),'#46424e');if((e.hit||0)>0)circ(x,y,r,'rgba(255,255,255,.4)');break}
  case'gol':drawGol(x,y,t,e.ang,(e.fire||0)>0);break;
  case'andro':drawAndro(e,x,y);break;
  case'esca':drawEsca(e,x,y);break;
@@ -1720,6 +2118,7 @@ function drawObj(o,x,y){
  if(o.k==='ship')drawShip(x,y,false);
  else if(o.k==='beacon'){const on=BEAC[o.i];F(x-5,y+2,10,3,'#555');F(x-1,y-12,2,14,'#777');F(x-3,y-16,6,5,'#333');
   F(x-2,y-15,4,3,on?((gt_*3|0)%2?'#4f4':'#2a2'):((gt_*1.5|0)%2?'#f44':'#822'));txt(String(o.i+1),x,y+6,'#ccc','center',6)}
+ else if(o.k==='chest')drawChest(x,y,o.open);
  else if(o.k==='crate'&&!o.open){F(x-6,y+4,12,2,'rgba(0,0,0,.3)');F(x-6,y-5,12,10,'#8a6a3a');F(x-6,y-5,12,2,'#a8844c');F(x-6,y-1,12,1,'#5a4424');F(x-1,y-5,2,10,'#6a5030')}
 }
 
@@ -1900,7 +2299,7 @@ function updTitle(){
  if(pressed.arrowdown||pressed.s){titleSel=(titleSel+1)%L.length;snd('blip')}
  for(let i=0;i<L.length;i++){const y=MENUY+6+i*20;if(M.x>W/2-70&&M.x<W/2+70&&M.y>y-3&&M.y<y+15){if(titleSel!==i){titleSel=i;snd('blip')}if(M.click){snd('build');L[i][1]();return}}}
  if(pressed.enter||pressed[' ']){snd('build');L[titleSel][1]()}
- else if(pressed.n){nameBuf='';scene='name'}else if(pressed.c&&hasSave())loadGame();
+ if(titleFlash){titleFlash.t-=1/60;if(titleFlash.t<=0)titleFlash=null}
 }
 const NEB=[...Array(7)].map((_,i)=>[hsh(i+300)*W,hsh(i+310)*120,30+hsh(i+320)*50,i%2?'120,60,200':'200,40,80']);
 function drawTitle(){
@@ -1951,10 +2350,11 @@ function drawTitle(){
  L.forEach(([n],i)=>{const y=MENUY+6+i*20,sel=i===titleSel;if(sel){F(W/2-72,y-2,144,16,'rgba(255,60,60,.25)');txt('▶',W/2-62+Math.sin(t*8)*2,y+1,'#ff5a5a','left',9)}
   txt(n,W/2,y+1,sel?'#fff':'#aaa','center',10)});
  txt('↑↓ escolher   ENTER confirmar',W/2,H-12,'rgba(255,255,255,.45)','center',6);
+ if(titleFlash){F(W/2-150,H-40,300,16,'rgba(0,0,0,.7)');txt(titleFlash.s,W/2,H-36,(gt_*6|0)%2?'#fd4':'#fff','center',7)}
 }
 function drawTitleControls(){
  panel(80,112,W-160,H-122,'#c33');txt('CONTROLES',W/2,118,'#ff5a5a','center',9);
- const L=['WASD / setas: andar   |   Mouse ou ESPAÇO: atirar   |   T: mira automática','1-5 ou rodinha: trocar arma','E: minerar, abrir, falar, desmontar, entrar no veículo','F: hackear robô atordoado (1 peça)','B: construir (Lua)   C: fabricar (perto da bancada)','Q comer   R beber   H kit médico   G granada PEM','V visor   Z armadura   K soco ou pisada do mech','B câmera   N torreta (na Terra)','O: jogar online   Esc: pausa e menu'];
+ const L=['WASD / setas: andar   |   Mouse ou ESPAÇO: atirar   |   T: mira automática','1-5 ou rodinha: trocar arma','E: minerar, abrir, falar, desmontar, entrar no veículo','F: hackear robô atordoado (1 peça)','B: construir (Lua)   C: fabricar (perto da bancada)','Q comer   R beber   H kit médico   G granada PEM','V visor   Z armadura   K soco ou pisada do mech','B construir (Lua e perto da base na Terra)   U câmera   N torreta','L livros (estante)','O: jogar online   Esc: pausa e menu','Controle Xbox: RT atira, A usa, X hackeia, Y constrói, LB/RB troca arma'];
  L.forEach((l,i)=>txt(l,W/2,134+i*12,'#ddd','center',7));txt('[ENTER] voltar',W/2,H-20,'#aaa','center',7);
 }
 const RGBC={};
@@ -1974,7 +2374,7 @@ function drawGame(){
  const sx=Math.round(cam.x+(shake?R(-shake,shake):0)),sy=Math.round(cam.y+(shake?R(-shake,shake):0));
  const x0=Math.floor(sx/T),y0=Math.floor(sy/T),x1=x0+W/T+1,y1=y0+H/T+1;
  const solidC=(tx,ty)=>solidAt(world,tx,ty)&&!TD[gt(world,tx,ty)].water;
- for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++){
+ if(isSpace())drawSpaceBG(sx,sy);else for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++){
   const x=tx*T-sx,y=ty*T-sy,t=gt(world,tx,ty);
   drawTile(t,tx,ty,x,y);
   const b=world.builds[tx+','+ty];if(b)drawBuild(b,x,y,tx,ty);
@@ -1990,7 +2390,7 @@ function drawGame(){
  // personagens e objetos ordenados pela altura (profundidade)
  const L=[];
  for(const o of objs)if(!(o.k==='crate'&&o.open))L.push([o.y,()=>drawObj(o,o.x-sx,o.y-sy)]);
- for(const e of ents){const x=Math.round(e.x-sx),y=Math.round(e.y-sy);if(x<-40||x>W+40||y<-50||y>H+40)continue;
+ for(const e of ents){const x=Math.round(e.x-sx),y=Math.round(e.y-sy),mg=e.seg?260:40;if(x<-mg||x>W+mg||y<-mg-10||y>H+mg)continue;
   L.push([e.y,()=>{WHITE=e.hit>0;drawEnemy(e,x,y);WHITE=false;const d=EN[e.type];if(e.hacked){txt('HACK '+Math.ceil(e.hacked),x,y-24,'#5f8','center',6);F(x-6,y-18,12,1,'#5f8')}
    if(e.stun>0){if((gt_*8|0)%2)F(x-2,y-18,4,1,'#7cf');txt('z',x+6,y-18-(gt_*10%6),'#7cf','left',7);if(!d.boss&&e.type!=='eco')txt('[E] DESMONTAR',x,y-30-Math.abs(Math.sin(gt_*4))*2,(gt_*3|0)%2?'#fd4':'#fff','center',6)}
    if(!d.boss&&(e.hp<e.mhp||e.st>0)){F(x-9,y-17,18,4,'#000');F(x-8,y-16,16*Math.max(0,e.hp/e.mhp),1,'#e33');F(x-8,y-14,16*Math.min(1,e.st/e.mst),1,'#7cf')}}])}
@@ -1999,11 +2399,12 @@ function drawGame(){
    if(Math.hypot(n.x-P.x,n.y-P.y)<56)txt(n.n,x,y-24,'#fd4','center',6)}])}
  if(world===earth)for(const a of allies){const x=Math.round(a.x-sx),y=Math.round(a.y-sy);if(x<-30||x>W+30||y<-30||y>H+30)continue;
   L.push([a.y,()=>{drawSoldier(x,y,a.ang,0,false,a.pal,'#9f6');if(Math.hypot(a.x-P.x,a.y-P.y)<50)txt('Resistência',x,y-24,'#9f6','center',6)}])}
- if((scene==='play'||scene==='dead')&&!P.inRover&&!(P.iv>0&&(gt_*20|0)%2))L.push([P.y,()=>{const px=Math.round(P.x-sx),py=Math.round(P.y-sy);if(P.inMech){drawMech(px,py,P.ang,P.walk,P.moving,true,mech.hp);return}drawSoldier(px,py,P.ang,P.walk,P.moving,playerPal(),WPN[P.w].col);drawGear(px,py,P.ang);drawShield(px,py)}]);
+ if((scene==='play'||scene==='dead')&&!P.inRover&&!(P.iv>0&&(gt_*20|0)%2))L.push([P.y,()=>{const px=Math.round(P.x-sx),py=Math.round(P.y-sy);if(isSpace()){ctx.save();ctx.translate(px,py);ctx.rotate((P.sang||0)+Math.PI/2);drawShip(0,0,P.thr);ctx.restore();drawShield(px,py+4);return}if(P.inMech){drawMech(px,py,P.ang,P.walk,P.moving,true,mech.hp);return}drawSoldier(px,py,P.ang,P.walk,P.moving,playerPal(),WPN[P.w].col);drawGear(px,py,P.ang);drawShield(px,py)}]);
  if(mech&&!P.inMech)L.push([mech.y,()=>drawMech(Math.round(mech.x-sx),Math.round(mech.y-sy),mech.ang,0,false,false,mech.hp)]);
  if(world===earth)for(const o of earthTurrets)L.push([o.y,()=>drawTurret(Math.round(o.x-sx),Math.round(o.y-sy),o.ang,o.fire)]);
  {const rr=drawRemote(sx,sy);if(rr)L.push(rr)}
  if(rover)L.push([rover.y,()=>drawRover(Math.round(rover.x-sx),Math.round(rover.y-sy))]);
+ for(const s of escorts){const x=Math.round(s.x-sx),y=Math.round(s.y-sy);L.push([s.y,()=>{drawSoldier(x,y,s.ang,s.walk,s.moving,s.pal,'#9f6');txt(s.n.split(',')[0],x,y-24,'#9f6','center',6)}])}
  if(world===earth)for(const s of survivors){const x=Math.round(s.x-sx),y=Math.round(s.y-sy);if(x<-30||x>W+30||y<-30||y>H+30)continue;L.push([s.y,()=>{drawSoldier(x,y,s.ang,s.walk,s.moving,s.pal,'#7cf',true);if(!s.follow){if((gt_*2|0)%2)txt('SOCORRO!',x,y-26,'#fff','center',6);F(x+5,y-8-(Math.sin(gt_*8)>0?2:0),2,3,s.suit)}else if(Math.hypot(s.x-P.x,s.y-P.y)<60)txt(s.n,x,y-24,'#7f7','center',6)}])}
  if(world===earth&&comp){const cx_=Math.round(comp.x-sx),cy_=Math.round(comp.y-sy);L.push([comp.y,()=>{drawEco(cx_,cy_,comp.t,false,comp.ang);txt('Echo',cx_,cy_-28,'#6ef','center',6)}])}
  L.sort((a,b)=>a[0]-b[0]);for(const d of L)d[1]();
@@ -2013,14 +2414,15 @@ function drawGame(){
  for(const p of parts){ctx.globalAlpha=clamp(p.l/p.ml,0,1);F(p.x-sx,p.y-sy,p.s,p.s,p.c)}ctx.globalAlpha=1;
  // ---- luzes ----
  ctx.save();ctx.globalCompositeOperation='lighter';
- if(world===moon){for(const k in moon.builds){const b=moon.builds[k],[tx,ty]=k.split(',').map(Number);if(tx<x0-4||tx>x1+4||ty<y0-4||ty>y1+4)continue;const x=tx*T+8-sx,y=ty*T+8-sy;
+ if(world===moon){for(const k in world.builds){const b=world.builds[k],[tx,ty]=k.split(',').map(Number);if(tx<x0-4||tx>x1+4||ty<y0-4||ty>y1+4)continue;const x=tx*T+8-sx,y=ty*T+8-sy;
    if(b.t==='lampada')glow(x,y-5,56,'255,214,140',.22);
    else if(b.t==='mesa')glow(x,y,20,'90,255,210',.18);
    else if(b.t==='gerador'&&b.carga>0)glow(x,y,18,'80,220,255',.16);
    else if(b.t==='porta')glow(x,y,12,'100,200,255',.1);
    else if(b.t==='parede'&&tx%4===0)glow(x,y+4,10,'80,230,230',.08)}
   for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++){const t=gt(world,tx,ty);if(t===7)glow(tx*T+8-sx,ty*T+1-sy,26,'255,40,40',.25);else if(t===5&&(tx&1))glow(tx*T+8-sx,ty*T+12-sy,10,'255,40,40',.1)}}
- else{for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++){const t=gt(world,tx,ty),x=tx*T+8-sx,y=ty*T+8-sy;
+ else{for(const k in world.builds){const b=world.builds[k],[tx,ty]=k.split(',').map(Number);if(b.t==='lampada')glow(tx*T+8-sx,ty*T+3-sy,56,'255,214,140',.22);else if(b.t==='porta')glow(tx*T+8-sx,ty*T+8-sy,12,'100,200,255',.1)}
+  for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++){const t=gt(world,tx,ty),x=tx*T+8-sx,y=ty*T+8-sy;
    if(t===22&&(h2(tx,ty)&1)===0)glow(x,y-4,40,'255,220,150',.16);
    else if(t===18&&zoneOf(tx)===3&&h2(tx,ty)%3===0)glow(x,y+4,14,'255,40,40',.12)}
   for(const a of allies)if(a.fire>0)glow(a.x-sx+Math.cos(a.ang)*12,a.y-sy+Math.sin(a.ang)*12,10,'#9f6',.6)}
@@ -2041,18 +2443,19 @@ function drawGame(){
  for(const a of amb){if(world===moon)F(a.x,a.y,1,1,'rgba(220,220,235,'+(.15+a.s*.25)+')');else if(z===3)F(a.x,a.y,1,1,'rgba(255,'+(90+a.s*80|0)+',40,'+(.4+a.s*.4)+')');else F(a.x,a.y,a.s>.7?2:1,1,'rgba(200,195,185,'+(.2+a.s*.3)+')')}
  // clima por zona + vinheta
  if(world===earth){if(z===3)F(0,0,W,H,'rgba(90,0,10,.14)');else if(z===2)F(0,0,W,H,'rgba(60,40,0,.08)');else if(z===1)F(0,0,W,H,'rgba(20,40,0,.06)')}
- else if(!insideBase())F(0,0,W,H,'rgba(10,10,40,.08)');
+ else if(world===moon&&!insideBase())F(0,0,W,H,'rgba(10,10,40,.08)');
  {const g=ctx.createRadialGradient(W/2,H/2,H*.45,W/2,H/2,W*.62);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.45)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}
  if(flash>0)F(0,0,W,H,'rgba(255,0,0,'+flash*.6+')');
  if(winT>0)F(0,0,W,H,'rgba(255,255,255,'+clamp(1-winT/4,0,1)*.9+')');
- drawTutorial(sx,sy);drawHUD();
+ if(world.kind==='metro')drawDark(sx,sy);
+ drawTutorial(sx,sy);drawHUD();if(isSpace()&&!ui)drawRadar();
  if(trans){const a=trans.t<1?trans.t:2-trans.t;F(0,0,W,H,'rgba(0,0,0,'+clamp(a,0,1)+')');if(a>.5){drawShip(W/2,H/2-10,true);txt(trans.txt,W/2,H/2+20,'#fff','center',10)}}
 }
 function bar(x,y,l,v,m,c){txt(l,x,y,'#ccc','left',7);F(x+33,y+1,62,6,'#000');const low=v/m<.25&&(gt_*4|0)%2;F(x+34,y+2,60*clamp(v/m,0,1),4,low?'#fff':c)}
 function drawHUD(){
  panel(4,4,104,42);bar(8,8,'VIDA',P.hp,P.mhp,'#e33');bar(8,17,'O2',P.o2,P.mo2,'#4ee');bar(8,26,'ÁGUA',P.water,100,'#48f');bar(8,35,'COMIDA',P.food,100,'#fa4');
  panel(W-150,4,146,world===earth?30:22);
- {const no=world===moon&&nearOutpost();txt(world===moon?(insideBase()?'LUA - Base da Resistência':no?'LUA - '+no.n:'LUA - Superfície (sem ar)'):ZN[zoneOf(P.x/T)],W-146,8,no?'#f84':'#fd4','left',7)}txt('Dia '+DAY+'   '+NAME+'   Robôs: '+KILLS,W-146,16,'#aaa','left',7);
+ {const no=world===moon&&nearOutpost();txt(world.name?world.name:world===moon?(insideBase()?'LUA - Base da Resistência':no?'LUA - '+no.n:'LUA - Superfície (sem ar)'):ZN[zoneOf(P.x/T)],W-146,8,no?'#f84':'#fd4','left',7)}txt('Dia '+DAY+'   '+NAME+'   Robôs: '+KILLS,W-146,16,'#aaa','left',7);
  if(world===earth){const bx=W-144,bw=134;F(bx,27,bw,2,'#333');for(let z=0;z<4;z++)F(bx+z*bw/4,26,1,4,'#666');
   BX.forEach((b,i)=>F(bx+b/EW*bw-1,25,2,5,BEAC[i]?'#4f4':'#f44'));if(!BOSSDEAD)F(bx+229/EW*bw-1,25,3,5,'#f0f');F(bx+P.x/T/EW*bw-1,24,3,7,'#fff')}
  txt('[Esc] Menu   [O] Online   [T] Mira automática: '+(autoAim?'LIGADA':'DESLIGADA'),W/2,4,'rgba(255,255,255,.45)','center',6);if(mpOn())txt('ONLINE: '+(REM&&REM.n||'amigo')+(sameWorld()?' (aqui com você)':REM&&REM.w?(REM.w==='moon'?' (na Lua)':' (na Terra)'):''),W/2,12,'#4af','center',6);
@@ -2080,6 +2483,9 @@ function drawHUD(){
  if(ui==='pause')drawPause();
  if(ui==='online')drawOnline();
  if(ui==='cams')drawCams();
+ if(ui==='book')drawBook();
+ if(ui==='lib')drawLib();
+ if(ui==='read')drawRead();
 }
 function drawBuildBar(){
  const y=H-78;panel(4,y,W-8,30,'#4f4');
@@ -2100,17 +2506,17 @@ function drawPause(){
  F(0,0,W,H,'rgba(0,0,0,.6)');panel(60,20,W-120,H-40,'#fd4');txt('PAUSA - CONTROLES',W/2,28,'#fd4','center',10);
  const L=['WASD / setas ......... andar','Mouse ................ mirar  |  Clique ou ESPAÇO: atirar','T .................... mira automática liga/desliga','1-5 / roda do mouse .. trocar arma',
  'E .................... minerar / abrir / desmontar / usar','B .................... modo construção (só na Lua)','C .................... fabricar (perto da bancada)',
- 'Q comer   R beber   H kit médico   G granada PEM','F .................... hackear robô atordoado (1 peça)','V visor  Z armadura  K soco/pisada  N torreta (Terra)','M .................... som liga/desliga','',
+ 'Q comer   R beber   H kit médico   G granada PEM','F .................... hackear robô atordoado (1 peça)','V visor Z armadura K soco  U câmera N torreta L livros','M .................... som liga/desliga','',
  'DICAS:','- O rifle só ATORDOA. Robô atordoado: [E] pra desmontar.','- Desmontar dá peças extras. Peças = armas de plasma.',
  '- Na Lua o O2 acaba longe do gerador. Abasteça com gelo.','- Na Terra o O2 recarrega e tem água nos rios.','- Robô atordoado leva o DOBRO de dano se for AXION.','- Durma na cama pra salvar o jogo.'];
  L.forEach((l,i)=>txt(l,76,46+i*12,i===9?'#fd4':'#ddd','left',7));
- txt((TUT?'[X] Sair do tutorial    ':'')+'[O] Jogar online    [Esc] voltar ao jogo    Som: '+(muted?'DESLIGADO':'LIGADO'),W/2,H-34,'#aaa','center',7);
+ txt((TUT?'[X] Sair do tutorial    ':CRIA?'[X] Sair do Modo Construção    ':'')+'[O] Jogar online    [Esc] voltar ao jogo    Som: '+(muted?'DESLIGADO':'LIGADO'),W/2,H-34,'#aaa','center',7);
 }
 
 // ================== LOOP ==================
 let last=performance.now();
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
- try{update(dt);draw()}catch(err){console.error(err)}
+ try{pollPad(dt);update(dt);draw();layoutName();ctx.setTransform(S,0,0,S,0,0);drawPadCursor();if(TOUCH)drawTouch()}catch(err){console.error(err)}
  for(const k in pressed)delete pressed[k];M.click=M.rclick=false;M.wheel=0;requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 </script>
