@@ -1415,11 +1415,11 @@ function drawTouch(){
 // ================== CONTROLE (Xbox e outros) ==================
 // Analógico esq: andar | Analógico dir: mirar | RT: atirar | A: E (usar) | X: F (hackear) | Y: B (construir)
 // B: voltar/menu | LT: K (soco/pisada) | LB/RB: trocar arma | Cruz: Q comer, R beber, H kit, G PEM | Start: menu | View: livros
-let padPrev=[],padOn=false,padMsg=false;
+let padPrev=[],padOn=false,padMsg=false,padHelpT=0;
 function pollPad(dt){
  const gps=navigator.getGamepads?navigator.getGamepads():[];let gp=null;for(const g of gps)if(g&&g.connected){gp=g;break}
  if(!gp){if(padOn){padOn=false;keys.w=keys.a=keys.s=keys.d=false;keys[' ']=false;keys.e=false}return}
- if(!padMsg){padMsg=true;if(scene==='play')msg('Controle conectado! RT atira, A usa, analógicos andam e miram.','#7cf',5)}
+ if(!padMsg){padMsg=true;padHelpT=9;if(scene==='play')msg('Controle conectado! Aperte START pra ver todos os botões.','#7cf',5)}
  const b=i=>!!(gp.buttons[i]&&(gp.buttons[i].pressed||gp.buttons[i].value>.5)),just=i=>b(i)&&!padPrev[i];
  const ax=i=>{const v=gp.axes[i]||0;return Math.abs(v)<.22?0:v};
  const lx=ax(0),ly=ax(1),rx=ax(2),ry=ax(3);
@@ -1433,6 +1433,7 @@ function pollPad(dt){
   if(just(0)){pressed.enter=true;M.click=true;if(scene==='name'){if(!nameBuf)nameBuf='Soldado';startNew()}}
   if(just(1)||just(9))pressed.escape=true;
   if(scene==='play'&&ui==='book'){if(just(5))pressed.arrowright=true;if(just(4))pressed.arrowleft=true}
+  if(scene==='play'&&ui==='pause'){if(just(2))pressed.x=true;if(just(3))pressed.o=true}
   keys[' ']=false;keys.e=false;keys.w=keys.a=keys.s=keys.d=false}
  else{
   keys.a=lx<-.3;keys.d=lx>.3;keys.w=ly<-.3;keys.s=ly>.3;
@@ -1444,7 +1445,8 @@ function pollPad(dt){
   if(just(12))pressed.q=true;if(just(13))pressed.r=true;if(just(14))pressed.h=true;if(just(15))pressed.g=true;
   if(ui==='build'){M.x=clamp(M.x+rx*200*dt,0,W);M.y=clamp(M.y+ry*200*dt,0,H);if(just(0))M.click=true;if(just(2))M.rclick=true}}
  padPrev=gp.buttons.map((x,i)=>b(i))}
-function drawPadCursor(){if(!padOn)return;if(!(scene!=='play'||ui))return;F(M.x-4,M.y,9,1,'#fd4');F(M.x,M.y-4,1,9,'#fd4');F(M.x-1,M.y-1,3,3,'#fff')}
+function drawPadPopup(){if(!padOn||padHelpT<=0||scene!=='play'||ui)return;padHelpT-=1/60;ctx.globalAlpha=Math.min(1,padHelpT);panel(W/2-128,48,256,140,'#7cf');txt('CONTROLE CONECTADO',W/2,52,'#7cf','center',8);drawPadHelp(W/2-118,66,true);ctx.globalAlpha=1}
+function drawPadCursor(){drawPadPopup();if(!padOn)return;if(!(scene!=='play'||ui))return;F(M.x-4,M.y,9,1,'#fd4');F(M.x,M.y-4,1,9,'#fd4');F(M.x-1,M.y-1,3,3,'#fff')}
 addEventListener('gamepadconnected',()=>{padMsg=false});
 // ================== MIRA AUTOMATICA ==================
 let autoAim=(()=>{try{return localStorage.getItem('revolucao51_autoaim')!=='0'}catch(e){return true}})();
@@ -2353,9 +2355,10 @@ function drawTitle(){
  if(titleFlash){F(W/2-150,H-40,300,16,'rgba(0,0,0,.7)');txt(titleFlash.s,W/2,H-36,(gt_*6|0)%2?'#fd4':'#fff','center',7)}
 }
 function drawTitleControls(){
+ if(padOn){panel(70,104,W-140,H-108,'#c33');txt('CONTROLE',W/2,108,'#ff5a5a','center',9);drawPadHelp(96,122,true);txt('[A] voltar',W/2,H-12,'#aaa','center',7);return}
  panel(80,112,W-160,H-122,'#c33');txt('CONTROLES',W/2,118,'#ff5a5a','center',9);
  const L=['WASD / setas: andar   |   Mouse ou ESPAÇO: atirar   |   T: mira automática','1-5 ou rodinha: trocar arma','E: minerar, abrir, falar, desmontar, entrar no veículo','F: hackear robô atordoado (1 peça)','B: construir (Lua)   C: fabricar (perto da bancada)','Q comer   R beber   H kit médico   G granada PEM','V visor   Z armadura   K soco ou pisada do mech','B construir (Lua e perto da base na Terra)   U câmera   N torreta','L livros (estante)','O: jogar online   Esc: pausa e menu','Controle Xbox: RT atira, A usa, X hackeia, Y constrói, LB/RB troca arma'];
- L.forEach((l,i)=>txt(l,W/2,134+i*12,'#ddd','center',7));txt('[ENTER] voltar',W/2,H-20,'#aaa','center',7);
+ L.forEach((l,i)=>txt(l,W/2,134+i*12,'#ddd','center',7));txt(TOUCH?'No celular: joystick na esquerda e botões com nome na direita.   [toque] voltar':'[ENTER] voltar',W/2,H-20,'#aaa','center',7);
 }
 const RGBC={};
 function rgbOf(c){if(RGBC[c])return RGBC[c];let r=255,g=255,b=255;if(c[0]==='#'){let h=c.slice(1);if(h.length===3)h=h.split('').map(x=>x+x).join('');const n=parseInt(h,16);r=n>>16;g=n>>8&255;b=n&255}return RGBC[c]=r+','+g+','+b}
@@ -2458,7 +2461,7 @@ function drawHUD(){
  {const no=world===moon&&nearOutpost();txt(world.name?world.name:world===moon?(insideBase()?'LUA - Base da Resistência':no?'LUA - '+no.n:'LUA - Superfície (sem ar)'):ZN[zoneOf(P.x/T)],W-146,8,no?'#f84':'#fd4','left',7)}txt('Dia '+DAY+'   '+NAME+'   Robôs: '+KILLS,W-146,16,'#aaa','left',7);
  if(world===earth){const bx=W-144,bw=134;F(bx,27,bw,2,'#333');for(let z=0;z<4;z++)F(bx+z*bw/4,26,1,4,'#666');
   BX.forEach((b,i)=>F(bx+b/EW*bw-1,25,2,5,BEAC[i]?'#4f4':'#f44'));if(!BOSSDEAD)F(bx+229/EW*bw-1,25,3,5,'#f0f');F(bx+P.x/T/EW*bw-1,24,3,7,'#fff')}
- txt('[Esc] Menu   [O] Online   [T] Mira automática: '+(autoAim?'LIGADA':'DESLIGADA'),W/2,4,'rgba(255,255,255,.45)','center',6);if(mpOn())txt('ONLINE: '+(REM&&REM.n||'amigo')+(sameWorld()?' (aqui com você)':REM&&REM.w?(REM.w==='moon'?' (na Lua)':' (na Terra)'):''),W/2,12,'#4af','center',6);
+ txt((padOn?'[START] Menu e botões do controle   ':'[Esc] Menu   [O] Online   [T] ')+'Mira automática: '+(autoAim?'LIGADA':'DESLIGADA'),W/2,4,'rgba(255,255,255,.45)','center',6);if(mpOn())txt('ONLINE: '+(REM&&REM.n||'amigo')+(sameWorld()?' (aqui com você)':REM&&REM.w?(REM.w==='moon'?' (na Lua)':' (na Terra)'):''),W/2,12,'#4af','center',6);
  // msgs
  msgs.slice(-4).forEach((m,i)=>{ctx.globalAlpha=clamp(m.l,0,1);txt(m.s,W/2,52+i*10,m.c,'center',7)});ctx.globalAlpha=1;
  // arma
@@ -2470,7 +2473,7 @@ function drawHUD(){
  const row1=['rocha','gelo','sucata','peca','nucleo','celula'],row2=['comida','agua','semente','medkit','pem','roda','motor','camera'];
  [row1,row2].forEach((row,ri)=>{const sp=(W-152)/row.length;row.forEach((k,i)=>{const x=ix+5+i*sp,y=iy+4+ri*11;F(x,y+1,5,5,ITEMS[k][1]);txt(ITEMS[k][0]+' '+(INV[k]||0),x+7,y,INV[k]?'#ddd':'#666','left',row.length>6?6:7)})});
  // prompt
- if(action&&ui!=='build'){const at=TOUCH?action.txt.split('[E]').join('[USAR]').split('[F]').join('[AÇÃO]'):action.txt;ctx.font='bold 8px monospace';const tw=ctx.measureText(at).width+10;panel(W/2-tw/2,H-62,tw,13,'#fd4');txt(at,W/2,H-59,'#fd4','center',8)}
+ if(action&&ui!=='build'){const at=padOn?action.txt.split('[E]').join('[A]').split('[F]').join('[X]'):TOUCH?action.txt.split('[E]').join('[USAR]').split('[F]').join('[AÇÃO]'):action.txt;ctx.font='bold 8px monospace';const tw=ctx.measureText(at).width+10;panel(W/2-tw/2,H-62,tw,13,'#fd4');txt(at,W/2,H-59,'#fd4','center',8)}
  // boss
  if(raid){F(W/2-81,44,162,7,'#000');F(W/2-80,45,160*Math.max(0,raid.hp/100),5,raid.hp<35?'#f44':'#4f8');txt('ATAQUE À BASE - Onda '+Math.max(1,raid.wave)+'/'+raid.waves+'  -  Base '+Math.max(0,raid.hp|0)+'%',W/2,35,'#f84','center',7)}
  if(P.inRover){F(W/2-41,H-74,82,6,'#000');F(W/2-40,H-73,80*rover.en/100,4,rover.en<25?'#f44':'#fd4');txt(rover.kind==='jipe'?'BATERIA DO JIPE':'BATERIA DO VEÍCULO',W/2,H-83,'#fd4','center',6)}
@@ -2502,15 +2505,22 @@ function drawTravel(){
   txt((i+1)+'  '+r.txt,x+12,yy+4,'#fff','left',7);uiRects.push({x:x+6,y:yy,w:w-12,h:15,i})});
  if(world===moon&&BEAC.filter(a=>a).length<4)txt('Ative faróis na Terra pra pousar mais longe.',W/2,y+h-12,'#888','center',6);
 }
+// desenho de um botao do controle (cores do Xbox)
+function padBtn(x,y,l,c){circ(x,y,5,c);txt(l,x,y-3,'#fff','center',6)}
+function drawPadHelp(x,y,small){
+ const R_=[[['A','#3a3'],'Usar, falar, abrir, desmontar'],[['B','#c33'],'Voltar / fechar'],[['X','#36c'],'Hackear e contratar soldado'],[['Y','#cb2'],'Construir (obras)'],
+  [['RT','#555'],'Atirar'],[['LT','#555'],'Soco / pisada do mech'],[['LB','#555'],'Arma anterior    RB: próxima arma'],
+  [['◐','#444'],'Analógico esquerdo: andar'],[['◑','#444'],'Analógico direito: mirar'],[['✚','#444'],'Cruz: ↑ comer  ↓ beber  ← kit  → PEM'],[['≡','#444'],'Start: menu     View: livros']];
+ R_.forEach(([[l,c],t],i)=>{const yy=y+i*(small?11:13);padBtn(x+6,yy+4,l,c);txt(t,x+16,yy,'#ddd','left',small?6:7)})}
 function drawPause(){
- F(0,0,W,H,'rgba(0,0,0,.6)');panel(60,20,W-120,H-40,'#fd4');txt('PAUSA - CONTROLES',W/2,28,'#fd4','center',10);
- const L=['WASD / setas ......... andar','Mouse ................ mirar  |  Clique ou ESPAÇO: atirar','T .................... mira automática liga/desliga','1-5 / roda do mouse .. trocar arma',
- 'E .................... minerar / abrir / desmontar / usar','B .................... modo construção (só na Lua)','C .................... fabricar (perto da bancada)',
- 'Q comer   R beber   H kit médico   G granada PEM','F .................... hackear robô atordoado (1 peça)','V visor Z armadura K soco  U câmera N torreta L livros','M .................... som liga/desliga','',
- 'DICAS:','- O rifle só ATORDOA. Robô atordoado: [E] pra desmontar.','- Desmontar dá peças extras. Peças = armas de plasma.',
- '- Na Lua o O2 acaba longe do gerador. Abasteça com gelo.','- Na Terra o O2 recarrega e tem água nos rios.','- Robô atordoado leva o DOBRO de dano se for AXION.','- Durma na cama pra salvar o jogo.'];
- L.forEach((l,i)=>txt(l,76,46+i*12,i===9?'#fd4':'#ddd','left',7));
- txt((TUT?'[X] Sair do tutorial    ':CRIA?'[X] Sair do Modo Construção    ':'')+'[O] Jogar online    [Esc] voltar ao jogo    Som: '+(muted?'DESLIGADO':'LIGADO'),W/2,H-34,'#aaa','center',7);
+ F(0,0,W,H,'rgba(0,0,0,.6)');panel(30,16,W-60,H-32,'#fd4');txt(padOn?'PAUSA - CONTROLE':'PAUSA - CONTROLES',W/2,22,'#fd4','center',10);
+ if(padOn)drawPadHelp(44,40);
+ else{const L=['WASD / setas: andar','Mouse: mirar   Clique/ESPAÇO: atirar','T: mira automática','1-6 ou rodinha: trocar arma','E: usar, minerar, desmontar','F: hackear e contratar','B: construir   C: fabricar','Q comer  R beber  H kit  G PEM','V visor  Z armadura  K soco','U câmera  N torreta  L livros','M: som liga/desliga'];
+  L.forEach((l,i)=>txt(l,44,40+i*13,'#ddd','left',7))}
+ const D=['DICAS:','- O rifle só ATORDOA.','  Atordoado: desmonte!','- Peças viram armas','  de plasma na bancada.','- Na Lua o O2 acaba','  longe do gerador.','- Na Terra o O2 recarrega.','- AXION atordoado leva','  o DOBRO de dano.','- Durma na cama pra salvar.'];
+ D.forEach((l,i)=>txt(l,W-150,40+i*13,i===0?'#fd4':'#bbb','left',7));
+ const ex=TUT?(padOn?'[X] Sair do tutorial    ':'[X] Sair do tutorial    '):CRIA?'[X] Sair do Modo Construção    ':'';
+ txt(ex+(padOn?'[Y] Online    [B] voltar ao jogo':'[O] Jogar online    [Esc] voltar ao jogo    Som: '+(muted?'DESLIGADO':'LIGADO')),W/2,H-30,'#aaa','center',7);
 }
 
 // ================== LOOP ==================
