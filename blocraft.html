@@ -987,6 +987,8 @@ const sfx = {
   oink: () => tone(420,300,0.12,'square',0.02),
   neigh: () => tone(700,400,0.35,'sawtooth',0.02),
   baa: () => { tone(420,330,0.45,'sawtooth',0.022); tone(428,336,0.45,'triangle',0.015); },
+  bark: () => { tone(520,300,0.09,'sawtooth',0.03); setTimeout(() => tone(560,320,0.1,'sawtooth',0.03), 140); },
+  growl: () => tone(140,110,0.5,'sawtooth',0.025),
   cluck: () => { tone(900,700,0.07,'square',0.018); setTimeout(() => tone(1000,760,0.09,'square',0.018), 110); },
   shear: () => { tone(1400,900,0.06,'square',0.03); setTimeout(() => tone(1500,950,0.06,'square',0.03), 90); },
   hiss: () => { tone(1500,700,1.4,'sawtooth',0.03); tone(2600,2000,1.4,'square',0.008); },
@@ -1227,6 +1229,64 @@ BUILD.chicken = (m, g, mt) => {
     [.06,.06,.02,'#111',-.08,.18,.092],[.06,.06,.02,'#111',.08,.18,.092],[.03,.03,.02,'#fff',-.065,.2,.1],[.03,.03,.02,'#fff',.095,.2,.1]],[0,.62,.18]);
   m.eggT = 120 + Math.random()*180;
 };
+// ================= lobo =================
+const WOLF_COATS = [['#b4b0ac','#8e8a86','#e8e4e0'],['#b4b0ac','#8e8a86','#e8e4e0'],['#8a7a6a','#6a5c4e','#d8ccbc'],['#5a5658','#3e3a3c','#a8a2a0'],['#ece8e2','#c8c2ba','#ffffff']];
+let pendingWolves = [], nextWolfCoat = null;
+MOBS.wolf = {name:'Lobo', hp:16, hw:.32, h:.9, speed:2.4, wolf:true, drops:[[I.BONE,0,1]], sound:'bark',
+  onHurt: m => { if (m.tamed) return; m.angry = 25; sfx.growl();
+    for (const o of mobs) if (o !== m && o.def.wolf && !o.tamed && o.pos.distanceTo(m.pos) < 14) o.angry = 25; }};
+BUILD.wolf = (m, g, mt) => {
+  m.coat = nextWolfCoat ?? Math.floor(Math.random()*WOLF_COATS.length); nextWolfCoat = null;
+  const [c, d, l] = WOLF_COATS[m.coat], P = (b,p) => part(g,b,p,mt);
+  m.legs = [[-.13,.3,0],[.13,.3,Math.PI],[-.13,-.3,Math.PI],[.13,-.3,0]].map(([x,z,ph]) => ({mesh:P([[.12,.4,.12,c,0,-.2,0],[.13,.06,.15,d,0,-.37,.01]],[x,.4,z]), ph}));
+  m.body = P([[.38,.34,.82,c,0,.17,0],[.46,.44,.36,c,0,.2,.2],[.4,.08,.8,d,0,.35,-.02],[.28,.14,.3,l,0,.0,.2]],[0,.4,0]);
+  m.tail = [P([[.12,.12,.4,c,0,0,-.2],[.11,.11,.1,l,0,0,-.42]],[0,.72,-.42])];
+  m.head = P([[.36,.32,.3,c,0,0,0],[.2,.15,.2,l,0,-.07,.24],[.1,.06,.04,'#222',0,-.01,.34],[.1,.12,.08,d,-.12,.21,-.03],[.1,.12,.08,d,.12,.21,-.03],
+    [.07,.07,.02,'#ffffff',-.09,.05,.152],[.07,.07,.02,'#ffffff',.09,.05,.152],[.04,.06,.02,'#222',-.08,.04,.158],[.04,.06,.02,'#222',.1,.04,.158]],[0,.84,.42]);
+  m.collar = P([[.4,.08,.32,'#e83a4a',0,-.12,-.02],[.08,.08,.04,'#ffd24a',0,-.16,.15]],[0,.84,.42]); m.collar.visible = false;
+  m.group.rotation.order = 'YXZ';
+};
+function tameWolf(m, quiet){
+  m.tamed = true; m.angry = 0; m.flee = 0; m.hp = MOBS.wolf.hp; m.collar.visible = true;
+  if (!quiet) { burst(m.pos.x-0.4, m.pos.y+0.6, m.pos.z-0.4, [1,0.45,0.6], 18, .8,.6,.8, 3, 4); sfx.bark(); toast('Você domou um lobo! Clique direito pra ele sentar'); }
+}
+function wolfClick(m){
+  const s = inv[sel];
+  if (!m.tamed) {
+    if (!s || s.id !== I.BONE || m.angry > 0) return false;
+    if (mode === 'survival') { s.count--; if (!s.count) inv[sel] = null; renderHotbar(); }
+    if (Math.random() < 0.35 || mode === 'creative') tameWolf(m);
+    else burst(m.pos.x-0.4, m.pos.y+0.6, m.pos.z-0.4, [0.55,0.55,0.55], 10, .8,.6,.8, 2, 4);
+    swing = 1; return true;
+  }
+  if (s && IT[s.id].food && m.hp < MOBS.wolf.hp) { m.hp = Math.min(MOBS.wolf.hp, m.hp + IT[s.id].food*2); if (mode === 'survival') { s.count--; if (!s.count) inv[sel] = null; renderHotbar(); }
+    burst(m.pos.x-0.4, m.pos.y+0.6, m.pos.z-0.4, [1,0.45,0.6], 8, .8,.6,.8, 3, 4); return true; }
+  m.sit = !m.sit; m.target = null; sfx.bark(); toast(m.sit ? 'Lobo sentado' : 'Lobo te seguindo'); return true;
+}
+function wolfAI(m, dt, dx, dy, dz, dist, dist3){
+  const sitT = m.sit ? 1 : 0; m.sitK = (m.sitK || 0) + (sitT - (m.sitK || 0))*Math.min(1, dt*8);
+  m.group.rotation.x = -m.sitK*0.45; for (const [k,l] of m.legs.entries()) if (k >= 2) l.mesh.scale.y = 1 - m.sitK*0.55;
+  if (m.tail) m.tail[0].rotation.y = m.tamed ? Math.sin(gameTime*(m.sit ? 6 : 12))*0.5 : 0;
+  if (m.tamed) {
+    if (m.sit) return [0, 0, 1, null];
+    if (m.target && (m.target.dying !== undefined || !mobs.includes(m.target) || m.target.pos.distanceTo(player.pos) > 18)) m.target = null;
+    if (!m.target && ((m.scanT = (m.scanT || 0) - dt) <= 0)) { m.scanT = 0.4; let bd = 11;
+      for (const o of mobs) if (o.def.hostile && !o.def.boss && !o.def.custom && o.dying === undefined) { const d = o.pos.distanceTo(player.pos); if (d < bd) { bd = d; m.target = o; } } }
+    if (m.target) { const t = m.target, ex = t.pos.x-m.pos.x, ez = t.pos.z-m.pos.z, ed = Math.hypot(ex, ez) || 1;
+      if (ed < 1.1 + t.hw + m.hw && Math.abs(t.pos.y-m.pos.y) < 1.6 && m.atkCd <= 0) { damageMob(t, 4, {x:ex/ed*0.6, z:ez/ed*0.6}); m.atkCd = 0.8; m.swing = 1; sfx.bark(); }
+      if (m.onGround && ed < 3 && ed > 1.4 && Math.random() < dt*2) m.vel.y = 5.5;
+      return [ex, ez, 1.4, [ex, ez]]; }
+    if (dist3 > 22 && player.onGround) { m.pos.set(player.pos.x + (Math.random()-.5)*2, player.pos.y, player.pos.z + (Math.random()-.5)*2); m.vel.set(0,0,0); return [0,0,1,null]; }
+    if (dist > 3) return [dx, dz, dist > 8 ? 1.6 : 1, null];
+    return [0, 0, 1, [dx, dz]];
+  }
+  if (m.angry > 0 && mode === 'survival' && !dead && dist3 < 20) {
+    if (dist3 < 1.3 + m.hw && Math.abs(dy) < 1.6 && m.atkCd <= 0) { damage(3, m.pos, 'Lobo'); m.atkCd = 1; m.swing = 1; }
+    if (m.onGround && dist < 3.2 && dist > 1.6 && Math.random() < dt*1.5) { m.vel.y = 5.5; }
+    return [dx, dz, 1.35, [dx, dz]];
+  }
+  return null;
+}
 // ================= mobs novos =================
 MOBS.bomber   = {name:'Boombox', hostile:true, hp:16, hw:.42, h:1.5, speed:2.6, bomber:true, drops:[[I.SPORE,0,2]]};
 MOBS.mummy    = {name:'Múmia', hostile:true, hp:24, hw:.3, h:1.95, speed:2.4, dmg:4, drops:[[I.ROTTEN,0,2],[I.STRING,0,1]]};
@@ -1557,7 +1617,7 @@ function updateMobs(dt){
     if (m.dying !== undefined) { m.dying += dt; m.group.rotation.z = Math.min(1, m.dying/0.4)*Math.PI/2; m.mat.color.setRGB(light, light*0.4, light*0.4);
       if (m.dying > 0.7) { burst(m.pos.x-0.4, m.pos.y, m.pos.z-0.4, [0.9,0.9,0.9], 16, 0.8, m.h, 0.8, 2, 2); removeMob(i); } continue; }
     const dx = player.pos.x-m.pos.x, dy = player.pos.y-m.pos.y, dz = player.pos.z-m.pos.z, dist = Math.hypot(dx,dz), dist3 = Math.hypot(dx,dy,dz);
-    if (dist > (def.hostile ? 72 : 96) && m !== player.riding) { removeMob(i); continue; }
+    if (dist > (def.hostile ? 72 : 96) && m !== player.riding && !m.tamed) { removeMob(i); continue; }
     if (!loadedAt(m.pos.x, m.pos.z)) continue;
     const wet = getBlock(Math.floor(m.pos.x), Math.floor(m.pos.y+0.3), Math.floor(m.pos.z)) === B.WATER;
     m.atkCd -= dt; m.hurtT -= dt; m.angry -= dt;
@@ -1567,11 +1627,13 @@ function updateMobs(dt){
     let tx = 0, tz = 0, spd = def.speed, faceX = null, faceZ = null;
     const canTarget = mode === 'survival' && !dead;
     const hostileNow = def.hostile && (!def.dayNeutral || dayF < 0.35 || m.angry > 0);
+    const w = def.wolf ? wolfAI(m, dt, dx, dy, dz, dist, dist3) : null;
     if (m.ctrl) {
       tx = m.ctrl.wx; tz = m.ctrl.wz; spd = def.rideSpeed;
       if (m.ctrl.jump && m.onGround) m.vel.y = def.rideJump;
       if (tx || tz) { faceX = tx; faceZ = tz; }
       m.ctrl = null;
+    } else if (w) { tx = w[0]; tz = w[1]; spd *= w[2]; if (w[3]) { faceX = w[3][0]; faceZ = w[3][1]; }
     } else if (hostileNow && canTarget && dist3 < 18) {
       faceX = dx; faceZ = dz;
       if (def.ranged) {
@@ -1651,6 +1713,7 @@ function spawner(dt){
   if ((spawnT -= dt) > 0) return; spawnT = 1;
   let passive = 0, hostile = 0; for (const m of mobs) { if (m.def.boss) continue; m.def.hostile ? hostile++ : passive++; }
   const px = player.pos.x, pz = player.pos.z;
+  if (pendingWolves.length && loadedAt(px, pz)) { for (const [c,s] of pendingWolves) { nextWolfCoat = c; const wm = spawnMob('wolf', px + (Math.random()-.5)*2, standY(Math.floor(px), Math.floor(player.pos.y), Math.floor(pz)), pz + (Math.random()-.5)*2); tameWolf(wm, true); wm.sit = !!s; } pendingWolves = []; }
   if (dim === 1) { skySpawner(passive, hostile); return; }
   bossSpawner(); structSpawner();
   // animais de dia na grama
@@ -1658,7 +1721,7 @@ function spawner(dt){
     const a = Math.random()*6.283, d = 22 + Math.random()*22, x = Math.floor(px + Math.sin(a)*d), z = Math.floor(pz + Math.cos(a)*d);
     if (loadedAt(x,z)) { const y = surfaceY(x,z);
       if (y > 0 && getBlock(x,y-1,z) === B.GRASS) {
-        const r = Math.random(), type = r < .2 ? 'cow' : r < .38 ? 'pig' : r < .56 ? 'sheep' : r < .72 ? 'chicken' : r < .84 ? 'rabbit' : r < .93 ? 'horse' : 'donkey';
+        const r = Math.random(), type = r < .18 ? 'cow' : r < .34 ? 'pig' : r < .5 ? 'sheep' : r < .65 ? 'chicken' : r < .76 ? 'rabbit' : r < .84 ? 'wolf' : r < .93 ? 'horse' : 'donkey';
         const n = type === 'horse' || type === 'donkey' ? rnd(1,2) : rnd(2,3);
         for (let k=0;k<n;k++) { const xx = x + rnd(-2,2), zz = z + rnd(-2,2), yy = surfaceY(xx,zz);
           if (yy > 0 && getBlock(xx,yy-1,zz) === B.GRASS && spotFree(xx,yy,zz,MOBS[type].h+0.5)) spawnMob(type, xx+0.5, yy, zz+0.5); }
@@ -1949,6 +2012,7 @@ function interact(dt){
   if (rightPressed) { rightPressed = false;
     if (mobFirst && mh.m.type === 'villager') { tradeWith(mh.m); return; }
     if (mobFirst && mh.m.type === 'sheep' && it && it.tool === 'scythe') { shearSheep(mh.m); return; }
+    if (mobFirst && mh.m.def.wolf && wolfClick(mh.m)) return;
     if (mobFirst && mh.m.def.ride && !(it && it.kind === 'block')) { mount(mh.m); return; }
     const shiftBlk = it && it.kind === 'block' && (keys.ShiftLeft||keys.ShiftRight);
     if (hit && !mobFirst && hit.id === B.CHEST && !shiftBlk) { openChest(hit.x,hit.y,hit.z); swing = 1; return; }
@@ -2194,7 +2258,7 @@ function saveGame(){
   if (state !== 'play') return;
   const enc = mp => { const e = {}; for (const [k,m] of mp) { const a = []; for (const [i,id] of m) a.push(i,id); e[k] = a; } return e; };
   try { localStorage.setItem(SAVE_KEY, JSON.stringify({ v:3, seed:SEED, seedText, mode, edits:enc(dimEdits[0]), edits1:enc(dimEdits[1]), dim, dimRet, pos:player.pos.toArray(), yaw:player.yaw, pitch:player.pitch,
-    inv, time:worldTime, hp:player.hp, food:player.food, spawn:spawn.toArray(), fly:player.fly, render:RENDER })); } catch(err) { toast('Não deu pra salvar'); }
+    inv, wolves:mobs.filter(m => m.tamed).map(m => [m.coat, m.sit ? 1 : 0]), time:worldTime, hp:player.hp, food:player.food, spawn:spawn.toArray(), fly:player.fly, render:RENDER })); } catch(err) { toast('Não deu pra salvar'); }
 }
 function loadSave(){ try { return JSON.parse(localStorage.getItem(SAVE_KEY)); } catch(e){ return null; } }
 setInterval(saveGame, 15000);
@@ -2204,7 +2268,7 @@ function resetWorld(){
   for (const c of chunks.values()) disposeChunkMesh(c);
   chunks.clear(); urgent.clear(); clearDrops(); clearMobs(); clearArrows(); planCache.clear();
   dim = 0; dimEdits = [new Map(), new Map()]; edits = dimEdits[0]; dimRet = [null, null];
-  lurkerEnc = 0; lurkerCd = 20; serpentCd = 30; caveTime = 0;
+  lurkerEnc = 0; lurkerCd = 20; serpentCd = 30; caveTime = 0; pendingWolves = [];
 }
 let dimEdits = [edits, new Map()], dimRet = [null, null], lastPortal = -10;
 function loadAround(){
@@ -2224,7 +2288,7 @@ function usePortal(px,py,pz){
   if (gameTime - lastPortal < 2) return; lastPortal = gameTime;
   const to = 1 - dim; dimRet[dim] = [px,py,pz];
   const f = $('flash'); f.style.transition = 'none'; f.style.opacity = 1; requestAnimationFrame(() => { f.style.transition = 'opacity 1.2s'; f.style.opacity = 0; });
-  sfx.portal(); switchDim(to);
+  pendingWolves = mobs.filter(m => m.tamed && !m.sit).map(m => [m.coat, 0]); sfx.portal(); switchDim(to);
   let x = px, z = pz, y;
   const ret = dimRet[to];
   if (ret) {
@@ -2264,7 +2328,7 @@ function startWorld(save, newMode, seedIn){
     dec(save.edits, dimEdits[0]); dec(save.edits1, dimEdits[1]);
     dim = save.dim || 0; edits = dimEdits[dim]; dimRet = save.dimRet || [null, null];
     inv = (save.inv || new Array(36).fill(null)).map(s => s && IT[s.id] ? s : null);
-    player.hp = save.hp ?? 20; player.food = save.food ?? 20; player.fly = !!save.fly;
+    player.hp = save.hp ?? 20; player.food = save.food ?? 20; player.fly = !!save.fly; pendingWolves = save.wolves || [];
     spawn.fromArray(save.spawn); player.pos.fromArray(save.pos); player.yaw = save.yaw || 0; player.pitch = save.pitch || 0;
   } else {
     const sd = seedFrom(seedIn ?? ''); const seed = sd === null ? (Math.random()*2**31)|0 : sd; seedText = sd === null ? String(seed) : String(seedIn).trim();
