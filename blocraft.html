@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Blocraft</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#9fd8ff;font-family:'Nunito','Trebuchet MS',system-ui,sans-serif;user-select:none;-webkit-user-select:none}
 canvas#game{display:block;width:100vw;height:100vh}
@@ -98,6 +98,34 @@ p,li{color:#6b6f8f;font-weight:600}
 .rcp.off{opacity:.38;cursor:default}
 .rcp:not(.off):hover{border-color:#ff9fc2;background:#fff}
 #craftHead{font-size:14px;margin:0 0 6px}
+/* ===== tudo em pixel art ===== */
+html,body,.btn,.mode,#seedIn{font-family:'Pixelify Sans','Courier New',monospace!important}
+b,h1,h2,.btn,.mode b,#toast,#itemName,#info,#tagline,#bossName,.slot .n{font-weight:700!important}
+canvas#game{image-rendering:pixelated}
+img,.pi{image-rendering:pixelated}
+.card,.btn,.slot,#hotbar,#toast,.mode,#seedIn,.rcp,#bossBar,#logo span,#invPalette .slot{border-radius:0!important}
+.card{border:4px solid #3a3f6a;box-shadow:inset -5px -6px 0 #0000000f,inset 5px 5px 0 #fff,8px 8px 0 #0005!important}
+.btn,.btn.pink,.btn.blue,.btn.gray{border:3px solid #0006;box-shadow:inset -4px -5px 0 #0003,inset 4px 4px 0 #fff6,4px 4px 0 #0004;text-shadow:2px 2px 0 #0004;letter-spacing:.5px}
+.btn:active,.btn.pink:active,.btn.blue:active,.btn.gray:active{box-shadow:inset 4px 5px 0 #0003;transform:translate(2px,2px)}
+#hotbar{border:3px solid #3a3f6a;background:#ffffffb0;box-shadow:inset -3px -4px 0 #0001,4px 4px 0 #0004;gap:4px;padding:6px}
+.slot{border:3px solid #c8cbe0;background:#ffffffa0;box-shadow:inset 2px 2px 0 #fff8,inset -2px -2px 0 #0001}
+.slot.sel{border-color:#ff5c93;background:#fff}
+.slot .n{text-shadow:2px 2px 0 #000a}
+#toast{border:3px solid #3a3f6a;box-shadow:4px 4px 0 #0004;font-size:18px}
+#itemName,#info,#tagline,#bossName{text-shadow:2px 2px 0 #0008}
+.mode{border-width:3px;box-shadow:inset -3px -4px 0 #0001,3px 3px 0 #0002}
+.mode .pi{width:34px;height:34px;margin:0 0 4px}
+.pi{width:20px;height:20px;vertical-align:-4px;margin-right:6px}
+#seedIn{border-width:3px}
+.rcp{border-width:3px}
+#bossBar{border:3px solid #fff;height:14px}
+#bossFill{background:repeating-linear-gradient(90deg,#ff3d6a 0 6px,#e02a56 6px 12px)}
+#hearts,#food{gap:2px}
+#hearts img,#food img{width:22px;height:20px;filter:drop-shadow(2px 2px 0 #0004)}
+#hearts img{height:19px}
+#logo span{width:60px;height:64px;font-size:50px;background-size:100% 100%;color:#fff;text-shadow:4px 4px 0 #0008,-2px -2px 0 #0003;box-shadow:inset -5px -6px 0 #0003,inset 5px 5px 0 #fff3,6px 6px 0 #0005}
+#ringC{stroke-linecap:butt}
+#cross::before,#cross::after{border-radius:0;box-shadow:2px 2px 0 #0006}
 </style>
 </head>
 <body>
@@ -123,18 +151,18 @@ p,li{color:#6b6f8f;font-weight:600}
     <div id="tagline">explore, minere, crie e sobreviva</div>
     <div class="card" id="menuCard">
       <div id="menuContinue" class="hidden">
-        <button class="btn pink big" id="bContinue">▶ Continuar meu mundo</button>
+        <button class="btn pink big" id="bContinue"><img class="pi" data-pi="play">Continuar meu mundo</button>
         <div id="saveInfo"></div>
       </div>
       <h2 style="margin:14px 0 8px">Novo mundo</h2>
       <div class="modePick">
-        <button class="mode on" data-mode="survival">⛏<b>Sobrevivência</b><small>vida, fome e monstros</small></button>
-        <button class="mode" data-mode="creative">✨<b>Criativo</b><small>todos os blocos e voar</small></button>
+        <button class="mode on" data-mode="survival"><img class="pi" data-pi="pick"><b>Sobrevivência</b><small>vida, fome e monstros</small></button>
+        <button class="mode" data-mode="creative"><img class="pi" data-pi="crystal"><b>Criativo</b><small>todos os blocos e voar</small></button>
       </div>
-      <div id="seedRow"><label for="seedIn">🌱 Seed</label><input id="seedIn" maxlength="24" placeholder="deixe vazio pra sortear" autocomplete="off" spellcheck="false"><button class="btn blue small" id="bDice" title="Sortear seed">🎲</button></div>
+      <div id="seedRow"><label for="seedIn"><img class="pi" data-pi="sapling">Seed</label><input id="seedIn" maxlength="24" placeholder="deixe vazio pra sortear" autocomplete="off" spellcheck="false"><button class="btn blue small" id="bDice" title="Sortear seed"><img class="pi" data-pi="dice" style="margin:0"></button></div>
       <p class="hint">A mesma seed sempre cria o mesmo mundo. Pode ser número ou palavra!</p>
-      <button class="btn big" id="bCreate">🌍 Criar mundo</button>
-      <details id="ctrls"><summary>🎮 Controles e dicas</summary>
+      <button class="btn big" id="bCreate"><img class="pi" data-pi="grass">Criar mundo</button>
+      <details id="ctrls"><summary><img class="pi" data-pi="bow">Controles e dicas</summary>
         <div class="keys">
           <span><b>WASD</b> andar</span><span><b>Mouse</b> olhar</span>
           <span><b>Espaço</b> pular / nadar</span><span><b>Ctrl</b> correr</span>
@@ -153,10 +181,11 @@ p,li{color:#6b6f8f;font-weight:600}
 <div id="pause" class="screen hidden">
   <div class="card">
     <h2>Pausado</h2>
-    <button class="btn pink" id="bResume">▶ Continuar</button><br>
+    <button class="btn pink" id="bResume"><img class="pi" data-pi="play">Continuar</button><br>
     <button class="btn blue small" id="bDist">Distância: Média</button>
-    <button class="btn blue small" id="bMode">Modo: Sobrevivência</button><br>
-    <button class="btn gray small" id="bQuit">💾 Salvar e voltar pro menu</button>
+    <button class="btn blue small" id="bMode">Modo: Sobrevivência</button>
+    <button class="btn blue small" id="bPix">Pixels: Grandes</button><br>
+    <button class="btn gray small" id="bQuit"><img class="pi" data-pi="chest">Salvar e voltar pro menu</button>
     <p id="pauseSeed" class="hint" style="user-select:text;-webkit-user-select:text"></p>
   </div>
 </div>
@@ -471,12 +500,39 @@ function makeItemIcons(){
 }
 for (let id=1; id<=35; id++) if (id !== B.WATER) { const c = blockIcon(id); ICON_CANVAS[id] = c; ICONS[id] = c.toDataURL(); }
 makeItemIcons();
+// ---------- icones de interface em pixel art ----------
+function bitmap(rows, pal, outline){
+  const w = rows[0].length, h = rows.length, o = outline ? 1 : 0, c = document.createElement('canvas'); c.width = w+2*o; c.height = h+2*o;
+  const g = c.getContext('2d'), at = (x,y) => y >= 0 && y < h && x >= 0 && x < w && rows[y][x] !== '.';
+  for (let y=-o; y<h+o; y++) for (let x=-o; x<w+o; x++) {
+    let col = at(x,y) ? pal[rows[y][x]] : (outline && [[1,0],[-1,0],[0,1],[0,-1]].some(([a,b]) => at(x+a,y+b)) ? outline : null);
+    if (col) { g.fillStyle = col; g.fillRect(x+o, y+o, 1, 1); } }
+  return c.toDataURL();
+}
+const HEART = ['.cc.cc.','clccccc','ccccccc','.ccccc.','..ccc..','...c...'];
+const half = (rows, a, b) => rows.map(r => [...r].map((ch,x) => ch === '.' ? '.' : (x < r.length/2 ? ch : b)).join(''));
+const heartSet = (c, l) => [bitmap(HEART, {c, l}, '#3a1a2a'), bitmap(half(HEART,0,'e'), {c, l, e:'#5a4a5a'}, '#3a1a2a'), bitmap(HEART.map(r => r.replace(/[cl]/g,'e')), {e:'#5a4a5a'}, '#3a1a2a')];
+const FOOD = ['.....mmm.','....mmmlm','...mmmmmm','...mmmmmd','..bmmmmd.','.bbddd...','bbb......','.b.......'];
+const PX = {
+  heart: heartSet('#ff3d6a', '#ffb0c4'), poison: heartSet('#5cc23a', '#c6f5a8'),
+  food: [bitmap(FOOD, {m:'#c8743a', l:'#f0b070', d:'#8a4a20', b:'#f4f0e0'}, '#3a2010'),
+    bitmap(FOOD.map(r => [...r].map((ch,x) => x > 4 && ch !== '.' ? 'e' : ch).join('')), {m:'#c8743a', l:'#f0b070', d:'#8a4a20', b:'#f4f0e0', e:'#5a4a40'}, '#3a2010'),
+    bitmap(FOOD.map(r => r.replace(/[mldb]/g,'e')), {e:'#5a4a40'}, '#3a2010')],
+};
+const PI = {
+  play: bitmap(['a....','aaa..','aaaaa','aaa..','a....'].map(r => r), {a:'#ffffff'}, '#0005'),
+  dice: bitmap(['wwwwwww','wkwwwkw','wwwwwww','wwwkwww','wwwwwww','wkwwwkw','wwwwwww'], {w:'#ffffff', k:'#3a3f6a'}, '#3a3f6a'),
+  sapling: bitmap(['..ll...','.llgl..','..lgll.','...g...','...g...','.ddddd.'], {l:'#7cc887', g:'#4f9c5a', d:'#a8784e'}, '#2a4a2a'),
+  pick: ICONS[toolId(6,0)], crystal: ICONS[I.CRYSTAL], grass: ICONS[B.GRASS], bow: ICONS[I.BOW], chest: ICONS[B.CHEST],
+};
+document.querySelectorAll('img.pi').forEach(im => im.src = PI[im.dataset.pi]);
 
 // ================= three.js =================
 const canvas = $('game');
 const renderer = new THREE.WebGLRenderer({canvas, antialias:false});
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
-renderer.setSize(innerWidth, innerHeight);
+let bigPix = localStorage.getItem('blocraft_pix') !== '0';
+function applyPix(){ renderer.setPixelRatio(bigPix ? 0.5 : Math.min(devicePixelRatio, 1.5)); renderer.setSize(innerWidth, innerHeight); const b = $('bPix'); if (b) b.textContent = 'Pixels: ' + (bigPix ? 'Grandes' : 'Pequenos'); }
+applyPix();
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#9fd8ff');
 scene.fog = new THREE.Fog('#9fd8ff', 50, 90);
@@ -812,14 +868,14 @@ function updateChunks(){
 }
 
 // ================= ceu =================
-function faceTex(draw){ const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); draw(g);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
-const sunTex = faceTex(g => {
-  g.fillStyle = '#ffd34d'; g.beginPath(); g.arc(32,32,30,0,7); g.fill();
-  g.fillStyle = '#ffe680'; g.beginPath(); g.arc(32,32,24,0,7); g.fill(); });
-const moonTex = faceTex(g => {
-  g.fillStyle = '#f4f1ff'; g.beginPath(); g.arc(32,32,26,0,7); g.fill();
-  g.fillStyle = '#ddd8f2'; g.beginPath(); g.arc(42,22,6,0,7); g.arc(22,40,5,0,7); g.arc(40,42,3,0,7); g.fill(); });
+function faceTex(draw){ const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d');
+  const P = (x,y,col) => { g.fillStyle = col; g.fillRect(x,y,1,1); }; draw(P);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; return t; }
+const sunTex = faceTex(P => { for (let y=0;y<16;y++) for (let x=0;x<16;x++) { const d = Math.max(Math.abs(x-7.5), Math.abs(y-7.5)), c = Math.abs(x-7.5)+Math.abs(y-7.5);
+  if (d < 6) P(x,y, d < 3.5 ? '#fff2a8' : d < 5 ? '#ffe066' : '#ffc93a'); else if (d < 8 && c < 9 && (x === 7 || x === 8 || y === 7 || y === 8)) P(x,y,'#ffd34d'); } });
+const moonTex = faceTex(P => { for (let y=0;y<16;y++) for (let x=0;x<16;x++) { const d = Math.hypot(x-7.5, y-7.5);
+  if (d < 6.6) P(x,y, d > 5.6 ? '#d6d0ee' : '#f4f1ff'); }
+  for (const [x,y,s] of [[9,5,2],[5,9,2],[10,10,1]]) for (let a=0;a<s;a++) for (let b=0;b<s;b++) P(x+a,y+b,'#cfc8ea'); });
 const sun = new THREE.Sprite(new THREE.SpriteMaterial({map:sunTex, fog:false, depthWrite:false}));
 const moon = new THREE.Sprite(new THREE.SpriteMaterial({map:moonTex, fog:false, depthWrite:false}));
 sun.scale.setScalar(70); moon.scale.setScalar(55); scene.add(sun, moon);
@@ -1965,8 +2021,9 @@ function drawStats(){
   const he = $('hearts'), fe = $('food');
   if (mode !== 'survival') { he.innerHTML = ''; fe.innerHTML = ''; return; }
   let h = '', f = '';
-  for (let i=0;i<10;i++){ const v = player.hp - i*2; h += `<span class="${v>=2?'f':v===1?'h':'e'}">♥</span>`;
-    const u = player.food - i*2; f += `<span class="${u>=2?'f':u===1?'h':'e'}">🍗</span>`; }
+  const hs = player.poison > 0 ? PX.poison : PX.heart;
+  for (let i=0;i<10;i++){ const v = player.hp - i*2; h += `<img src="${hs[v>=2?0:v===1?1:2]}">`;
+    const u = player.food - i*2; f += `<img src="${PX.food[u>=2?0:u===1?1:2]}">`; }
   he.innerHTML = h; fe.innerHTML = f; he.classList.toggle('poison', player.poison > 0);
 }
 // receitas
@@ -2136,7 +2193,7 @@ function usePortal(px,py,pz){
   }
   player.pos.set(x+0.5, y, z+0.5); player.vel.set(0,0,0); player.fly = false;
   loadAround(); spawnT = 2;
-  toast(to === 1 ? '✨ Reino das Nuvens' : '🌍 De volta pra casa');
+  toast(to === 1 ? 'Reino das Nuvens' : 'De volta pra casa');
   saveGame();
 }
 function findSpawn(){
@@ -2175,7 +2232,7 @@ function startWorld(save, newMode, seedIn){
   $('menu').classList.add('hidden'); $('hud').classList.remove('hidden'); $('dead').classList.add('hidden');
   updateModeBtn(); $('bDist').textContent = 'Distância: ' + DIST_NAMES[RENDER];
   renderHotbar(); drawStats(); lockPointer();
-  $('pauseSeed').textContent = '🌱 Seed do mundo: ' + seedText;
+  $('pauseSeed').textContent = 'Seed do mundo: ' + seedText;
   toast(mode === 'creative' ? 'Modo Criativo' : 'Bem-vindo ao Blocraft!');
   saveGame();
 }
@@ -2190,11 +2247,14 @@ function showMenu(){
   clearMobs(); clearArrows();
   const s = loadSave();
   $('menuContinue').classList.toggle('hidden', !s);
-  if (s) $('saveInfo').textContent = (s.mode === 'creative' ? '✨ Criativo' : '⛏ Sobrevivência') + (s.dim === 1 ? ' · no Reino das Nuvens' : '') + ' · seed ' + (s.seedText || s.seed);
+  if (s) $('saveInfo').textContent = (s.mode === 'creative' ? 'Criativo' : 'Sobrevivência') + (s.dim === 1 ? ' · no Reino das Nuvens' : '') + ' · seed ' + (s.seedText || s.seed);
   if (!chunks.size) { resetWorld(); initNoise(s ? s.seed : (Math.random()*2**31)|0); const [x,z] = findSpawn(); player.pos.set(x+0.5, heightAt(x,z)+1, z+0.5); }
   menuCenter = player.pos.clone();
 }
-$('logo').innerHTML = [...'Blocraft'].map((c,i) => `<span style="background:${['#7cc887','#c99b74','#9da1b3','#ff8fb3','#62c7e4','#f2c94c','#b48cf0','#ff9a6a'][i]}">${c}</span>`).join('');
+const tileURL = t => { const c = document.createElement('canvas'); c.width = c.height = 16; c.getContext('2d').drawImage(atlas, (t%8)*16, Math.floor(t/8)*16, 16, 16, 0, 0, 16, 16); return c.toDataURL(); };
+$('logo').innerHTML = [...'Blocraft'].map((c,i) => `<span style="background-image:url(${tileURL([1,2,3,9,13,18,39,4][i])})">${c}</span>`).join('');
+$('bPix').onclick = () => { bigPix = !bigPix; localStorage.setItem('blocraft_pix', bigPix ? '1' : '0'); applyPix(); };
+applyPix();
 document.querySelectorAll('.mode').forEach(b => b.onclick = () => { menuMode = b.dataset.mode; document.querySelectorAll('.mode').forEach(o => o.classList.toggle('on', o === b)); });
 $('bDice').onclick = () => { $('seedIn').value = String((Math.random()*2**31)|0); };
 const DIST_NAMES = {4:'Perto', 6:'Média', 8:'Longe', 10:'Bem longe'};
