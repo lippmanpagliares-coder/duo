@@ -224,7 +224,7 @@ const rnd = (a,b) => a + Math.floor(Math.random()*(b-a+1));
 
 // ================= ids =================
 const B = {AIR:0,GRASS:1,DIRT:2,STONE:3,SAND:4,WATER:5,LOG:6,LEAVES:7,PLANKS:8,COAL:9,IRON:10,GOLD:11,DIAMOND:12,BEDROCK:13,SNOW:14,COBBLE:15,PINK:16,SAPPHIRE:17,RUBY:18,URANIUM:19,TABLE:20,FURNACE:21,FARM:22,SANDSTONE:23,CACTUS:24,MOSSY:25,CHEST:26,CAGE:27,CLOUD:28,SKYGRASS:29,SKYSTONE:30,CRYSTAL:31,CLEAVES:32,SKYLOG:33,PORTAL:34,PATH:35,WOOL:36};
-const I = {STICK:100,COAL:101,RAW_IRON:102,RAW_GOLD:103,IRON:104,GOLD:105,DIAMOND:106,SAPPHIRE:107,RUBY:108,URANIUM:109,BONE:110,STRING:111,ARROW:112,BOW:113,ROTTEN:114,BEEF:115,STEAK:116,PORK:117,PORK_C:118,RABBIT:119,RABBIT_C:120,LEATHER:121,SCALE:122,SPEAR:123,CLAW:124,CRYSTAL:125,SPORE:126,BOMB:127,JELLY:128,MUTTON:129,MUTTON_C:130};
+const I = {STICK:100,COAL:101,RAW_IRON:102,RAW_GOLD:103,IRON:104,GOLD:105,DIAMOND:106,SAPPHIRE:107,RUBY:108,URANIUM:109,BONE:110,STRING:111,ARROW:112,BOW:113,ROTTEN:114,BEEF:115,STEAK:116,PORK:117,PORK_C:118,RABBIT:119,RABBIT_C:120,LEATHER:121,SCALE:122,SPEAR:123,CLAW:124,CRYSTAL:125,SPORE:126,BOMB:127,JELLY:128,MUTTON:129,MUTTON_C:130,FEATHER:131,CHICKEN:132,CHICKEN_C:133,EGG:134};
 const IT = [];
 function blk(id, name, tiles, hard, o) {
   IT[id] = Object.assign({id, name, kind:'block', stack:64, tiles: Array.isArray(tiles) ? tiles : [tiles,tiles,tiles], hard, drop:id}, o || {});
@@ -279,6 +279,7 @@ item(I.SPEAR,'Lança das Marés',{kind:'tool', tool:'special', stack:1, dur:1500
 item(I.CLAW,'Garra Sombria',{kind:'tool', tool:'special', stack:1, dur:1500, wdmg:8, wcd:0.4});
 item(I.CRYSTAL,'Cristal'); item(I.SPORE,'Pó Explosivo'); item(I.BOMB,'Bomba',{stack:16, bomb:true}); item(I.JELLY,'Geleia Celeste',{food:6});
 item(I.MUTTON,'Carneiro Cru',{food:3}); item(I.MUTTON_C,'Carneiro Assado',{food:7});
+item(I.FEATHER,'Pena'); item(I.CHICKEN,'Frango Cru',{food:2}); item(I.CHICKEN_C,'Frango Assado',{food:6}); item(I.EGG,'Ovo',{stack:16});
 const TIERS = [
   {n:'de Madeira', mat:B.PLANKS,  speed:2,  lvl:0, dur:60,   dmg:0, c:'#b8874f', d:'#7d5530'},
   {n:'de Pedra',   mat:B.COBBLE,  speed:4,  lvl:1, dur:132,  dmg:1, c:'#9a9aa6', d:'#62626e'},
@@ -500,6 +501,9 @@ function makeItemIcons(){
   set(I.BOMB, pix(P => { ell(P,7.5,9.5,5,5,'#3a3a4a','#22222e','#6a6a80'); P(9,4,'#8a5f32'); P(10,3,'#8a5f32'); P(11,2,'#ffd54a'); P(12,1,'#ff8a3a'); P(11,1,'#ff6a3a'); P(5,7,'#9a9ab0'); }));
   set(I.JELLY, pix(P => { ell(P,7.5,9,5.5,4.5,'#ff9ed8','#e06ab4','#ffe0f4'); P(5,8,'#7a2a5a'); P(10,8,'#7a2a5a'); P(7,10,'#7a2a5a'); P(8,10,'#7a2a5a'); }));
   set(I.MUTTON, meatI('#e0646a','#b0444a','#f6d8d0',true)); set(I.MUTTON_C, meatI('#a8643a','#70401c','#d89a68',true));
+  set(I.CHICKEN, meatI('#f4b8a8','#d48a78','#fbe0d4',true)); set(I.CHICKEN_C, meatI('#d08a44','#9a5a24','#f0c080',true));
+  set(I.FEATHER, pix(P => { for (let i=0;i<11;i++) { const x=3+i, y=13-i; P(x,y,'#9a8e80'); if (i>1) { for (let k=1;k<=(i<9?2:1);k++) { P(x-k,y-k+1,'#ffffff'); P(x+k-1,y+k,'#e6e2dc'); } } } }));
+  set(I.EGG, pix(P => { ell(P,7.5,8.5,4,5.5,'#f6ead6','#d8c4a4','#fffaf0'); P(6,6,'#fffef8'); P(6,5,'#fffef8'); }));
   TIERS.forEach((t, ti) => TYPES.forEach((ty, ki) => set(toolId(ti,ki), toolIcon(ty.k, ti))));
 }
 for (let id=1; id<=36; id++) if (id !== B.WATER) { const c = blockIcon(id); ICON_CANVAS[id] = c; ICONS[id] = c.toDataURL(); }
@@ -983,6 +987,7 @@ const sfx = {
   oink: () => tone(420,300,0.12,'square',0.02),
   neigh: () => tone(700,400,0.35,'sawtooth',0.02),
   baa: () => { tone(420,330,0.45,'sawtooth',0.022); tone(428,336,0.45,'triangle',0.015); },
+  cluck: () => { tone(900,700,0.07,'square',0.018); setTimeout(() => tone(1000,760,0.09,'square',0.018), 110); },
   shear: () => { tone(1400,900,0.06,'square',0.03); setTimeout(() => tone(1500,950,0.06,'square',0.03), 90); },
   hiss: () => { tone(1500,700,1.4,'sawtooth',0.03); tone(2600,2000,1.4,'square',0.008); },
   boom: () => { tone(120,28,1.0,'sawtooth',0.16); tone(70,25,1.2,'square',0.1); tone(400,60,0.4,'triangle',0.08); },
@@ -1082,7 +1087,7 @@ function mergeGeos(list){
 const mobTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d'), r = mulberry(4242);
   for (let y=0;y<16;y++) for (let x=0;x<16;x++) { let v = 0.86 + r()*0.14; if (r() < 0.08) v = 0.74 + r()*0.06; if (r() < 0.05) v = 1;
     const n = Math.round(v*255); g.fillStyle = `rgb(${n},${n},${n})`; g.fillRect(x,y,1,1); }
-  const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
+  const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4;
   t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })();
 function part(parent, boxes, pivot, mat){
   const mesh = new THREE.Mesh(mergeGeos(boxes.map(b => boxGeo(...b))), mat);
@@ -1209,6 +1214,19 @@ function shearSheep(m){
   for (let k=0, n=rnd(1,3); k<n; k++) spawnDrop(B.WOOL, m.pos.x, m.pos.y+0.8, m.pos.z);
   burst(m.pos.x-0.4, m.pos.y+0.5, m.pos.z-0.4, [0.97,0.96,0.94], 14, .8,.6,.8, 2, 6); sfx.shear(); sfx.baa(); useDur(1); swing = 1;
 }
+// ================= galinha =================
+MOBS.chicken = {name:'Galinha', hp:4, hw:.25, h:.8, speed:1.7, flap:true, drops:[[I.CHICKEN,1,1],[I.FEATHER,0,2]], sound:'cluck'};
+BUILD.chicken = (m, g, mt) => {
+  const P = (b,p) => part(g,b,p,mt);
+  const [w, w2] = pick([['#fbf8f2','#e6e0d6'],['#fbf8f2','#e6e0d6'],['#c9884a','#a86a34'],['#3e3a3c','#2a2628']]);
+  const leg = '#f0a830';
+  m.legs = [[-.08,0],[.08,Math.PI]].map(([x,ph]) => ({mesh:P([[.05,.26,.05,leg,0,-.13,0],[.14,.03,.16,leg,0,-.255,.03]],[x,.26,0]), ph}));
+  P([[.34,.3,.46,w,0,.15,0],[.3,.16,.12,w2,0,.22,-.27],[.3,.08,.42,w2,0,.01,0]],[0,.26,0]);
+  m.wings = [-1,1].map(s => P([[.06,.22,.34,w2,s*.03,-.1,0]],[s*.2,.5,0]));
+  m.head = P([[.22,.3,.18,w,0,.12,0],[.12,.07,.12,'#f2b432',0,.12,.14],[.07,.1,.05,'#e83a3a',0,.02,.1],[.06,.1,.12,'#e83a3a',0,.31,0],
+    [.06,.06,.02,'#111',-.08,.18,.092],[.06,.06,.02,'#111',.08,.18,.092],[.03,.03,.02,'#fff',-.065,.2,.1],[.03,.03,.02,'#fff',.095,.2,.1]],[0,.62,.18]);
+  m.eggT = 120 + Math.random()*180;
+};
 // ================= mobs novos =================
 MOBS.bomber   = {name:'Boombox', hostile:true, hp:16, hw:.42, h:1.5, speed:2.6, bomber:true, drops:[[I.SPORE,0,2]]};
 MOBS.mummy    = {name:'Múmia', hostile:true, hp:24, hw:.3, h:1.95, speed:2.4, dmg:4, drops:[[I.ROTTEN,0,2],[I.STRING,0,1]]};
@@ -1544,6 +1562,8 @@ function updateMobs(dt){
     const wet = getBlock(Math.floor(m.pos.x), Math.floor(m.pos.y+0.3), Math.floor(m.pos.z)) === B.WATER;
     m.atkCd -= dt; m.hurtT -= dt; m.angry -= dt;
     if (m.sheared && (m.regrowT -= dt) <= 0) { m.sheared = false; m.wool.visible = true; }
+    if (m.wings) { const fl = !m.onGround ? 1 : 0; m.wings.forEach((wg,i) => wg.rotation.z = (i ? -1 : 1) * fl * (0.4 + Math.sin(gameTime*30)*0.5));
+      if ((m.eggT -= dt) <= 0) { m.eggT = 150 + Math.random()*200; spawnDrop(I.EGG, m.pos.x, m.pos.y+0.3, m.pos.z); sfx.pop(); } }
     let tx = 0, tz = 0, spd = def.speed, faceX = null, faceZ = null;
     const canTarget = mode === 'survival' && !dead;
     const hostileNow = def.hostile && (!def.dayNeutral || dayF < 0.35 || m.angry > 0);
@@ -1589,7 +1609,7 @@ function updateMobs(dt){
     const tl = Math.hypot(tx,tz); if (tl) { tx /= tl; tz /= tl; if (faceX === null) { faceX = tx; faceZ = tz; } }
     const k = Math.min(1, (m.onGround || wet ? 8 : 2)*dt);
     m.vel.x += (tx*spd - m.vel.x)*k; m.vel.z += (tz*spd - m.vel.z)*k;
-    if (wet) m.vel.y = Math.min(m.vel.y + 14*dt, 2.2); else m.vel.y = Math.max(m.vel.y - 28*dt, -50);
+    if (wet) m.vel.y = Math.min(m.vel.y + 14*dt, 2.2); else m.vel.y = Math.max(m.vel.y - 28*dt, def.flap ? -2.5 : -50);
     if (m.hitWall && m.onGround && tl) m.vel.y = 8.4;
     if (def.climb && m.hitWall && tl) m.vel.y = Math.max(m.vel.y, 3.5);
     if (def.hop && m.onGround && tl) m.vel.y = 5.5;
@@ -1638,7 +1658,7 @@ function spawner(dt){
     const a = Math.random()*6.283, d = 22 + Math.random()*22, x = Math.floor(px + Math.sin(a)*d), z = Math.floor(pz + Math.cos(a)*d);
     if (loadedAt(x,z)) { const y = surfaceY(x,z);
       if (y > 0 && getBlock(x,y-1,z) === B.GRASS) {
-        const r = Math.random(), type = r < .24 ? 'cow' : r < .46 ? 'pig' : r < .68 ? 'sheep' : r < .82 ? 'rabbit' : r < .93 ? 'horse' : 'donkey';
+        const r = Math.random(), type = r < .2 ? 'cow' : r < .38 ? 'pig' : r < .56 ? 'sheep' : r < .72 ? 'chicken' : r < .84 ? 'rabbit' : r < .93 ? 'horse' : 'donkey';
         const n = type === 'horse' || type === 'donkey' ? rnd(1,2) : rnd(2,3);
         for (let k=0;k<n;k++) { const xx = x + rnd(-2,2), zz = z + rnd(-2,2), yy = surfaceY(xx,zz);
           if (yy > 0 && getBlock(xx,yy-1,zz) === B.GRASS && spotFree(xx,yy,zz,MOBS[type].h+0.5)) spawnMob(type, xx+0.5, yy, zz+0.5); }
@@ -2073,6 +2093,8 @@ rec([[I.BEEF,1],[I.COAL,1]], I.STEAK, 1, 'furnace');
 rec([[I.PORK,1],[I.COAL,1]], I.PORK_C, 1, 'furnace');
 rec([[I.RABBIT,1],[I.COAL,1]], I.RABBIT_C, 1, 'furnace');
 rec([[I.MUTTON,1],[I.COAL,1]], I.MUTTON_C, 1, 'furnace');
+rec([[I.CHICKEN,1],[I.COAL,1]], I.CHICKEN_C, 1, 'furnace');
+rec([[I.STICK,1],[B.COBBLE,1],[I.FEATHER,1]], I.ARROW, 6, 'table');
 rec([[B.SKYLOG,1]], B.PLANKS, 4, null, true);
 rec([[B.SAND,4]], B.SANDSTONE, 1, 'table');
 rec([[I.SPORE,3],[I.STRING,1]], I.BOMB, 2, 'table');
@@ -2086,7 +2108,7 @@ function stationsNear(){
 const canCraft = r => r.need.every(([id,n]) => countItem(id) >= n);
 const CREATIVE_LIST = [1,2,3,15,4,6,8,7,16,14,22,20,21,9,10,11,17,18,12,19,13,23,24,25,35,26,27,34,28,29,30,33,32,31,36,
   I.CRYSTAL,I.SPORE,I.BOMB,I.JELLY,I.STICK,I.COAL,I.RAW_IRON,I.RAW_GOLD,I.IRON,I.GOLD,I.SAPPHIRE,I.RUBY,I.DIAMOND,I.URANIUM,I.BONE,I.STRING,I.ARROW,I.BOW,I.LEATHER,
-  I.BEEF,I.STEAK,I.PORK,I.PORK_C,I.RABBIT,I.RABBIT_C,I.ROTTEN,I.SCALE,I.SPEAR,I.CLAW];
+  I.BEEF,I.STEAK,I.PORK,I.PORK_C,I.RABBIT,I.RABBIT_C,I.MUTTON,I.MUTTON_C,I.CHICKEN,I.CHICKEN_C,I.EGG,I.FEATHER,I.ROTTEN,I.SCALE,I.SPEAR,I.CLAW];
 TIERS.forEach((t, ti) => TYPES.forEach((ty, ki) => CREATIVE_LIST.push(toolId(ti,ki))));
 let stations = {table:false, furnace:false};
 function renderInv(){
