@@ -43,7 +43,28 @@ img{image-rendering:pixelated}
 #water{position:fixed;inset:0;background:#3d8ee080;pointer-events:none}
 #hurt{position:fixed;inset:0;box-shadow:inset 0 0 120px #ff3355;pointer-events:none;opacity:0;transition:opacity .25s}
 .screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:5}
-#menu{background:linear-gradient(#9fd8ff,#d9ecff)}
+#menu{background:radial-gradient(ellipse at center,#ffffff10 30%,#3a3f7a55 100%);overflow:auto}
+#menuWrap{display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px;margin:auto}
+#logo{display:flex;gap:5px;filter:drop-shadow(0 6px 0 #0002) drop-shadow(0 10px 18px #0003);animation:bob 3s ease-in-out infinite}
+#logo span{width:58px;height:64px;display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:900;color:#fff;border-radius:12px;text-shadow:0 3px 0 #0003;box-shadow:inset 0 -9px 0 #0002,inset 0 5px 0 #fff4}
+#logo span:nth-child(odd){transform:rotate(-4deg)}#logo span:nth-child(even){transform:rotate(3deg) translateY(4px)}
+@keyframes bob{50%{transform:translateY(-6px)}}
+#tagline{color:#fff;font-weight:900;font-size:17px;text-shadow:0 2px 0 #0005;margin-bottom:6px}
+#menuCard{width:min(520px,90vw);box-sizing:border-box;background:#fffffff2}
+.btn.big{font-size:21px;padding:14px 30px}
+#saveInfo{font-size:13px;font-weight:800;color:#8a8fb0;margin-top:2px}
+.modePick{display:flex;gap:10px;justify-content:center}
+.mode{font:inherit;flex:1;max-width:210px;border:3px solid #e3e5f5;background:#f6f7ff;border-radius:16px;padding:10px 6px;cursor:pointer;font-size:26px;display:flex;flex-direction:column;align-items:center;color:#5a5f9a;transition:transform .1s}
+.mode b{font-size:16px}.mode small{font-size:12px;font-weight:700;color:#9a9ebf}
+.mode:hover{transform:translateY(-2px)}.mode.on{border-color:#ff8fb3;background:#fff0f6;color:#e85a87}
+#seedRow{display:flex;align-items:center;gap:6px;justify-content:center;margin-top:12px}
+#seedRow label{font-weight:900;color:#5a5f9a}
+#seedIn{font:inherit;font-weight:800;font-size:16px;border:3px solid #e3e5f5;border-radius:12px;padding:8px 12px;width:220px;color:#5a5f9a;outline:none;user-select:text;-webkit-user-select:text}
+#seedIn:focus{border-color:#7fbaf5}
+.hint{font-size:12px;margin:4px 0 6px;color:#9a9ebf}
+details#ctrls{margin-top:8px;text-align:left}
+details#ctrls summary{cursor:pointer;font-weight:900;color:#5a5f9a;text-align:center;list-style:none}
+details#ctrls summary::-webkit-details-marker{display:none}
 #pause,#dead,#inv{background:#1d203c77;backdrop-filter:blur(3px)}
 #dead{background:#5a0f1f88}
 .card{background:#fff;border-radius:26px;padding:24px 30px;text-align:center;box-shadow:0 10px 0 #00000014,0 20px 50px #0003;max-width:640px;max-height:92vh;overflow:auto}
@@ -97,23 +118,35 @@ p,li{color:#6b6f8f;font-weight:600}
 </div>
 
 <div id="menu" class="screen">
-  <div class="card">
-    <h1>Blocraft</h1>
-    <p style="margin-top:0">explore, minere, crie e sobreviva</p>
-    <div id="menuContinue" class="hidden"><button class="btn pink" id="bContinue">▶ Continuar meu mundo</button><br></div>
-    <h2 style="margin-top:14px">Novo mundo</h2>
-    <button class="btn" id="bNewSurv">⛏ Sobrevivência</button>
-    <button class="btn blue" id="bNewCreat">✨ Criativo</button>
-    <div class="keys">
-      <span><b>WASD</b> andar</span><span><b>Mouse</b> olhar</span>
-      <span><b>Espaço</b> pular / nadar</span><span><b>Ctrl</b> correr</span>
-      <span><b>Clique esq.</b> quebrar / atacar</span><span><b>Clique dir.</b> colocar / usar</span>
-      <span><b>Segurar dir.</b> comer / puxar arco</span><span><b>Dir. no cavalo</b> montar</span>
-      <span><b>1-9 / rodinha</b> escolher item</span><span><b>E</b> inventário e criar</span>
-      <span><b>Q</b> soltar item</span><span><b>Shift</b> descer do cavalo / voo</span>
-      <span><b>Espaço 2x</b> voar (criativo)</span><span><b>Esc</b> pausar</span>
+  <div id="menuWrap">
+    <div id="logo"></div>
+    <div id="tagline">explore, minere, crie e sobreviva</div>
+    <div class="card" id="menuCard">
+      <div id="menuContinue" class="hidden">
+        <button class="btn pink big" id="bContinue">▶ Continuar meu mundo</button>
+        <div id="saveInfo"></div>
+      </div>
+      <h2 style="margin:14px 0 8px">Novo mundo</h2>
+      <div class="modePick">
+        <button class="mode on" data-mode="survival">⛏<b>Sobrevivência</b><small>vida, fome e monstros</small></button>
+        <button class="mode" data-mode="creative">✨<b>Criativo</b><small>todos os blocos e voar</small></button>
+      </div>
+      <div id="seedRow"><label for="seedIn">🌱 Seed</label><input id="seedIn" maxlength="24" placeholder="deixe vazio pra sortear" autocomplete="off" spellcheck="false"><button class="btn blue small" id="bDice" title="Sortear seed">🎲</button></div>
+      <p class="hint">A mesma seed sempre cria o mesmo mundo. Pode ser número ou palavra!</p>
+      <button class="btn big" id="bCreate">🌍 Criar mundo</button>
+      <details id="ctrls"><summary>🎮 Controles e dicas</summary>
+        <div class="keys">
+          <span><b>WASD</b> andar</span><span><b>Mouse</b> olhar</span>
+          <span><b>Espaço</b> pular / nadar</span><span><b>Ctrl</b> correr</span>
+          <span><b>Clique esq.</b> quebrar / atacar</span><span><b>Clique dir.</b> colocar / usar</span>
+          <span><b>Segurar dir.</b> comer / puxar arco</span><span><b>Dir. no cavalo</b> montar</span>
+          <span><b>1-9 / rodinha</b> escolher item</span><span><b>E</b> inventário e criar</span>
+          <span><b>Q</b> soltar item</span><span><b>Shift</b> descer do cavalo / voo</span>
+          <span><b>Espaço 2x</b> voar (criativo)</span><span><b>Esc</b> pausar</span>
+        </div>
+        <p style="font-size:13px;margin:4px 0 0">Soque árvores, faça tábuas e uma <b>Bancada</b>. Explore vilas, pirâmides no deserto e masmorras. Com diamante, safira e ouro dá pra fazer o <b>Portal Celeste</b> pro Reino das Nuvens!</p>
+      </details>
     </div>
-    <p style="font-size:13px;margin:4px 0 0">Dica: soque árvores, faça tábuas e uma <b>Bancada</b>. Perto dela dá pra criar ferramentas.<br>Explore vilas, pirâmides no deserto e masmorras. Com diamante, safira e ouro dá pra fazer o <b>Portal Celeste</b> pro Reino das Nuvens!</p>
   </div>
 </div>
 
@@ -124,6 +157,7 @@ p,li{color:#6b6f8f;font-weight:600}
     <button class="btn blue small" id="bDist">Distância: Média</button>
     <button class="btn blue small" id="bMode">Modo: Sobrevivência</button><br>
     <button class="btn gray small" id="bQuit">💾 Salvar e voltar pro menu</button>
+    <p id="pauseSeed" class="hint" style="user-select:text;-webkit-user-select:text"></p>
   </div>
 </div>
 
@@ -213,7 +247,7 @@ item(I.RABBIT_C,'Coelho Assado',{food:5}); item(I.LEATHER,'Couro');
 item(I.SCALE,'Escama de Serpente');
 item(I.SPEAR,'Lança das Marés',{kind:'tool', tool:'special', stack:1, dur:1500, wdmg:11, wcd:0.9, reach:5});
 item(I.CLAW,'Garra Sombria',{kind:'tool', tool:'special', stack:1, dur:1500, wdmg:8, wcd:0.4});
-item(I.CRYSTAL,'Cristal'); item(I.SPORE,'Esporos Explosivos'); item(I.BOMB,'Bomba',{stack:16, bomb:true}); item(I.JELLY,'Geleia Celeste',{food:6});
+item(I.CRYSTAL,'Cristal'); item(I.SPORE,'Pó Explosivo'); item(I.BOMB,'Bomba',{stack:16, bomb:true}); item(I.JELLY,'Geleia Celeste',{food:6});
 const TIERS = [
   {n:'de Madeira', mat:B.PLANKS,  speed:2,  lvl:0, dur:60,   dmg:0, c:'#b8874f', d:'#7d5530'},
   {n:'de Pedra',   mat:B.COBBLE,  speed:4,  lvl:1, dur:132,  dmg:1, c:'#9a9aa6', d:'#62626e'},
@@ -263,6 +297,7 @@ const atlas = document.createElement('canvas'); atlas.width = 128; atlas.height 
 const ax = atlas.getContext('2d');
 const TILE_AVG = [];
 const hexRgb = h => { const n = parseInt(h.slice(1),16); return [n>>16&255, n>>8&255, n&255]; };
+const BEVEL = new Set([3,9,10,11,12,13,17,19,20,21,22,23,24,26,27,28,29,30,31,32,33,34,38,39,43,44]);
 function drawTiles(){
   for (let t = 0; t < 46; t++) {
     const ox = (t%8)*16, oy = Math.floor(t/8)*16, r = mulberry(1000 + t*77);
@@ -271,7 +306,7 @@ function drawTiles(){
     const fill = (c,v) => { for(let y=0;y<16;y++)for(let x=0;x<16;x++)P(x,y,c,(r()-0.5)*v); };
     const dots = (n,c) => { for(let i=0;i<n;i++)P(r()*16|0,r()*16|0,c); };
     const ri = n => r()*n|0;
-    const dirt = () => { fill('#c99b74',.12); dots(9,'#b07f5a'); dots(6,'#dcb48f'); };
+    const dirt = () => { fill('#c99b74',.12); dots(9,'#b07f5a'); dots(6,'#dcb48f'); for(let i=0;i<4;i++){const x=ri(15),y=ri(15);P(x,y,'#a8a0a0');P(x+1,y,'#8e8686');P(x,y+1,'#8e8686');} };
     const stone = () => { fill('#bcc0cf',.06);
       for(let i=0;i<5;i++){const cx=ri(14),cy=ri(14),w=2+ri(3),h=1+ri(2);for(let y=0;y<h;y++)for(let x=0;x<w;x++)P(cx+x,cy+y,'#aeb2c4');P(cx,cy-1,'#d3d6e3');} };
     const gem = (x,y,c,d,hl) => { P(x+1,y,c);P(x+2,y,c);P(x,y+1,c);P(x+1,y+1,c);P(x+2,y+1,c);P(x+3,y+1,d);P(x+1,y+2,d);P(x+2,y+2,d);P(x,y+2,d);P(x+1,y,hl); };
@@ -281,7 +316,7 @@ function drawTiles(){
     const cobble = () => { fill('#9da1b3',.05);
       for(let i=0;i<9;i++){const cx=ri(16),cy=ri(16),w=3+ri(3),h=3+ri(2);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const e=(x===0||y===0||x===w-1||y===h-1);if((x===0||x===w-1)&&(y===0||y===h-1))continue;P((cx+x)%16,(cy+y)%16,e?'#a9adbe':'#c5c8d6',(r()-.5)*.05);}P(cx+1,cy+1,'#dadce6');} };
     switch (t) {
-      case 0: fill('#8fd694',.12); dots(10,'#a6e0aa'); dots(8,'#78c482'); break;
+      case 0: fill('#8fd694',.12); dots(10,'#a6e0aa'); dots(8,'#78c482'); for(let i=0;i<14;i++){const x=ri(16),y=1+ri(15);P(x,y,'#72bf7c');P(x,y-1,'#b2e8b5');} break;
       case 1: dirt(); for(let x=0;x<16;x++){const gh=3+(r()<.45?1:0)+(r()<.15?1:0);for(let y=0;y<gh;y++)P(x,y,'#8fd694',(r()-.5)*.1);P(x,gh,'#b5865f');} break;
       case 2: dirt(); break;
       case 3: stone(); break;
@@ -289,7 +324,7 @@ function drawTiles(){
       case 5: fill('#82c9f5',.05); for(let k=0;k<4;k++){const y=2+k*4,s=ri(10);for(let x=s;x<s+6;x++)P(x,y+((x>>1)&1),'#c2e8ff');} break;
       case 6: fill('#a8785a',.08); for(let x=1;x<16;x+=4)for(let y=0;y<16;y++)if(r()<.8)P(x,y,'#8f6347'); dots(4,'#c39272'); break;
       case 7: for(let y=0;y<16;y++)for(let x=0;x<16;x++){const d=Math.hypot(x-7.5,y-7.5);P(x,y,d>6.6?'#a8785a':(Math.floor(d*0.8)%2?'#e3bb88':'#f0cfa0'),(r()-.5)*.05);} break;
-      case 8: fill('#7bcf87',.14); dots(14,'#5eb56c'); dots(12,'#a8e8ad'); break;
+      case 8: fill('#7bcf87',.14); dots(14,'#5eb56c'); dots(12,'#a8e8ad'); for(let i=0;i<9;i++){const x=ri(15),y=ri(15);P(x,y,'#4f9e5c');P(x+1,y,'#5aa866');P(x,y+1,'#5aa866');P(x+1,y+1,'#c2f0c6');} break;
       case 9: planks(); break;
       case 10: ore('#3a3d48','#24262e','#6a6e7c'); break;
       case 11: ore('#d8b08c','#a87d58','#f4dcc6'); break;
@@ -332,6 +367,11 @@ function drawTiles(){
       case 44: fill('#5a2eaa',.1); for(let x=3;x<13;x++)for(let y=3;y<13;y++)P(x,y,(x+y)%3?'#9a5ae8':'#e2b4ff'); break;
       case 45: fill('#b38b5e',.1); dots(12,'#9e7850'); dots(6,'#c9a274'); break;
     }
+    if (BEVEL.has(t)) { const id = ax.getImageData(ox,oy,16,16), px = id.data;
+      for (let y=0;y<16;y++) for (let x=0;x<16;x++) { const k = (y*16+x)*4;
+        const f = (x === 0 || y === 0) ? 1.1 : (x === 15 || y === 15) ? 0.8 : (x === 1 || y === 1) ? 1.04 : (x === 14 || y === 14) ? 0.92 : 1;
+        if (f !== 1) for (let c=0;c<3;c++) px[k+c] = Math.min(255, px[k+c]*f); }
+      ax.putImageData(id, ox, oy); }
     const im = ax.getImageData(ox,oy,16,16).data; let s=[0,0,0];
     for(let i=0;i<im.length;i+=4){s[0]+=im[i];s[1]+=im[i+1];s[2]+=im[i+2];}
     TILE_AVG[t] = s.map(v=>v/256/255);
@@ -424,7 +464,7 @@ function makeItemIcons(){
   set(I.CLAW, pix(P => { for (let k=0;k<3;k++) for (let i=0;i<8;i++) { const x = 3+k*4 + Math.round(Math.sin(i*0.35)*2), y = 13-i; P(x,y, i>5 ? '#e8e2d8' : '#2a2630'); P(x+1,y, i>5 ? '#a8a298' : '#141216'); }
     for (let x=2;x<14;x++) { P(x,14,'#6e665c'); P(x,15,'#4a443c'); } }));
   set(I.CRYSTAL, gemI('#e2b4ff','#9a5ad8','#ffffff'));
-  set(I.SPORE, pix(P => { for (const [x,y] of [[4,5],[9,4],[6,9],[11,8],[8,12],[3,11],[12,12]]) { P(x,y,'#3fae6a'); P(x+1,y,'#2b8a52'); P(x,y+1,'#2b8a52'); P(x+1,y+1,'#d9ff6a'); } }));
+  set(I.SPORE, pix(P => { for (let y=6;y<=13;y++) { const hw = Math.round((y-5)*0.8); for (let x=8-hw;x<=7+hw;x++) P(x,y, (x+y)%3 ? '#6e717a' : (y>10 ? '#45474e' : '#9a9ea8')); } P(7,7,'#ff8a3a'); P(9,10,'#ff6a2a'); P(5,12,'#ffb02e'); }));
   set(I.BOMB, pix(P => { ell(P,7.5,9.5,5,5,'#3a3a4a','#22222e','#6a6a80'); P(9,4,'#8a5f32'); P(10,3,'#8a5f32'); P(11,2,'#ffd54a'); P(12,1,'#ff8a3a'); P(11,1,'#ff6a3a'); P(5,7,'#9a9ab0'); }));
   set(I.JELLY, pix(P => { ell(P,7.5,9,5.5,4.5,'#ff9ed8','#e06ab4','#ffe0f4'); P(5,8,'#7a2a5a'); P(10,8,'#7a2a5a'); P(7,10,'#7a2a5a'); P(8,10,'#7a2a5a'); }));
   TIERS.forEach((t, ti) => TYPES.forEach((ty, ki) => set(toolId(ti,ki), toolIcon(ty.k, ti))));
@@ -962,15 +1002,26 @@ function boxGeo(w,h,d,col,x=0,y=0,z=0){
   const g = new THREE.BoxGeometry(w,h,d); g.translate(x,y,z);
   const c = new THREE.Color(col), sh = [0.8,0.8,1,0.55,0.92,0.92], a = [];
   for (let f=0;f<6;f++) for (let k=0;k<4;k++) a.push(c.r*sh[f], c.g*sh[f], c.b*sh[f]);
-  g.setAttribute('color', new THREE.Float32BufferAttribute(a,3)); return g;
+  g.setAttribute('color', new THREE.Float32BufferAttribute(a,3));
+  // uv em escala do tamanho da caixa: 16 pixels por bloco, igual ao mundo
+  const uv = g.attributes.uv, dims = [[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]], o = (x*7.3 + y*3.1 + z*5.7) % 1;
+  for (let f=0;f<6;f++) for (let k=0;k<4;k++) { const i = f*4+k; uv.setXY(i, uv.getX(i)*dims[f][0] + o, uv.getY(i)*dims[f][1] + o*0.6); }
+  return g;
 }
 function mergeGeos(list){
-  const P=[],C=[],Ix=[]; let off=0;
-  for (const g of list){ const p = g.attributes.position.array, c = g.attributes.color.array, ix = g.index.array;
-    for (let i=0;i<p.length;i++){ P.push(p[i]); C.push(c[i]); } for (let i=0;i<ix.length;i++) Ix.push(ix[i]+off); off += p.length/3; g.dispose(); }
+  const P=[],C=[],U=[],Ix=[]; let off=0;
+  for (const g of list){ const p = g.attributes.position.array, c = g.attributes.color.array, u = g.attributes.uv.array, ix = g.index.array;
+    for (let i=0;i<p.length;i++){ P.push(p[i]); C.push(c[i]); } for (let i=0;i<u.length;i++) U.push(u[i]); for (let i=0;i<ix.length;i++) Ix.push(ix[i]+off); off += p.length/3; g.dispose(); }
   const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.Float32BufferAttribute(P,3)); out.setAttribute('color', new THREE.Float32BufferAttribute(C,3));
+  out.setAttribute('uv', new THREE.Float32BufferAttribute(U,2));
   out.setIndex(Ix); out.computeBoundingSphere(); return out;
 }
+// textura de pelo/pele dos mobs: ruido em tons de cinza multiplicado pela cor de cada caixa
+const mobTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d'), r = mulberry(4242);
+  for (let y=0;y<16;y++) for (let x=0;x<16;x++) { let v = 0.86 + r()*0.14; if (r() < 0.08) v = 0.74 + r()*0.06; if (r() < 0.05) v = 1;
+    const n = Math.round(v*255); g.fillStyle = `rgb(${n},${n},${n})`; g.fillRect(x,y,1,1); }
+  const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })();
 function part(parent, boxes, pivot, mat){
   const mesh = new THREE.Mesh(mergeGeos(boxes.map(b => boxGeo(...b))), mat);
   mesh.position.set(...pivot); parent.add(mesh); return mesh;
@@ -993,11 +1044,14 @@ const pick = a => a[Math.floor(Math.random()*a.length)];
 const BUILD = {
   zombie(m, g, mt){
     const P = (b,p) => part(g,b,p,mt);
-    const skin='#6f9a58', shirt='#6a5038', pants='#384457', eye='#3b0b0b';
-    m.legs = [{mesh:P([[.24,.72,.24,pants,0,-.36,0]],[-.13,.72,0]), ph:0}, {mesh:P([[.24,.72,.24,pants,0,-.36,0]],[.13,.72,0]), ph:Math.PI}];
-    P([[.5,.72,.28,shirt,0,.36,0],[.3,.12,.29,'#4f3a28',.08,.1,0]],[0,.72,0]);
-    m.head = P([[.48,.48,.48,skin,0,.24,0],[.1,.07,.02,eye,-.11,.27,.245],[.1,.07,.02,eye,.11,.27,.245],[.22,.04,.02,'#3a5a2e',0,.1,.245]],[0,1.44,0]);
-    m.arms = [P([[.2,.7,.2,skin,0,-.3,0],[.22,.22,.22,shirt,0,-.08,0]],[-.36,1.38,0]), P([[.2,.7,.2,skin,0,-.3,0],[.22,.22,.22,shirt,0,-.08,0]],[.36,1.38,0])];
+    const skin='#6f9a58', sk2='#5c8448', shirt='#4f7fa8', sh2='#3d6688', pants='#3a3f6a', shoe='#3a2a20';
+    const leg = [[.24,.72,.24,pants,0,-.36,0],[.25,.1,.25,shoe,0,-.67,0],[.1,.14,.02,sk2,.04,-.2,.121]];
+    m.legs = [{mesh:P(leg,[-.13,.72,0]), ph:0}, {mesh:P(leg,[.13,.72,0]), ph:Math.PI}];
+    P([[.5,.72,.28,shirt,0,.36,0],[.5,.1,.29,sh2,0,.06,0],[.14,.12,.02,skin,-.1,.18,.141],[.1,.1,.02,skin,.14,.5,.141],[.08,.3,.02,sh2,.05,.4,.141]],[0,.72,0]);
+    m.head = P([[.48,.48,.48,skin,0,.24,0],[.48,.1,.49,sk2,0,.44,0],[.12,.1,.02,'#f4f4e8',-.11,.26,.245],[.12,.1,.02,'#f4f4e8',.11,.26,.245],[.06,.06,.02,'#1a0a0a',-.09,.25,.25],[.06,.06,.02,'#1a0a0a',.09,.25,.25],
+      [.08,.06,.02,sk2,0,.16,.245],[.24,.05,.02,'#2a3a22',0,.07,.245],[.04,.04,.02,'#f4f4e8',-.06,.075,.25],[.06,.1,.02,sk2,.16,.38,.245]],[0,1.44,0]);
+    const arm = [[.2,.7,.2,skin,0,-.3,0],[.22,.24,.22,shirt,0,-.07,0],[.21,.06,.21,sk2,0,-.6,0]];
+    m.arms = [P(arm,[-.36,1.38,0]), P(arm,[.36,1.38,0])];
     m.armBase = -1.45;
   },
   skeleton(m, g, mt){
@@ -1027,17 +1081,24 @@ const BUILD = {
   },
   cow(m, g, mt){
     const P = (b,p) => part(g,b,p,mt);
-    const w='#efefef', k='#2a2a2a', pk='#e7a7a7';
-    m.legs = [[-.25,.42,0],[.25,.42,Math.PI],[-.25,-.42,Math.PI],[.25,-.42,0]].map(([x,z,ph]) => ({mesh:P([[.22,.6,.22,w,0,-.3,0],[.23,.1,.23,'#555',0,-.55,0]],[x,.6,z]), ph}));
-    P([[.75,.6,1.15,w,0,.3,0],[.77,.3,.35,k,0,.4,.2],[.77,.25,.3,k,0,.22,-.3],[.4,.62,.3,k,.1,.31,-.05]],[0,.6,0]);
-    m.head = P([[.5,.45,.4,w,0,0,.15],[.5,.2,.41,k,0,.12,.15],[.34,.2,.06,pk,0,-.1,.37],[.06,.12,.06,'#ddd',-.2,.27,.1],[.06,.12,.06,'#ddd',.2,.27,.1],[.06,.06,.02,'#111',-.13,.06,.356],[.06,.06,.02,'#111',.13,.06,.356]],[0,1.0,.6]);
+    const w='#f2efe8', k='#3a302a', pk='#f0aab0', hoof='#4a3a30';
+    m.legs = [[-.25,.42,0],[.25,.42,Math.PI],[-.25,-.42,Math.PI],[.25,-.42,0]].map(([x,z,ph]) => ({mesh:P([[.22,.6,.22,w,0,-.3,0],[.23,.12,.23,hoof,0,-.55,0],[.23,.2,.1,k,0,-.15,.07]],[x,.6,z]), ph}));
+    P([[.75,.6,1.15,w,0,.3,0],[.77,.3,.35,k,0,.4,.2],[.77,.25,.3,k,0,.22,-.3],[.4,.62,.3,k,.1,.31,-.05],[.3,.12,.24,pk,0,-.03,-.25],[.05,.08,.05,pk,-.08,-.1,-.2],[.05,.08,.05,pk,.08,-.1,-.2]],[0,.6,0]);
+    const tail = P([[.07,.5,.07,w,0,-.25,0],[.11,.12,.11,k,0,-.52,0]],[0,1.1,-.58]); tail.rotation.x = 0.15;
+    m.head = P([[.5,.45,.4,w,0,0,.15],[.5,.2,.41,k,0,.12,.15],[.36,.2,.08,pk,0,-.1,.38],[.05,.05,.02,'#8a4a50',-.08,-.08,.425],[.05,.05,.02,'#8a4a50',.08,-.08,.425],
+      [.07,.14,.07,'#e8dcc0',-.2,.27,.1],[.07,.14,.07,'#e8dcc0',.2,.27,.1],[.07,.05,.07,'#8a7a60',-.2,.35,.1],[.07,.05,.07,'#8a7a60',.2,.35,.1],
+      [.16,.08,.12,w,-.3,.12,.05],[.16,.08,.12,w,.3,.12,.05],
+      [.09,.09,.02,'#ffffff',-.14,.07,.356],[.09,.09,.02,'#ffffff',.14,.07,.356],[.05,.07,.02,'#111',-.12,.06,.362],[.05,.07,.02,'#111',.12,.06,.362]],[0,1.0,.6]);
   },
   pig(m, g, mt){
     const P = (b,p) => part(g,b,p,mt);
-    const pk='#f2a0b0', dk='#d77b8f';
-    m.legs = [[-.2,.3,0],[.2,.3,Math.PI],[-.2,-.3,Math.PI],[.2,-.3,0]].map(([x,z,ph]) => ({mesh:P([[.2,.32,.2,pk,0,-.16,0]],[x,.32,z]), ph}));
-    P([[.6,.5,.9,pk,0,.25,0]],[0,.32,0]);
-    m.head = P([[.48,.44,.4,pk,0,0,.2],[.24,.16,.06,dk,0,-.05,.42],[.04,.05,.01,'#7a3a4a',-.05,-.05,.455],[.04,.05,.01,'#7a3a4a',.05,-.05,.455],[.06,.06,.02,'#222',-.13,.08,.405],[.06,.06,.02,'#222',.13,.08,.405]],[0,.62,.45]);
+    const pk='#f4a8b6', dk='#dc8296', hoof='#9a5a6a';
+    m.legs = [[-.2,.3,0],[.2,.3,Math.PI],[-.2,-.3,Math.PI],[.2,-.3,0]].map(([x,z,ph]) => ({mesh:P([[.2,.32,.2,pk,0,-.16,0],[.21,.08,.21,hoof,0,-.28,0]],[x,.32,z]), ph}));
+    P([[.6,.5,.9,pk,0,.25,0],[.1,.1,.1,dk,0,.42,-.5],[.06,.06,.12,dk,.04,.48,-.54]],[0,.32,0]);
+    m.head = P([[.48,.44,.4,pk,0,0,.2],[.26,.18,.08,dk,0,-.05,.43],[.05,.06,.01,'#7a3a4a',-.06,-.05,.475],[.05,.06,.01,'#7a3a4a',.06,-.05,.475],
+      [.14,.06,.16,dk,-.18,.26,.18],[.14,.06,.16,dk,.18,.26,.18],
+      [.09,.09,.02,'#ffffff',-.14,.09,.405],[.09,.09,.02,'#ffffff',.14,.09,.405],[.05,.07,.02,'#222',-.12,.08,.411],[.05,.07,.02,'#222',.12,.08,.411],
+      [.08,.04,.02,'#ff8aa6',-.19,-.02,.405],[.08,.04,.02,'#ff8aa6',.19,-.02,.405]],[0,.62,.45]);
   },
   rabbit(m, g, mt){
     const P = (b,p) => part(g,b,p,mt);
@@ -1066,19 +1127,26 @@ const BUILD = {
   },
 };
 // ================= mobs novos =================
-MOBS.bomber   = {name:'Cogubomba', hostile:true, hp:14, hw:.4, h:1.4, speed:2.6, bomber:true, drops:[[I.SPORE,0,2]]};
+MOBS.bomber   = {name:'Boombox', hostile:true, hp:16, hw:.42, h:1.5, speed:2.6, bomber:true, drops:[[I.SPORE,0,2]]};
 MOBS.mummy    = {name:'Múmia', hostile:true, hp:24, hw:.3, h:1.95, speed:2.4, dmg:4, drops:[[I.ROTTEN,0,2],[I.STRING,0,1]]};
 MOBS.villager = {name:'Aldeão', hp:20, hw:.3, h:2.0, speed:1.3, drops:[], sound:'hmm'};
 MOBS.jelly    = {name:'Medusa Celeste', hp:8, hw:.45, h:.9, speed:1.4, custom:true, update:updateFloater, drops:[[I.JELLY,1,2]]};
 MOBS.storm    = {name:'Nuvem Trovão', hostile:true, hp:16, hw:.6, h:1.0, speed:4, custom:true, update:updateFloater, drops:[[I.CRYSTAL,0,1],[I.SPORE,0,1]]};
 BUILD.bomber = (m, g, mt) => {
   const P = (b,p) => part(g,b,p,mt);
-  const st = '#efe3c8', st2 = '#d8c9a6', cap = '#3fae6a', cap2 = '#2b8a52', spot = '#d9ff6a', eye = '#1a1a1a';
-  m.legs = [{mesh:P([[.16,.3,.2,st2,0,-.15,0]],[-.13,.3,0]), ph:0}, {mesh:P([[.16,.3,.2,st2,0,-.15,0]],[.13,.3,0]), ph:Math.PI}];
-  P([[.5,.62,.46,st,0,.31,0],[.1,.12,.02,eye,-.11,.42,.235],[.1,.12,.02,eye,.11,.42,.235],[.08,.04,.02,eye,-.14,.51,.235],[.08,.04,.02,eye,.14,.51,.235],[.22,.05,.02,eye,0,.22,.235],[.05,.05,.02,eye,-.12,.26,.235],[.05,.05,.02,eye,.12,.26,.235]],[0,.3,0]);
-  P([[1.0,.32,1.0,cap,0,.16,0],[.72,.2,.72,cap,0,.42,0],[1.04,.06,1.04,cap2,0,0,0],
-    [.16,.04,.16,spot,.2,.53,.1],[.14,.04,.14,spot,-.18,.53,-.15],[.12,.04,.12,spot,.36,.33,-.32],[.14,.04,.14,spot,-.38,.33,.3],
-    [.02,.14,.14,spot,.511,.17,.1],[.02,.14,.14,spot,-.511,.17,-.2],[.14,.14,.02,spot,.15,.17,.511],[.14,.14,.02,spot,-.25,.17,-.511]],[0,.92,0]);
+  const gr = '#8e929c', gr2 = '#a9adb6', dk = '#2a2b30', bk = '#141418';
+  m.legs = [[-.27,.27,0],[.27,.27,Math.PI],[-.27,-.27,Math.PI],[.27,-.27,0]].map(([x,z,ph]) => ({mesh:P([[.2,.3,.2,gr,0,-.15,0],[.22,.06,.22,bk,0,-.27,0]],[x,.3,z]), ph}));
+  const body = [[.8,.78,.8,gr,0,.39,0],[.84,.06,.84,bk,0,.79,0],[.84,.06,.84,bk,0,.02,0],
+    [.46,.46,.02,bk,0,.42,.405],[.3,.3,.02,gr2,0,.42,.412],[.16,.16,.02,dk,0,.42,.418],[.06,.06,.02,bk,0,.42,.424],
+    [.46,.46,.02,bk,0,.42,-.405],[.3,.3,.02,gr2,0,.42,-.412],[.16,.16,.02,dk,0,.42,-.418]];
+  for (const s of [-1,1]) for (let k=0;k<4;k++) body.push([.02,.06,.56,bk,s*.405,.2+k*.14,0]);
+  for (const [x,z] of [[-.34,-.34],[.34,-.34],[-.34,.34],[.34,.34]]) body.push([.08,.08,.08,bk,x,.7,z<0?z-.03:z+.03]);
+  P(body,[0,.28,0]);
+  m.glow = new THREE.MeshBasicMaterial({vertexColors:true, fog:false});
+  const top = new THREE.Group(); top.position.set(0,1.1,0); g.add(top);
+  part(top, [[.06,.38,.06,bk,-.2,.19,-.2],[.06,.38,.06,bk,.2,.19,-.2],[.06,.38,.06,bk,-.2,.19,.2],[.06,.38,.06,bk,.2,.19,.2],
+    [.5,.06,.5,bk,0,.4,0],[.5,.04,.5,dk,0,.01,0],[.1,.1,.1,gr,0,.47,0]], [0,0,0], mt);
+  m.core = part(top, [[.28,.28,.28,'#ff6a2a',0,0,0],[.16,.3,.16,'#ffd27a',0,0,0],[.3,.16,.16,'#ffd27a',0,0,0],[.16,.16,.3,'#ffd27a',0,0,0]], [0,.2,0], m.glow);
 };
 BUILD.mummy = (m, g, mt) => {
   const P = (b,p) => part(g,b,p,mt);
@@ -1337,7 +1405,7 @@ function updateBossBar(){
 
 const mobs = [];
 function spawnMob(type, x, y, z){
-  const def = MOBS[type], mat = new THREE.MeshBasicMaterial({vertexColors:true}), g = new THREE.Group();
+  const def = MOBS[type], mat = new THREE.MeshBasicMaterial({vertexColors:true, map:mobTex}), g = new THREE.Group();
   const m = {type, def, pos:new THREE.Vector3(x,y,z), vel:new THREE.Vector3(), yaw:Math.random()*6.28, hp:def.hp, hw:def.hw, h:def.h,
     onGround:false, hitWall:false, mat, group:g, legs:[], walkT:0, think:0, wx:0, wz:0, hurtT:0, flee:0, angry:0, atkCd:0,
     shootCd:1+Math.random()*2, strafe:Math.random()<.5?1:-1, fireT:0, burnCheck:0, exposed:false, swing:0, soundT:5+Math.random()*10};
@@ -1461,7 +1529,9 @@ function updateMobs(dt){
     if (m.arms) { m.arms[0].rotation.x = m.armBase + Math.sin(m.walkT*0.5)*0.08 - m.swing*0.6; m.arms[1].rotation.x = m.armBase - Math.sin(m.walkT*0.5)*0.08 - m.swing*0.6; }
     if (m.head && m.headBase !== undefined) m.head.rotation.x = m.headBase + Math.sin(m.walkT*0.5)*0.05*amp;
     m.group.position.copy(m.pos); m.group.rotation.y = m.yaw;
-    if (def.bomber) m.group.scale.setScalar(1 + (m.fuse||0)*0.12 + (m.fuse > 0 ? Math.sin(m.fuse*30)*0.03 : 0));
+    if (def.bomber) { const f = m.fuse || 0; m.group.scale.setScalar(1 + f*0.12 + (f > 0 ? Math.sin(f*30)*0.03 : 0));
+      m.core.rotation.y += dt*(1.5 + f*12); m.core.rotation.x += dt*(0.8 + f*6);
+      m.glow.color.setScalar(f > 0 ? (Math.sin(f*(8 + f*12)) > 0 ? 2 : 0.9) : 0.85 + Math.sin(gameTime*3 + m.walkT)*0.15); }
     if (m.fuse > 0 && Math.sin(m.fuse*(8 + m.fuse*12)) > 0) m.mat.color.setScalar(Math.min(2.2, light*2.4));
     else if (m.hurtT > 0) m.mat.color.setRGB(light, light*0.4, light*0.4);
     else if (m.fireT > 0) m.mat.color.setRGB(light, light*0.75, light*0.5);
@@ -1573,7 +1643,7 @@ function explode(x,y,z,r,src){
   if (dim === 0) for (let pass=0; pass<2; pass++) for (const [bx,by,bz] of cleared) if (by <= SEA && !getBlock(bx,by,bz) &&
     [[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[0,1,0]].some(([a,b,c]) => getBlock(bx+a,by+b,bz+c) === B.WATER)) setBlock(bx,by,bz,B.WATER);
   const reach = r*2.3, pd = Math.hypot(player.pos.x-x, player.pos.y+0.9-y, player.pos.z-z);
-  if (pd < reach) damage(Math.round((1-pd/reach)*16), {x,y,z}, src === 'bomb' ? 'explosão' : 'Cogubomba');
+  if (pd < reach) damage(Math.round((1-pd/reach)*16), {x,y,z}, src === 'bomb' ? 'explosão' : 'Boombox');
   for (const m of mobs) { if (m === src || m.dying !== undefined) continue;
     const md = Math.hypot(m.pos.x-x, m.pos.y+m.h/2-y, m.pos.z-z);
     if (md < reach) damageMob(m, Math.round((1-md/reach)*16), new THREE.Vector3(m.pos.x-x, 0, m.pos.z-z).normalize()); }
@@ -1653,7 +1723,14 @@ function physics(dt){
   const acc = Math.min(1, (player.onGround || player.fly ? 14 : wet ? 6 : 4) * dt);
   player.vel.x += (wx*speed - player.vel.x)*acc; player.vel.z += (wz*speed - player.vel.z)*acc;
   if (player.fly) player.vel.y = ((keys.Space?1:0) - (keys.ShiftLeft||keys.ShiftRight?1:0))*9;
-  else if (wet) { player.vel.y = Math.max(player.vel.y - 12*dt, -3); if (keys.Space) player.vel.y = Math.min(player.vel.y + 30*dt, 3.6); }
+  else if (wet) { player.vel.y = Math.max(player.vel.y - 12*dt, -3); if (keys.Space) player.vel.y = Math.min(player.vel.y + 30*dt, 3.6);
+    // subir na beirada: encostado numa parede dentro da agua, pulando ou andando pra frente
+    if (player.hitWall && (keys.Space || fw > 0)) {
+      const fx = Math.floor(player.pos.x + wx*0.6), fz = Math.floor(player.pos.z + wz*0.6), fy = Math.floor(player.pos.y + 0.4);
+      let k = 0; while (k <= 3 && (solid(getBlock(fx, fy+k, fz)) || solid(getBlock(fx, fy+k+1, fz)))) k++;
+      if (k <= 3 && !solid(getBlock(Math.floor(player.pos.x), fy+k+1, Math.floor(player.pos.z)))) player.vel.y = Math.max(player.vel.y, Math.sqrt(56*Math.max(0.3, fy + k + 0.15 - player.pos.y)) + 0.4);
+      else if (keys.Space) player.vel.y = Math.max(player.vel.y, 3.6);
+    } }
   else { player.vel.y = Math.max(player.vel.y - 28*dt, -55); if (keys.Space && player.onGround) { player.vel.y = 8.6; player.exh += 0.05; } }
   const impact = moveE(player, dt);
   if (player.onGround && impact > 0) {
@@ -2007,7 +2084,7 @@ function toast(t){ const el = $('toast'); el.textContent = t; el.style.opacity =
 function saveGame(){
   if (state !== 'play') return;
   const enc = mp => { const e = {}; for (const [k,m] of mp) { const a = []; for (const [i,id] of m) a.push(i,id); e[k] = a; } return e; };
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ v:3, seed:SEED, mode, edits:enc(dimEdits[0]), edits1:enc(dimEdits[1]), dim, dimRet, pos:player.pos.toArray(), yaw:player.yaw, pitch:player.pitch,
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ v:3, seed:SEED, seedText, mode, edits:enc(dimEdits[0]), edits1:enc(dimEdits[1]), dim, dimRet, pos:player.pos.toArray(), yaw:player.yaw, pitch:player.pitch,
     inv, time:worldTime, hp:player.hp, food:player.food, spawn:spawn.toArray(), fly:player.fly, render:RENDER })); } catch(err) { toast('Não deu pra salvar'); }
 }
 function loadSave(){ try { return JSON.parse(localStorage.getItem(SAVE_KEY)); } catch(e){ return null; } }
@@ -2070,10 +2147,10 @@ function findSpawn(){
   }
   return [0,0];
 }
-function startWorld(save, newMode){
+function startWorld(save, newMode, seedIn){
   resetWorld();
   if (save) {
-    initNoise(save.seed); mode = save.mode; worldTime = save.time ?? 0.08; RENDER = save.render || 6;
+    initNoise(save.seed); seedText = save.seedText || String(save.seed); mode = save.mode; worldTime = save.time ?? 0.08; RENDER = save.render || 6;
     const dec = (src, to) => { for (const k in (src || {})) { const a = src[k], m = new Map(); for (let i=0;i<a.length;i+=2) m.set(a[i], a[i+1]); to.set(k, m); } };
     dec(save.edits, dimEdits[0]); dec(save.edits1, dimEdits[1]);
     dim = save.dim || 0; edits = dimEdits[dim]; dimRet = save.dimRet || [null, null];
@@ -2081,7 +2158,8 @@ function startWorld(save, newMode){
     player.hp = save.hp ?? 20; player.food = save.food ?? 20; player.fly = !!save.fly;
     spawn.fromArray(save.spawn); player.pos.fromArray(save.pos); player.yaw = save.yaw || 0; player.pitch = save.pitch || 0;
   } else {
-    initNoise((Math.random()*2**31)|0); mode = newMode; worldTime = 0.08; player.hp = 20; player.food = 20; player.fly = false;
+    const sd = seedFrom(seedIn ?? ''); const seed = sd === null ? (Math.random()*2**31)|0 : sd; seedText = sd === null ? String(seed) : String(seedIn).trim();
+    initNoise(seed); mode = newMode; worldTime = 0.08; player.hp = 20; player.food = 20; player.fly = false;
     inv = new Array(36).fill(null);
     if (mode === 'creative') [toolId(6,0),toolId(6,3),toolId(7,5),I.BOW,B.PLANKS,B.COBBLE,B.TABLE,B.LOG,I.STEAK].forEach((id,i) => { inv[i] = {id, count:stackOf(id)}; if (IT[id].dur) inv[i].dur = IT[id].dur; });
     const [sx,sz] = findSpawn();
@@ -2097,20 +2175,33 @@ function startWorld(save, newMode){
   $('menu').classList.add('hidden'); $('hud').classList.remove('hidden'); $('dead').classList.add('hidden');
   updateModeBtn(); $('bDist').textContent = 'Distância: ' + DIST_NAMES[RENDER];
   renderHotbar(); drawStats(); lockPointer();
+  $('pauseSeed').textContent = '🌱 Seed do mundo: ' + seedText;
   toast(mode === 'creative' ? 'Modo Criativo' : 'Bem-vindo ao Blocraft!');
   saveGame();
+}
+let seedText = '', menuCenter = null, menuMode = 'survival';
+function seedFrom(txt){
+  txt = String(txt).trim(); if (!txt) return null;
+  if (/^-?\d{1,10}$/.test(txt)) return Number(txt) | 0;
+  let h = 5381; for (const ch of txt) h = (Math.imul(h, 33) + ch.codePointAt(0)) | 0; return h;
 }
 function showMenu(){
   state = 'menu'; $('menu').classList.remove('hidden'); $('hud').classList.add('hidden'); $('pause').classList.add('hidden');
   clearMobs(); clearArrows();
-  $('menuContinue').classList.toggle('hidden', !loadSave());
+  const s = loadSave();
+  $('menuContinue').classList.toggle('hidden', !s);
+  if (s) $('saveInfo').textContent = (s.mode === 'creative' ? '✨ Criativo' : '⛏ Sobrevivência') + (s.dim === 1 ? ' · no Reino das Nuvens' : '') + ' · seed ' + (s.seedText || s.seed);
+  if (!chunks.size) { resetWorld(); initNoise(s ? s.seed : (Math.random()*2**31)|0); const [x,z] = findSpawn(); player.pos.set(x+0.5, heightAt(x,z)+1, z+0.5); }
+  menuCenter = player.pos.clone();
 }
+$('logo').innerHTML = [...'Blocraft'].map((c,i) => `<span style="background:${['#7cc887','#c99b74','#9da1b3','#ff8fb3','#62c7e4','#f2c94c','#b48cf0','#ff9a6a'][i]}">${c}</span>`).join('');
+document.querySelectorAll('.mode').forEach(b => b.onclick = () => { menuMode = b.dataset.mode; document.querySelectorAll('.mode').forEach(o => o.classList.toggle('on', o === b)); });
+$('bDice').onclick = () => { $('seedIn').value = String((Math.random()*2**31)|0); };
 const DIST_NAMES = {4:'Perto', 6:'Média', 8:'Longe', 10:'Bem longe'};
 function updateModeBtn(){ $('bMode').textContent = 'Modo: ' + (mode === 'creative' ? 'Criativo' : 'Sobrevivência'); }
 $('bContinue').onclick = () => { const s = loadSave(); if (s) startWorld(s); };
-const newWorld = m => { if (loadSave() && !confirm('Criar um mundo novo vai apagar o mundo salvo. Tudo bem?')) return; startWorld(null, m); };
-$('bNewSurv').onclick = () => newWorld('survival');
-$('bNewCreat').onclick = () => newWorld('creative');
+const newWorld = m => { if (loadSave() && !confirm('Criar um mundo novo vai apagar o mundo salvo. Tudo bem?')) return; startWorld(null, m, $('seedIn').value); };
+$('bCreate').onclick = () => newWorld(menuMode);
 $('bResume').onclick = () => lockPointer();
 $('bQuit').onclick = () => { saveGame(); showMenu(); };
 $('bDist').onclick = () => { const o = [4,6,8,10]; RENDER = o[(o.indexOf(RENDER)+1)%o.length]; buildOffsets(); $('bDist').textContent = 'Distância: ' + DIST_NAMES[RENDER]; };
@@ -2151,7 +2242,10 @@ function frame(now){
     frames++; if ((fpsT += dt) > 0.5) { fps = Math.round(frames/fpsT); frames = 0; fpsT = 0;
       const p = player.pos; $('info').textContent = `${fps} fps · x ${Math.floor(p.x)} y ${Math.floor(p.y)} z ${Math.floor(p.z)}` + (chunkReady() ? '' : ' · carregando…'); }
   } else {
-    worldTime = 0.1; caveF = 0; dim = 0; camera.position.set(0, 60, 0); camera.rotation.set(0.1, now/8000, 0); updateSky(dt, false); $('boss').classList.add('hidden');
+    caveF = 0; $('boss').classList.add('hidden');
+    if (menuCenter) { worldTime = (worldTime + dt/DAY*0.5) % 1; if (worldTime > 0.45) worldTime = 0.05; player.pos.copy(menuCenter); updateChunks(); updateParts(dt);
+      const a = now/14000, c = menuCenter; camera.position.set(c.x + Math.cos(a)*26, c.y + 15, c.z + Math.sin(a)*26); camera.lookAt(c.x, c.y + 3, c.z); }
+    updateSky(dt, false);
   }
   renderer.render(scene, camera);
 }
