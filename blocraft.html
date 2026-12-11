@@ -294,7 +294,7 @@ blk(3,'Pedra',3,1.5,{drop:B.COBBLE,tool:'pick',lvl:0});
 blk(4,'Areia',4,0.75,{tool:'shovel'});
 blk(5,'Água',5,Infinity,{drop:0});
 blk(6,'Tronco',[7,6,7],2.0,{tool:'axe'});
-blk(7,'Folhas',8,0.3,{tool:'hoe',dropFn:() => Math.random() < 0.12 ? I.STICK : 0});
+blk(7,'Folhas',8,0.3,{tool:'hoe',dropFn:() => { const r = Math.random(); return r < 0.12 ? I.STICK : r < 0.17 ? I.APPLE : 0; }});
 blk(8,'Tábuas',9,2.0,{tool:'axe'});
 blk(9,'Minério de Carvão',10,3,{drop:I.COAL,tool:'pick',lvl:0});
 blk(10,'Minério de Ferro',11,3,{drop:I.RAW_IRON,tool:'pick',lvl:1});
@@ -350,7 +350,7 @@ blk(70,'Laje de Tijolos',49,2.0,{tool:'pick',lvl:0,shape:'slab',colH:0.5,full:B.
 // ---- blocos dos biomas novos ----
 Object.assign(B, {ICE:71, SPRUCE:72, BASALT:73, MAGMA:74, LAVA:75, ASH:76, GRAVEL:77, SALT:78, OBSIDIAN:79});
 blk(71,'Gelo',71,0.5,{tool:'pick',lvl:0,glass:true,drop:0});
-blk(72,'Folhas de Pinheiro',72,0.3,{tool:'hoe',dropFn:() => Math.random() < 0.12 ? I.STICK : 0});
+blk(72,'Folhas de Pinheiro',72,0.3,{tool:'hoe',dropFn:() => { const r = Math.random(); return r < 0.12 ? I.STICK : r < 0.2 ? I.BERRY : 0; }});
 blk(73,'Basalto',[73,74,73],1.6,{tool:'pick',lvl:0});
 blk(74,'Bloco de Magma',75,1.2,{tool:'pick',lvl:0,light:10});
 blk(75,'Lava',76,Infinity,{noCol:true,light:15,drop:0});
@@ -358,6 +358,15 @@ blk(76,'Cinzas',77,0.6,{tool:'shovel'});
 blk(77,'Cascalho',78,0.7,{tool:'shovel',dropFn:() => Math.random() < 0.15 ? I.COAL : B.GRAVEL});
 blk(78,'Cristal de Sal',79,1.5,{tool:'pick',lvl:0});
 blk(79,'Obsidiana',80,8,{tool:'pick',lvl:3});
+// minerios de cada bioma
+Object.assign(B, {AQUA_ORE:80, OPAL_ORE:81, JADE_ORE:82, AMET_ORE:83, AMBER_ORE:84});
+Object.assign(I, {AQUA:149, OPAL:150, JADE:151, AMET:152, AMBER:153, BERRY:154, PEPPER:155, COCONUT:156, PIE:157, ICECREAM:158, SUSHI:159, STEW:160, CAKE:161});
+blk(80,'Minério de Água-Marinha',81,3,{drop:I.AQUA,tool:'pick',lvl:1});
+blk(81,'Minério de Opala de Fogo',82,3,{drop:I.OPAL,tool:'pick',lvl:2,light:6});
+blk(82,'Minério de Jade',83,3,{drop:I.JADE,tool:'pick',lvl:1});
+blk(83,'Minério de Ametista',84,3,{drop:I.AMET,tool:'pick',lvl:1});
+blk(84,'Minério de Âmbar',85,3,{drop:I.AMBER,tool:'pick',lvl:1});
+const BIO_ORE = {ice:80, lava:81, mount:82, desert:83, plains:84};
 const BL = IT;
 function item(id, name, o) { IT[id] = Object.assign({id, name, kind:'item', stack:64}, o || {}); }
 item(I.STICK,'Graveto'); item(I.COAL,'Carvão'); item(I.RAW_IRON,'Ferro Bruto'); item(I.RAW_GOLD,'Ouro Bruto');
@@ -457,7 +466,7 @@ const hexRgb = h => { const n = parseInt(h.slice(1),16); return [n>>16&255, n>>8
 const BEVEL = new Set([3,9,10,11,12,13,17,19,20,21,22,23,24,26,27,28,29,30,31,32,33,34,38,39,43,44,49,50,51,55,73,74,75,79,80]);
 const pick2 = (r, a) => a[Math.floor(r()*a.length)];
 function drawTiles(){
-  for (let t = 0; t < 81; t++) {
+  for (let t = 0; t < 86; t++) {
     const ox = (t%8)*16, oy = Math.floor(t/8)*16, r = mulberry(1000 + t*77);
     const P = (x,y,c,k=0) => { if(x<0||y<0||x>15||y>15) return; const [R,G,Bc]=hexRgb(c); const f=1+k;
       ax.fillStyle=`rgb(${Math.min(255,R*f)|0},${Math.min(255,G*f)|0},${Math.min(255,Bc*f)|0})`; ax.fillRect(ox+x,oy+y,1,1); };
@@ -557,6 +566,11 @@ function drawTiles(){
       case 78: fill('#a8a4a8',.1); for(let i=0;i<14;i++){const x=ri(15),y=ri(15),c=pick2(r,['#8a868c','#c4c0c4','#9a969a','#b4a8a0']);P(x,y,c);P(x+1,y,c);P(x,y+1,c);} break;
       case 79: stone(); for(const [gx,gy] of [[2,2],[9,4],[4,10],[11,11]]){for(let k=0;k<4;k++){P(gx+1,gy+k,'#ffffff');P(gx,gy+k+1,'#f0e8f0');P(gx+2,gy+k+1,'#e4d8e8');}} break;
       case 80: fill('#2a1e3a',.1); dots(10,'#3e2a56'); for(let i=0;i<5;i++){const x=ri(14),y=ri(14);P(x,y,'#6a4a9a');P(x+1,y+1,'#4a3274');} break;
+      case 81: ore('#8ac8ff','#4a88d8','#e8f4ff'); break;
+      case 82: ore('#ff7a2a','#d8401a','#fff07a'); break;
+      case 83: ore('#3ac87a','#1a8a4a','#c8ffd8'); break;
+      case 84: ore('#b46af0','#7a3ac8','#f0d8ff'); break;
+      case 85: ore('#e0a040','#9a5a20','#ffe8a8'); break;
     }
     if (BEVEL.has(t)) { const id = ax.getImageData(ox,oy,16,16), px = id.data;
       for (let y=0;y<16;y++) for (let x=0;x<16;x++) { const k = (y*16+x)*4;
@@ -956,6 +970,7 @@ function genChunk(c){
       else if (y === h) id = lavaB ? (beach ? B.BASALT : hash3(wx,7,wz,24) < 0.05 ? B.MAGMA : B.ASH) : beach ? (ice ? B.SNOW : B.SAND) : desert ? B.SAND : rocky ? (hash3(wx,6,wz,22) < 0.45 ? B.GRAVEL : B.STONE) : snowy ? B.SNOW : B.GRASS;
       else if (y <= SEA) id = (y === SEA && ice) ? B.ICE : B.WATER;
       if (id === B.STONE && mtn && y > h-12 && hash3(wx,y,wz,23) < 0.025) id = B.SALT;
+      else if (id === B.STONE && mtn && y > h-10 && hash3(wx,y,wz,26) < 0.006) id = B.JADE_ORE;
       if (id === B.STONE && lavaB && y < h && hash3(wx,y,wz,25) < 0.04) id = B.MAGMA;
       if (id === B.STONE) {
         const cr = hash3(wx>>1, y>>1, wz>>1, 11);
@@ -967,6 +982,7 @@ function genChunk(c){
           else if (cr >= 0.067 && cr < 0.071 && y < 20) id = B.SAPPHIRE;
           else if (cr >= 0.071 && cr < 0.075 && y < 14) id = B.DIAMOND;
           else if (cr >= 0.075 && cr < 0.0775 && y < 10) id = B.URANIUM;
+          else if (cr >= 0.0775 && cr < 0.0825 && y < 42) id = BIO_ORE[bio];
         }
       }
       if (y > 1 && y <= h && id !== B.WATER && id !== B.BEDROCK && !(h <= SEA+2 && y > h-5)) {
@@ -1403,7 +1419,7 @@ function updateDrops(dt){
   for (let i=drops.length-1; i>=0; i--){ const d = drops[i]; d.age += dt; d.spin += dt*2;
     const p = d.m.position;
     const to = new THREE.Vector3(player.pos.x - p.x, player.pos.y + 0.8 - p.y, player.pos.z - p.z); const dist = to.length();
-    if (d.age > d.wait && dist < 2.4 && !dead && invHasRoom(d.id)) {
+    if (d.age > d.wait && dist < (offIs('amber') ? 10 : 2.4) && !dead && invHasRoom(d.id)) {
       if (dist < 0.7) { const left = addItem(d.id, d.count, d.dur); sfx.pop(); if (!left) { scene.remove(d.m); drops.splice(i,1); continue; } d.count = left; }
       p.addScaledVector(to.normalize(), dt*9); d.v.set(0,0,0);
     } else {
@@ -2212,6 +2228,26 @@ item(I.FISH,'Peixe Cru',{food:2}); item(I.FISH_C,'Peixe Assado',{food:6}); item(
   setIcon(I.FISH, fish('#f0884a','#fff0e0','#e86a2a')); setIcon(I.FISH_C, fish('#b8682a','#e8c088','#8a4a1a'));
   setIcon(I.APPLE, pix(P => { for (let y=4;y<15;y++) for (let x=2;x<14;x++) { const d = Math.hypot(x-7.5, (y-9)*1.1); if (d < 5.6) P(x,y, d > 4.6 ? '#a81e2a' : (x < 7 && y < 8) ? '#ff8a8a' : '#e8384f'); }
     P(8,3,'#6a4a2a'); P(8,2,'#6a4a2a'); P(9,2,'#62b45a'); P(10,1,'#62b45a'); P(10,2,'#8ad06a'); })); }
+// gemas dos biomas e comidas novas
+item(I.AQUA,'Água-Marinha'); item(I.OPAL,'Opala de Fogo'); item(I.JADE,'Jade'); item(I.AMET,'Ametista'); item(I.AMBER,'Âmbar');
+item(I.BERRY,'Amora Gelada',{food:3}); item(I.PEPPER,'Pimenta de Fogo',{food:2}); item(I.COCONUT,'Coco',{food:4});
+item(I.PIE,'Torta de Maçã',{food:10}); item(I.ICECREAM,'Sorvete de Amora',{food:7}); item(I.SUSHI,'Sushi',{food:7}); item(I.STEW,'Ensopado Apimentado',{food:12}); item(I.CAKE,'Bolo de Coco',{food:14});
+{ const setIcon = (id, c) => { ICON_CANVAS[id] = c; ICONS[id] = c.toDataURL(); };
+  setIcon(I.AQUA, gemI('#8ac8ff','#4a88d8','#e8f4ff')); setIcon(I.OPAL, gemI('#ff7a2a','#d8401a','#fff07a')); setIcon(I.JADE, gemI('#3ac87a','#1a8a4a','#c8ffd8'));
+  setIcon(I.AMET, gemI('#b46af0','#7a3ac8','#f0d8ff')); setIcon(I.AMBER, gemI('#e0a040','#9a5a20','#ffe8a8'));
+  const disc = (P, cx, cy, r, c, d, l) => { for (let y=0;y<16;y++) for (let x=0;x<16;x++) { const q = Math.hypot(x-cx, y-cy); if (q < r) P(x,y, q > r-1 ? d : (x < cx-r*0.3 && y < cy-r*0.3) ? l : c); } };
+  setIcon(I.BERRY, pix(P => { for (const [x,y] of [[5,7],[10,7],[7,10],[5,12],[10,12],[8,5]]) disc(P,x,y,2.6,'#5a6ae8','#2a2a8a','#c8d8ff'); P(8,2,'#3a7a3a'); P(9,2,'#5ab45a'); P(10,1,'#5ab45a'); P(7,3,'#3a7a3a'); }));
+  setIcon(I.PEPPER, pix(P => { for (let i=0;i<11;i++) { const x = 4+i, y = 4+Math.round(i*0.9 + Math.sin(i/3)*1.2); const w = i < 2 ? 2 : i > 8 ? 1 : 2; for (let k=-w;k<w;k++) P(x, y+k, k === -w ? '#ff7a6a' : i > 8 ? '#a81e1e' : '#e8282a'); }
+    P(3,3,'#3a8a3a'); P(2,2,'#3a8a3a'); P(4,3,'#5ab45a'); P(3,4,'#5ab45a'); }));
+  setIcon(I.COCONUT, pix(P => { disc(P,7.5,8.5,6,'#8a5a32','#4a2e18','#b08050'); P(6,5,'#2a1a10'); P(9,5,'#2a1a10'); P(7,7,'#2a1a10'); for (let x=4;x<12;x+=2) P(x,11,'#6a4426'); }));
+  setIcon(I.PIE, pix(P => { for (let y=7;y<14;y++) for (let x=1;x<15;x++) { const top = y < 9; P(x,y, y === 13 ? '#8a5a2a' : top ? ((x+y)%3 ? '#e8b878' : '#c84a3a') : '#d89a58'); } for (let x=2;x<14;x++) P(x,6,'#f0c888'); P(3,8,'#fff0c8'); }));
+  setIcon(I.ICECREAM, pix(P => { for (let y=9;y<16;y++) { const hw = Math.max(0, 4-(y-9)*0.6); for (let x=Math.round(7.5-hw); x<=Math.round(7.5+hw); x++) P(x,y, (x+y)%2 ? '#d8a058' : '#b8803a'); }
+    disc(P,7.5,7,4.2,'#f0f4ff','#a8b0d8','#ffffff'); disc(P,7.5,3.5,3,'#8a6ae8','#4a3aa8','#c8b8ff'); P(8,1,'#e8384f'); }));
+  setIcon(I.SUSHI, pix(P => { for (let y=7;y<14;y++) for (let x=2;x<14;x++) P(x,y, y < 10 ? (y === 7 ? '#ffb07a' : (x%3 ? '#ff8a4a' : '#fff0e0')) : '#f8f8f4'); for (let y=7;y<14;y++) { P(7,y,'#1e3a2a'); P(8,y,'#2a4a3a'); } for (let x=2;x<14;x++) P(x,14,'#c8c8c0'); }));
+  setIcon(I.STEW, pix(P => { for (let y=7;y<15;y++) { const hw = y < 11 ? 7 : 7-(y-10); for (let x=Math.round(7.5-hw); x<=Math.round(7.5+hw); x++) P(x,y, y === 7 ? '#c84a2a' : y === 8 ? ((x*7)%5 ? '#e8702a' : '#7a3a1a') : '#8a5a32'); }
+    P(5,8,'#3a8a3a'); P(10,8,'#e8282a'); P(8,8,'#f0d870'); for (const [x,y] of [[6,4],[8,3],[10,5],[7,5]]) P(x,y,'#e8e8f0'); }));
+  setIcon(I.CAKE, pix(P => { for (let y=6;y<14;y++) for (let x=2;x<14;x++) P(x,y, y < 8 ? '#fcfcf4' : y === 9 || y === 12 ? '#f0e0c0' : y === 13 ? '#a87a4a' : '#d8a868'); for (let x=2;x<14;x+=3) P(x,8,'#fcfcf4');
+    P(5,5,'#8a5a32'); P(10,5,'#8a5a32'); P(7,4,'#e8384f'); P(8,4,'#e8384f'); P(7,3,'#3a8a3a'); })); }
 
 const SHOT_GEO = {
   fire: mergeGeos([boxGeo(.34,.34,.34,'#ff7a1a'), boxGeo(.2,.2,.44,'#ffd04a')]),
@@ -3077,11 +3113,11 @@ function physics(dt){
   const sprint = (keys.ControlLeft || keys.ControlRight) && fw > 0 && (mode === 'creative' || player.food > 6);
   if (player.webbed > 0) player.webbed -= dt;
   const slow = ((eatProg > 0 || bowCharge > 0) ? 0.45 : 1) * (player.webbed > 0 ? 0.35 : 1);
-  const speed = (player.fly ? (sprint ? 20 : 11) : (wet ? 2.6 : sprint ? 6.2 : 4.4) * (offIs('saph') ? 1.3 : 1)) * slow;
+  const speed = (player.fly ? (sprint ? 20 : 11) : (wet ? (offIs('aqua') ? 6 : 2.6) : sprint ? 6.2 : 4.4) * (offIs('saph') ? 1.3 : 1)) * slow;
   const acc = Math.min(1, (player.onGround || player.fly ? 14 : wet ? 6 : 4) * dt);
   player.vel.x += (wx*speed - player.vel.x)*acc; player.vel.z += (wz*speed - player.vel.z)*acc;
   if (player.fly) player.vel.y = ((keys.Space?1:0) - (keys.ShiftLeft||keys.ShiftRight?1:0))*9;
-  else if (wet) { player.vel.y = Math.max(player.vel.y - 12*dt, -3); if (keys.Space) player.vel.y = Math.min(player.vel.y + 30*dt, 3.6);
+  else if (wet) { player.vel.y = Math.max(player.vel.y - 12*dt, -3); if (keys.Space) player.vel.y = Math.min(player.vel.y + 30*dt, offIs('aqua') ? 6 : 3.6);
     // subir na beirada: encostado numa parede dentro da agua, pulando ou andando pra frente
     if (player.hitWall && (keys.Space || fw > 0)) {
       const fx = Math.floor(player.pos.x + wx*0.6), fz = Math.floor(player.pos.z + wz*0.6), fy = Math.floor(player.pos.y + 0.4);
@@ -3107,9 +3143,9 @@ function physics(dt){
 }
 function survivalTick(dt){
   if (mode !== 'survival' || dead) return;
-  if (player.exh >= 1) { player.exh -= 1; if (player.food > 0) { player.food--; drawStats(); } }
+  if (player.exh >= (offIs('amet') ? 2 : 1)) { player.exh -= (offIs('amet') ? 2 : 1); if (player.food > 0) { player.food--; drawStats(); } }
   { const fb = getBlock(Math.floor(player.pos.x), Math.floor(player.pos.y-0.2), Math.floor(player.pos.z)), lv = inLava();
-    if (lv || (fb === B.MAGMA && player.onGround && !(keys.ShiftLeft || keys.ShiftRight))) { if ((lavaT -= dt) <= 0) { lavaT = lv ? 0.5 : 1; damage(lv ? 4 : 1, null, 'lava'); if (lv) burst(player.pos.x-0.4, player.pos.y+0.5, player.pos.z-0.4, [1,0.5,0.1], 6, .8,1,.8, 3, -2); } } else lavaT = 0; }
+    if (!offIs('opal') && lv || !offIs('opal') && (fb === B.MAGMA && player.onGround && !(keys.ShiftLeft || keys.ShiftRight))) { if ((lavaT -= dt) <= 0) { lavaT = lv ? 0.5 : 1; damage(lv ? 4 : 1, null, 'lava'); if (lv) burst(player.pos.x-0.4, player.pos.y+0.5, player.pos.z-0.4, [1,0.5,0.1], 6, .8,1,.8, 3, -2); } } else lavaT = 0; }
   if (offIs('crystal') && player.hp < 20 && mode === 'survival' && !dead) { if ((crysT += dt) > 4) { crysT = 0; player.hp++; drawStats(); } } else crysT = 0;
   if (player.food >= 18 && player.hp < 20) { if ((regenT += dt) > 3) { regenT = 0; player.hp++; player.exh += 0.6; drawStats(); } } else regenT = 0;
   if (player.food <= 0) { if ((starveT += dt) > 4) { starveT = 0; if (player.hp > 2) damage(1, null, 'fome'); } } else starveT = 0;
@@ -3117,6 +3153,7 @@ function survivalTick(dt){
 }
 function damage(n, from, why, quiet){
   if (n <= 0 || dead || mode === 'creative') return;
+  if (offIs('jade') && why !== 'vazio' && (n -= 1) <= 0) { sfx.hit(); return; }
   if (from && !["fome","veneno","vazio","queda"].includes(why)) {
     if (offIs('zap')) { const a = mobs.find(m => m.pos === from); if (a && a.dying === undefined) { damageMob(a, 4); sfx.zap(); burst(a.pos.x-0.4, a.pos.y+0.5, a.pos.z-0.4, [0.6,1,1], 10, .8,.8,.8, 3, 2); } }
     if (offIs('shield')) { const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw), vx = from.x - player.pos.x, vz = from.z - player.pos.z, d = Math.hypot(vx, vz) || 1;
@@ -3368,6 +3405,8 @@ let offhand = null, crysT = 0;
 const OFF_AB = {[I.SHIELD]:'shield', [I.FEATHER]:'feather', [I.AMU_RUBY]:'ruby', [I.AMU_SAPH]:'saph', [I.AMU_CRYS]:'crystal', [I.AMU_URAN]:'uranium', [I.AMU_DIAM]:'diamond', [I.FANG]:'zap',
   [I.RUBY]:'ruby', [I.SAPPHIRE]:'saph', [I.CRYSTAL]:'crystal', [I.URANIUM]:'uranium', [I.DIAMOND]:'diamond'};
 const OFF_TXT = {feather:'cai devagar, sem dano de queda', zap:'dá choque em quem te bate', light:'ilumina em volta de você', shield:'bloqueia metade do dano que vem da frente', ruby:'+3 de força nos ataques', saph:'anda 30% mais rápido', crystal:'regenera vida aos pouquinhos', uranium:'enxerga no escuro', diamond:'pula bem mais alto'};
+Object.assign(OFF_AB, {[I.AQUA]:'aqua', [I.OPAL]:'opal', [I.JADE]:'jade', [I.AMET]:'amet', [I.AMBER]:'amber'});
+Object.assign(OFF_TXT, {aqua:'nada muito rápido', opal:'não queima na lava nem no magma', jade:'pele de pedra: toma 1 a menos de dano', amet:'gasta a fome pela metade', amber:'puxa os itens do chão de longe'});
 const offIs = k => !!offhand && OFF_AB[offhand.id] === k;
 const offLight = () => { let l = 0; for (const s of [offhand, inv[sel]]) if (s && s.id < 100 && LIGHT[s.id]) l = Math.max(l, LIGHT[s.id]/15); return l; };
 function offDesc(id){ const k = OFF_AB[id]; return OFF_TXT[k] || (id < 100 && LIGHT[id] ? OFF_TXT.light : ''); }
@@ -3420,6 +3459,15 @@ rec([[I.RAW_IRON,1],[I.COAL,1]], I.IRON, 1, 'furnace');
 rec([[I.RAW_GOLD,1],[I.COAL,1]], I.GOLD, 1, 'furnace');
 rec([[B.PLANKS,6],[I.IRON,1]], I.SHIELD, 1, 'table');
 rec([[I.FISH,1],[I.COAL,1]], I.FISH_C, 1, 'furnace');
+rec([[I.APPLE,2],[I.WHEAT,2],[I.EGG,1]], I.PIE, 1, 'furnace');
+rec([[B.ICE,1],[I.BERRY,2]], I.ICECREAM, 1, 'table');
+rec([[I.FISH,1],[I.WHEAT,1]], I.SUSHI, 2, 'table');
+rec([[I.STEAK,1],[I.PEPPER,1],[I.COCONUT,1]], I.STEW, 1, 'table');
+rec([[I.WHEAT,3],[I.EGG,2],[I.COCONUT,1]], I.CAKE, 1, 'furnace');
+MOBS.snowfox.drops.push([I.BERRY,0,2]); MOBS.penguin2.drops.push([I.AQUA,0,1]); MOBS.auralynx.drops.push([I.AQUA,1,2]); MOBS.glacier.drops.push([I.AQUA,3,6]);
+MOBS.ember.drops.push([I.PEPPER,0,2]); MOBS.firefox.drops.push([I.PEPPER,0,1]); MOBS.ninefox.drops.push([I.OPAL,0,1]); MOBS.magmar.drops.push([I.OPAL,3,6]); MOBS.lavacarp.drops.push([I.OPAL,0,1]);
+MOBS.palmwalk.drops.push([I.COCONUT,1,3]); MOBS.syrupapple.drops.push([I.AMBER,0,1]); MOBS.mantisq.drops.push([I.AMBER,3,6]);
+MOBS.menhir.drops.push([I.JADE,0,2]); MOBS.wyrm.drops.push([I.JADE,3,6]); MOBS.mummy && MOBS.mummy.drops.push([I.AMET,0,1]);
 rec([[B.ICE,4]], B.SNOW, 1, 'table');
 rec([[B.BASALT,4]], B.SMOOTH, 4, 'table');
 rec([[B.GRAVEL,2],[B.SAND,2]], B.COBBLE, 2, 'table');
@@ -3465,7 +3513,7 @@ function stationsNear(){
 }
 const canCraft = r => r.need.every(([id,n]) => countItem(id) >= n);
 const CREATIVE_LIST = [1,2,3,15,4,6,8,7,16,14,22,20,21,9,10,11,17,18,12,19,13,23,24,25,35,26,27,34,28,29,30,33,32,31,36,
-  37,44,38,39,40,41,42,43,53,66,64,65,68,69,70,58,59,60,61,62,63,I.DOOR,I.SEEDS,I.WHEAT,I.BREAD,I.FANG,I.SHIELD,I.AMU_RUBY,I.AMU_SAPH,I.AMU_CRYS,I.AMU_URAN,I.AMU_DIAM,71,72,73,74,76,77,78,79,I.FISH,I.FISH_C,I.APPLE,
+  37,44,38,39,40,41,42,43,53,66,64,65,68,69,70,58,59,60,61,62,63,I.DOOR,I.SEEDS,I.WHEAT,I.BREAD,I.FANG,I.SHIELD,I.AMU_RUBY,I.AMU_SAPH,I.AMU_CRYS,I.AMU_URAN,I.AMU_DIAM,71,72,73,74,76,77,78,79,I.FISH,I.FISH_C,I.APPLE,80,81,82,83,84,I.AQUA,I.OPAL,I.JADE,I.AMET,I.AMBER,I.BERRY,I.PEPPER,I.COCONUT,I.PIE,I.ICECREAM,I.SUSHI,I.STEW,I.CAKE,
   I.CRYSTAL,I.SPORE,I.BOMB,I.JELLY,I.STICK,I.COAL,I.RAW_IRON,I.RAW_GOLD,I.IRON,I.GOLD,I.SAPPHIRE,I.RUBY,I.DIAMOND,I.URANIUM,I.BONE,I.STRING,I.ARROW,I.BOW,I.LEATHER,
   I.BEEF,I.STEAK,I.PORK,I.PORK_C,I.RABBIT,I.RABBIT_C,I.MUTTON,I.MUTTON_C,I.CHICKEN,I.CHICKEN_C,I.EGG,I.FEATHER,I.ROTTEN,I.SCALE,I.SPEAR,I.CLAW];
 TIERS.forEach((t, ti) => TYPES.forEach((ty, ki) => CREATIVE_LIST.push(toolId(ti,ki))));
