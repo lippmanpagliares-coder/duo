@@ -99,6 +99,13 @@ p,li{color:#6b6f8f;font-weight:600}
 .rcp small{display:flex;justify-content:center;flex-wrap:wrap;gap:1px;font-size:11px;font-weight:900;color:#6a6fb0;align-items:center}
 .rcp small img{width:15px;height:15px}
 .rcp.off{opacity:.38;cursor:default}
+.slot.ench img{filter:drop-shadow(0 0 2px #c58cff) drop-shadow(0 0 3px #9a5ae0)}
+.slot.ench::after{content:"";position:absolute;inset:3px;border-radius:7px;background:linear-gradient(115deg,transparent 35%,#e2b8ff99 48%,transparent 62%);background-size:260% 100%;animation:glint 2.4s linear infinite;pointer-events:none}
+@keyframes glint{from{background-position:130% 0}to{background-position:-130% 0}}
+.rcp.ench{width:104px;background:#f1e8ff}
+body,button,input{font-variant-ligatures:none;font-feature-settings:"liga" 0}
+.rcp .enN{display:block;font-size:12px;font-weight:900;color:#8a4ad0;line-height:15px;min-height:30px;padding-top:4px}
+.enchNow{color:#8a4ad0}
 .rcp:not(.off):hover{border-color:#ff9fc2;background:#fff}
 #craftHead{font-size:14px;margin:0 0 6px}
 #armorBar{position:absolute;bottom:112px;left:calc(50% - 270px);display:flex;gap:2px}
@@ -374,6 +381,7 @@ blk(88,'Bloco de Ametista',89,4,{tool:'pick',lvl:1});
 blk(89,'Bloco de Âmbar',90,4,{tool:'pick',lvl:1,light:6});
 // ---- dimensao das almas: blocos e itens ----
 Object.assign(B, {SOULSTONE:90, SOULSAND:91, SOULBRICK:92, SOULORE:93, SOULLAMP:94, SOULPORTAL:95, SOULSKULL:96});
+Object.assign(B, {ENCHTABLE:97});
 Object.assign(I, {SOULSHARD:162, SOULCLAW:163, SOULHEART:164});
 blk(90,'Pedra das Almas',91,1.8,{tool:'pick',lvl:0});
 blk(91,'Areia das Almas',92,0.8,{tool:'shovel'});
@@ -382,6 +390,7 @@ blk(93,'Minério de Almas',94,6,{drop:I.SOULSHARD,tool:'pick',lvl:3,light:8});
 blk(94,'Lanterna das Almas',95,1,{tool:'pick',lvl:0,light:15});
 blk(95,'Portal das Almas',96,3,{tool:'pick',lvl:0,light:12});
 blk(96,'Crânio do Dragão Alma',[98,97,98],3,{tool:'pick',lvl:0,light:10});
+blk(97,'Mesa de Encantamento',[99,100,101],5,{tool:'pick',lvl:0,light:7});
 const BIO_ORE = {ice:80, lava:81, mount:82, desert:83, plains:84};
 const BL = IT;
 function item(id, name, o) { IT[id] = Object.assign({id, name, kind:'item', stack:64}, o || {}); }
@@ -493,7 +502,7 @@ const hexRgb = h => { const n = parseInt(h.slice(1),16); return [n>>16&255, n>>8
 const BEVEL = new Set([3,9,10,11,12,13,17,19,20,21,22,23,24,26,27,28,29,30,31,32,33,34,38,39,43,44,49,50,51,55,73,74,75,79,80]);
 const pick2 = (r, a) => a[Math.floor(r()*a.length)];
 function drawTiles(){
-  for (let t = 0; t < 99; t++) {
+  for (let t = 0; t < 102; t++) {
     const ox = (t%8)*16, oy = Math.floor(t/8)*16, r = mulberry(1000 + t*77);
     const P = (x,y,c,k=0) => { if(x<0||y<0||x>15||y>15) return; const [R,G,Bc]=hexRgb(c); const f=1+k;
       ax.fillStyle=`rgb(${Math.min(255,R*f)|0},${Math.min(255,G*f)|0},${Math.min(255,Bc*f)|0})`; ax.fillRect(ox+x,oy+y,1,1); };
@@ -609,6 +618,9 @@ function drawTiles(){
       case 96: fill('#0e0a24',.05); for (let i=0;i<40;i++) { const x = ri(16), y = ri(16); P(x,y, i%3 ? '#3ad8e8' : '#b48cf0'); } for (let i=0;i<16;i++) { P(i,0,'#2e2850'); P(i,15,'#2e2850'); P(0,i,'#2e2850'); P(15,i,'#2e2850'); } break;
       case 97: fill('#d8e4f0',.12); for (let x=0;x<16;x++) { P(x,0,'#8a9ab8'); P(x,15,'#8a9ab8'); } for (let y=4;y<8;y++) for (let x=2;x<6;x++) { P(x,y,'#0e0a24'); P(x+8,y,'#0e0a24'); } P(3,5,'#3ad8e8'); P(4,6,'#7af0ff'); P(11,5,'#3ad8e8'); P(12,6,'#7af0ff'); P(7,9,'#1e2a4a'); P(8,9,'#1e2a4a'); P(7,10,'#1e2a4a'); P(8,10,'#1e2a4a'); for (let x=2;x<14;x++) P(x,12, x%2 ? '#ffffff' : '#1e2a4a'); for (let x=3;x<13;x++) P(x,13,'#1e2a4a'); for (let y=1;y<4;y++) { P(0,y,'#3a4a7a'); P(15,y,'#3a4a7a'); } break;
       case 98: fill('#c8d4e8',.12); for (let y=2;y<14;y++) { P(7,y,'#8a9ab8'); P(8,y,'#8a9ab8'); } for (const [x,y] of [[2,2],[3,3],[13,2],[12,3],[2,13],[13,13]]) P(x,y,'#3a4a7a'); P(4,7,'#3ad8e8'); P(11,8,'#3ad8e8'); break;
+      case 99: fill('#2a1c48',.1); for (let i=2;i<14;i++) { P(i,2,'#8a4ad0'); P(i,13,'#8a4ad0'); P(2,i,'#8a4ad0'); P(13,i,'#8a4ad0'); } for (let y=5;y<11;y++) for (let x=4;x<12;x++) P(x,y, x < 8 ? '#f4ecd8' : '#e8dcc0'); for (let y=6;y<10;y+=2) { P(5,y,'#8a6a4a'); P(6,y,'#8a6a4a'); P(9,y,'#8a6a4a'); P(10,y,'#8a6a4a'); } for (let y=5;y<11;y++) P(8,y,'#6a4a2e'); for (const [x,y] of [[1,1],[14,1],[1,14],[14,14]]) P(x,y,'#7af0ff'); P(8,3,'#e0b0ff'); P(8,12,'#e0b0ff'); break;
+      case 100: fill('#1c1430',.1); dots(10,'#2a1e44'); for (let x=0;x<16;x++) { P(x,0,'#8a4ad0'); P(x,1,'#5a2e8a'); P(x,15,'#0e0a1c'); } for (const x of [2,6,10,14]) { P(x,6,'#c58cff'); P(x-1,7,'#c58cff'); P(x+1,7,'#c58cff'); P(x,8,'#c58cff'); P(x,10,'#8a4ad0'); } for (let x=1;x<15;x+=3) P(x,12,'#e0b0ff'); break;
+      case 101: fill('#1c1430',.1); dots(12,'#2a1e44'); dots(4,'#5a2e8a'); break;
     }
     if (BEVEL.has(t)) { const id = ax.getImageData(ox,oy,16,16), px = id.data;
       for (let y=0;y<16;y++) for (let x=0;x<16;x++) { const k = (y*16+x)*4;
@@ -3436,6 +3448,7 @@ function damage(n, from, why, quiet){
     if (offIs('shield')) { const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw), vx = from.x - player.pos.x, vz = from.z - player.pos.z, d = Math.hypot(vx, vz) || 1;
       if ((fx*vx + fz*vz)/d > 0.25) { n = Math.floor(n/2); sfx.hit(); burst(player.pos.x + fx*0.6 - 0.2, player.pos.y + 1, player.pos.z + fz*0.6 - 0.2, [0.8,0.6,0.4], 6, .4,.4,.4, 2, 2); if (n <= 0) return; } }
   }
+  if (why === 'queda' && armor[3] && armor[3].ench && armor[3].ench.pena) { n = Math.round(n*(1 - 0.35*armor[3].ench.pena)); if (n <= 0) return; }
   if (!["fome","veneno","vazio","queda"].includes(why)) { const pts = armorPts(); if (pts > 0) { n = Math.floor(n*(1 - Math.min(0.8, pts*0.04)) + Math.random()); wearArmor(); if (n <= 0) { sfx.hit(); return; } } }
   player.hp = Math.max(0, player.hp-n); drawStats(); sfx.hurt();
   const h = $('hurt'); h.style.opacity = 1; setTimeout(() => h.style.opacity = 0, 200);
@@ -3491,7 +3504,7 @@ function weapon(it){
   }
 }
 function useDur(n){
-  const s = inv[sel]; if (!s || s.dur === undefined || mode === 'creative') return;
+  const s = inv[sel]; if (!s || s.dur === undefined || mode === 'creative') return; if (enchSave(s)) return;
   s.dur -= n; if (s.dur <= 0) { inv[sel] = null; sfx.toolBreak(); toast(IT[s.id].name + ' quebrou!'); }
   renderHotbar();
 }
@@ -3518,7 +3531,7 @@ function interact(dt){
     else {
       if (k !== breakKey) { breakKey = k; breakProg = 0; }
       const mi = mineInfo(hit.id, it);
-      if (mi.time !== Infinity) { breakProg += dt/Math.max(0.05, mi.time); swing = Math.max(swing, 0.5);
+      if (mi.time !== Infinity) { breakProg += dt*(1 + 0.45*enchL('eficiencia'))/Math.max(0.05, mi.time); swing = Math.max(swing, 0.5);
         if ((tickT += dt) > 0.2) { tickT = 0; sfx.tick(); burst(hit.x, hit.y, hit.z, blockCol(hit.id), 2); } }
       if (breakProg >= 1) { breakBlock(hit, it); breakProg = 0; breakKey = ''; }
     }
@@ -3534,7 +3547,7 @@ function interact(dt){
     if (hit && !mobFirst && (hit.id === B.PORTAL || hit.id === B.SOULPORTAL) && !shiftBlk) { usePortal(hit.x,hit.y,hit.z, hit.id === B.SOULPORTAL); return; }
     if (it && it.bomb) { throwBomb(); return; }
     if (it && it.soulheart) { useSoulHeart(); return; }
-    if (hit && !mobFirst && (hit.id === B.TABLE || hit.id === B.FURNACE) && !(it && it.kind === 'block' && (keys.ShiftLeft||keys.ShiftRight))) { openInv(); return; }
+    if (hit && !mobFirst && (hit.id === B.TABLE || hit.id === B.FURNACE || hit.id === B.ENCHTABLE) && !(it && it.kind === 'block' && (keys.ShiftLeft||keys.ShiftRight))) { openInv(); return; }
     if (it && it.tool === 'hoe' && hit && !mobFirst && (hit.id === B.GRASS || hit.id === B.DIRT) && getBlock(hit.x,hit.y+1,hit.z) === 0) {
       setBlock(hit.x,hit.y,hit.z,B.FARM); sfx.place(); swing = 1; useDur(1);
       if (Math.random() < 0.2) spawnDrop(I.SEEDS, hit.x+0.5, hit.y+1.2, hit.z+0.5); return; }
@@ -3569,10 +3582,10 @@ function attackMob(m, it){
   if (w.sweep) for (const o of mobs) { if (o === m || o.dying !== undefined || o === player.riding) continue;
     const vx = o.pos.x-player.pos.x, vz = o.pos.z-player.pos.z, d = Math.hypot(vx,vz);
     if (d < 3.6 && (vx*kb.x + vz*kb.z)/(d||1) > 0.45) targets.push(o); }
-  const fx = it && it.kind === 'tool' ? TIERS[it.tier].fx : null; if (fx === 'heavy') kb.multiplyScalar(2.2);
-  for (const t of targets) { damageMob(t, (t === m ? w.dmg : Math.max(1, w.dmg-1)) + (offIs('ruby') ? 3 : 0) + (fx === 'tide' && t.def.fireproof ? 5 : 0), kb);
-    if (fx === 'fire' && !t.def.fireproof) { t.burnT = 4; burst(t.pos.x-0.3, t.pos.y+0.4, t.pos.z-0.3, [1,0.5,0.1], 8, .6,.6,.6, 2, 2); } }
-  if (fx === 'leech' && mode === 'survival' && player.hp < 20) { player.hp = Math.min(20, player.hp + 1); drawStats(); burst(player.pos.x-0.3, player.pos.y+1, player.pos.z-0.3, [0.8,0.5,1], 4, .5,.5,.5, 1, 1); }
+  const fx = it && it.kind === 'tool' ? TIERS[it.tier].fx : null; if (fx === 'heavy') kb.multiplyScalar(2.2); kb.multiplyScalar(1 + 0.8*enchL('impulso'));
+  for (const t of targets) { damageMob(t, (t === m ? w.dmg : Math.max(1, w.dmg-1)) + 2*enchL('afiada') + (offIs('ruby') ? 3 : 0) + (fx === 'tide' && t.def.fireproof ? 5 : 0), kb);
+    if ((fx === 'fire' || enchL('chama')) && !t.def.fireproof) { t.burnT = 4; burst(t.pos.x-0.3, t.pos.y+0.4, t.pos.z-0.3, [1,0.5,0.1], 8, .6,.6,.6, 2, 2); } }
+  if ((fx === 'leech' || enchL('vampiro')) && mode === 'survival' && player.hp < 20) { player.hp = Math.min(20, player.hp + 1); drawStats(); burst(player.pos.x-0.3, player.pos.y+1, player.pos.z-0.3, [0.8,0.5,1], 4, .5,.5,.5, 1, 1); }
   if (it && it.chain) { let n = 0; sfx.zap(); burst(m.pos.x-0.4, m.pos.y+0.5, m.pos.z-0.4, [0.6,1,1], 10, .8,.8,.8, 3, 2);
     for (const o of mobs) { if (o === m || o.dying !== undefined || o === player.riding || o.tamed || n >= 3 || o.pos.distanceTo(m.pos) > 6) continue; n++;
       damageMob(o, 5); for (let k=1;k<6;k++) { const f = k/6; burst(m.pos.x + (o.pos.x-m.pos.x)*f - 0.1, m.pos.y+0.8 + (o.pos.y-m.pos.y)*f, m.pos.z + (o.pos.z-m.pos.z)*f - 0.1, [0.7,1,1], 2, .2,.2,.2, 0.5, 0); } } }
@@ -3581,11 +3594,11 @@ function attackMob(m, it){
   if (it && it.kind === 'tool') useDur(w.weapon ? 1 : 2);
 }
 function shootBow(power){
-  if (mode === 'survival') { if (!countItem(I.ARROW)) return; removeItem(I.ARROW, 1); }
+  if (mode === 'survival') { if (!countItem(I.ARROW)) return; if (!enchL('infinito')) removeItem(I.ARROW, 1); }
   const v = camDir.clone().multiplyScalar(10 + 25*power);
-  spawnArrow(camera.position.clone().addScaledVector(camDir, 0.6), v, true, Math.ceil(2 + 7*power));
+  spawnArrow(camera.position.clone().addScaledVector(camDir, 0.6), v, true, Math.ceil(2 + 7*power) + 2*enchL('forca'));
   sfx.bow(); swing = 0.6;
-  const s = inv[sel]; if (s && s.dur !== undefined && mode === 'survival') { s.dur--; if (s.dur <= 0) { inv[sel] = null; sfx.toolBreak(); } }
+  const s = inv[sel]; if (s && s.dur !== undefined && mode === 'survival' && !enchSave(s)) { s.dur--; if (s.dur <= 0) { inv[sel] = null; sfx.toolBreak(); } }
   renderHotbar();
 }
 function breakBlock(hit, it){
@@ -3603,7 +3616,7 @@ function breakBlock(hit, it){
     if (BL[id].door !== undefined && (BL[id].door & 1)) spawnDrop(I.DOOR, x+0.5, y-0.6, z+0.5);
     if (isCrop(id)) cropDrops(id, x, y, z);
     if (id === B.GRASS && Math.random() < 0.08) spawnDrop(I.SEEDS, x+0.5, y+0.4, z+0.5);
-    if (mi.drop) { const d = bd.dropFn ? bd.dropFn() : bd.drop; if (d) { spawnDrop(d, x+0.5, y+0.4, z+0.5); const hi = inv[sel] && IT[inv[sel].id]; if (hi && hi.kind === 'tool' && TIERS[hi.tier].fx === 'luck' && d >= 100 && Math.random() < 0.35) { spawnDrop(d, x+0.5, y+0.6, z+0.5); burst(x+0.2, y+0.3, z+0.2, [1,0.8,0.3], 8, .6,.6,.6, 2, 2); } } }
+    if (mi.drop) { const d = bd.dropFn ? bd.dropFn() : bd.drop; if (d) { spawnDrop(d, x+0.5, y+0.4, z+0.5); if (d >= 100 && Math.random() < enchL('fortuna')*0.3) spawnDrop(d, x+0.5, y+0.5, z+0.5); const hi = inv[sel] && IT[inv[sel].id]; if (hi && hi.kind === 'tool' && TIERS[hi.tier].fx === 'luck' && d >= 100 && Math.random() < 0.35) { spawnDrop(d, x+0.5, y+0.6, z+0.5); burst(x+0.2, y+0.3, z+0.2, [1,0.8,0.3], 8, .6,.6,.6, 2, 2); } } }
     if (it && it.kind === 'tool' && bd.hard > 0.3) useDur(1);
     player.exh += 0.025;
   }
@@ -3683,7 +3696,7 @@ function updateHand(dt){
 
 // ================= inventario e criacao =================
 let inv = new Array(36).fill(null), sel = 0, cursor = null, armor = [null,null,null,null];
-const armorPts = () => armor.reduce((a,s) => a + (s ? IT[s.id].def : 0), 0);
+const armorPts = () => armor.reduce((a,s) => a + (s ? IT[s.id].def + ((s.ench && s.ench.protecao) || 0)*1.5 : 0), 0);
 // segunda mao: itens que dao habilidade
 let offhand = null, crysT = 0;
 const OFF_AB = {[I.SHIELD]:'shield', [I.FEATHER]:'feather', [I.AMU_RUBY]:'ruby', [I.AMU_SAPH]:'saph', [I.AMU_CRYS]:'crystal', [I.AMU_URAN]:'uranium', [I.AMU_DIAM]:'diamond', [I.FANG]:'zap',
@@ -3697,7 +3710,7 @@ const offLight = () => { let l = 0; for (const s of [offhand, inv[sel]]) if (s &
 function offDesc(id){ const k = OFF_AB[id]; return OFF_TXT[k] || (id < 100 && LIGHT[id] ? OFF_TXT.light : ''); }
 function swapHands(){ const s = inv[sel]; inv[sel] = offhand; offhand = s; renderHotbar(); sfx.place();
   if (offhand) { const d = offDesc(offhand.id); toast('2ª mão: ' + IT[offhand.id].name + (d ? ' — ' + d : '')); } }
-function wearArmor(){ for (let i=0;i<4;i++) { const s = armor[i]; if (!s) continue; s.dur--; if (s.dur <= 0) { armor[i] = null; sfx.toolBreak(); toast(IT[s.id].name + " quebrou!"); } } drawStats(); }
+function wearArmor(){ for (let i=0;i<4;i++) { const s = armor[i]; if (!s) continue; if (enchSave(s)) continue; s.dur--; if (s.dur <= 0) { armor[i] = null; sfx.toolBreak(); toast(IT[s.id].name + " quebrou!"); } } drawStats(); }
 const stackOf = id => IT[id].stack;
 function invHasRoom(id){ if (mode === 'creative') return false; return inv.some(s => !s || (s.id === id && s.count < stackOf(id))); }
 function addItem(id, n=1, dur){
@@ -3709,7 +3722,7 @@ function addItem(id, n=1, dur){
 const countItem = id => inv.reduce((a,s) => a + (s && s.id === id ? s.count : 0), 0);
 function removeItem(id, n){ for (let i=35;i>=0 && n>0;i--){ const s = inv[i]; if (s && s.id === id){ const m = Math.min(s.count,n); s.count -= m; n -= m; if (!s.count) inv[i] = null; } } }
 function slotHTML(s, selected, attr=''){
-  let h = `<div class="slot${selected?' sel':''}" ${attr}>`;
+  let h = `<div class="slot${selected?' sel':''}${s && s.ench ? ' ench' : ''}" ${attr}${s && s.ench && !attr.includes('title') ? ` title="${IT[s.id].name}: ${enchName(s)}"` : ''}>`;
   if (s) { h += `<img src="${ICONS[s.id]}">`; if (s.count > 1) h += `<span class="n">${s.count}</span>`;
     const mx = IT[s.id].dur; if (s.dur !== undefined && s.dur < mx) { const p = s.dur/mx; h += `<div class="dur" style="width:${Math.max(2,p*36)}px;background:hsl(${p*120},85%,48%)"></div>`; } }
   return h + '</div>';
@@ -3794,11 +3807,12 @@ ARMAT.forEach((a, mi) => !a.noRec && ARPIECE.forEach((p, pi) => rec([[a.mat, p.m
 ARPIECE.forEach((p, pi) => pi && rec([[armorId(5,pi),1],[I.SOULSHARD,4]], armorId(13,pi), 1, 'table'));
 rec([[B.OBSIDIAN,4],[I.OPAL,4],[I.DIAMOND,1]], B.SOULPORTAL, 1, 'table');
 rec([[B.SOULSTONE,4]], B.SOULBRICK, 4, 'table');
+rec([[B.OBSIDIAN,4],[I.DIAMOND,2],[I.SAPPHIRE,4]], B.ENCHTABLE, 1, 'table');
 rec([[I.SOULSHARD,8],[I.DIAMOND,2],[I.BONE,4]], I.SOULHEART, 1, 'table');
 function stationsNear(){
-  const st = {table:false, furnace:false}, p = player.pos;
+  const st = {table:false, furnace:false, ench:false}, p = player.pos;
   for (let x=-4;x<=4;x++) for (let y=-3;y<=4;y++) for (let z=-4;z<=4;z++) { const id = getBlock(Math.floor(p.x)+x, Math.floor(p.y)+y, Math.floor(p.z)+z);
-    if (id === B.TABLE) st.table = true; else if (id === B.FURNACE) st.furnace = true; }
+    if (id === B.TABLE) st.table = true; else if (id === B.FURNACE) st.furnace = true; else if (id === B.ENCHTABLE) st.ench = true; }
   return st;
 }
 const canCraft = r => r.need.every(([id,n]) => countItem(id) >= n);
@@ -3806,12 +3820,48 @@ const canCraft = r => r.need.every(([id,n]) => countItem(id) >= n);
 { const best = Math.max(...TIERS.map(t => 5 + t.dmg), ...IT.filter(it => it && it.wdmg).map(it => it.wdmg)); CLAW_DMG = best > 10 ? best + 1 : 10; }
 MOBS.souldragon.hp = Math.max(600, Math.ceil(Math.max(...Object.entries(MOBS).filter(([k]) => k !== 'souldragon').map(([, d]) => d.hp || 0)) * 1.25));
 const CREATIVE_LIST = [1,2,3,15,4,6,8,7,16,14,22,20,21,9,10,11,17,18,12,19,13,23,24,25,35,26,27,34,28,29,30,33,32,31,36,
-  37,44,38,39,40,41,42,43,53,66,64,65,68,69,70,58,59,60,61,62,63,I.DOOR,I.SEEDS,I.WHEAT,I.BREAD,I.FANG,I.SHIELD,I.AMU_RUBY,I.AMU_SAPH,I.AMU_CRYS,I.AMU_URAN,I.AMU_DIAM,71,72,73,74,76,77,78,79,I.FISH,I.FISH_C,I.APPLE,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,I.SOULSHARD,I.SOULCLAW,I.SOULHEART,I.AQUA,I.OPAL,I.JADE,I.AMET,I.AMBER,I.BERRY,I.PEPPER,I.COCONUT,I.PIE,I.ICECREAM,I.SUSHI,I.STEW,I.CAKE,
+  37,44,38,39,40,41,42,43,53,66,64,65,68,69,70,58,59,60,61,62,63,I.DOOR,I.SEEDS,I.WHEAT,I.BREAD,I.FANG,I.SHIELD,I.AMU_RUBY,I.AMU_SAPH,I.AMU_CRYS,I.AMU_URAN,I.AMU_DIAM,71,72,73,74,76,77,78,79,I.FISH,I.FISH_C,I.APPLE,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,97,I.SOULSHARD,I.SOULCLAW,I.SOULHEART,I.AQUA,I.OPAL,I.JADE,I.AMET,I.AMBER,I.BERRY,I.PEPPER,I.COCONUT,I.PIE,I.ICECREAM,I.SUSHI,I.STEW,I.CAKE,
   I.CRYSTAL,I.SPORE,I.BOMB,I.JELLY,I.STICK,I.COAL,I.RAW_IRON,I.RAW_GOLD,I.IRON,I.GOLD,I.SAPPHIRE,I.RUBY,I.DIAMOND,I.URANIUM,I.BONE,I.STRING,I.ARROW,I.BOW,I.LEATHER,
   I.BEEF,I.STEAK,I.PORK,I.PORK_C,I.RABBIT,I.RABBIT_C,I.MUTTON,I.MUTTON_C,I.CHICKEN,I.CHICKEN_C,I.EGG,I.FEATHER,I.ROTTEN,I.SCALE,I.SPEAR,I.CLAW];
 TIERS.forEach((t, ti) => TYPES.forEach((ty, ki) => CREATIVE_LIST.push(toolId(ti,ki))));
 ARMAT.forEach((a, mi) => ARPIECE.forEach((p, pi) => CREATIVE_LIST.push(armorId(mi,pi))));
 let stations = {table:false, furnace:false};
+// ================= encantamentos =================
+const ROM = ['', 'I', 'II', 'III'];
+const isWeap = it => !!(it.soulclaw || it.wdmg || (it.kind === 'tool' && ['sword','axe','scythe'].includes(it.tool)));
+const ENCH = {
+  afiada:     {n:'Afiação',     max:3, ok:isWeap, d:'+2 de dano por nível'},
+  chama:      {n:'Chama',       max:1, ok:isWeap, d:'bota fogo nos bichos'},
+  impulso:    {n:'Impulso',     max:2, ok:isWeap, d:'empurra os bichos mais longe'},
+  vampiro:    {n:'Vampiro',     max:1, ok:isWeap, d:'cada golpe cura meio coração'},
+  eficiencia: {n:'Eficiência',  max:3, ok:it => it.kind === 'tool' && ['pick','axe','shovel','hoe','scythe'].includes(it.tool), d:'quebra blocos mais rápido'},
+  fortuna:    {n:'Fortuna',     max:2, ok:it => it.kind === 'tool' && it.tool === 'pick', d:'chance de vir minério a mais'},
+  forca:      {n:'Força',       max:3, ok:it => it.kind === 'bow', d:'+2 de dano na flecha por nível'},
+  infinito:   {n:'Infinito',    max:1, ok:it => it.kind === 'bow', d:'não gasta flecha (precisa ter 1)'},
+  protecao:   {n:'Proteção',    max:3, ok:it => it.kind === 'armor', d:'toma menos dano'},
+  pena:       {n:'Pena',        max:2, ok:it => it.kind === 'armor' && it.slot === 3, d:'toma menos dano de queda'},
+  inquebravel:{n:'Inquebrável', max:3, ok:it => !!it.dur, d:'gasta bem menos'},
+};
+const enchL = k => (inv[sel] && inv[sel].ench && inv[sel].ench[k]) || 0;
+const enchName = s => Object.entries(s.ench || {}).map(([k,l]) => ENCH[k] ? ENCH[k].n + ' ' + ROM[l] : '').filter(Boolean).join(', ');
+const enchSave = s => { const u = s && s.ench && s.ench.inquebravel; return !!u && Math.random() < u/(u+1); };
+const enchCost = L => L === 1 ? [[I.SAPPHIRE,2]] : L === 2 ? [[I.SAPPHIRE,4],[I.DIAMOND,1]] : [[I.SAPPHIRE,6],[I.DIAMOND,2]];
+function enchHTML(){
+  const s = inv[sel], it = s && IT[s.id], end = '</div><div class="sep"></div>';
+  let h = '<p id="craftHead">✨ Mesa de Encantamento · encanta o item da sua mão' + (it ? ': <b>' + it.name + '</b>' + (s.ench ? ' <span class="enchNow">(' + enchName(s) + ')</span>' : '') : '') + '</p><div id="craftList">';
+  if (!it) return h + '<i>segure uma arma, ferramenta, arco ou armadura na mão</i>' + end;
+  const opts = Object.entries(ENCH).filter(([, e]) => e.ok(it));
+  if (!opts.length) return h + '<i>esse item não pode ser encantado</i>' + end;
+  return h + opts.map(([k, e]) => { const L = (s.ench && s.ench[k]) || 0, full = L >= e.max, cost = enchCost(L+1), ok = !full && (mode === 'creative' || cost.every(([id,n]) => countItem(id) >= n));
+    return `<div class="rcp ench${ok?'':' off'}" data-ench="${k}" title="${e.n}: ${e.d}"><span class="enN">${e.n} ${full ? ROM[L] + ' ✓' : ROM[L+1]}</span><small>${full ? 'no máximo' : mode === 'creative' ? 'grátis' : cost.map(([id,n]) => `${n}<img src="${ICONS[id]}">`).join(' ')}</small></div>`; }).join('') + end;
+}
+function doEnch(k){
+  const s = inv[sel], e = ENCH[k]; if (!s || !e || !e.ok(IT[s.id])) return;
+  const L = (s.ench && s.ench[k]) || 0; if (L >= e.max) return; const cost = enchCost(L+1);
+  if (mode !== 'creative') { if (!cost.every(([id,n]) => countItem(id) >= n)) return; for (const [id,n] of cost) removeItem(id,n); }
+  s.ench = Object.assign({}, s.ench, {[k]: L+1}); sfx.zap(); toast('✨ ' + IT[s.id].name + ': ' + e.n + ' ' + ROM[L+1]);
+  burst(player.pos.x-0.5, player.pos.y+0.5, player.pos.z-0.5, [0.75,0.5,1], 20, 1,1.5,1, 2, 3); renderInv(); renderHotbar(); drawStats();
+}
 function renderInv(){
   $('invTitle').textContent = mode === 'creative' ? 'Todos os itens' : 'Inventário';
   const pal = $('invPalette'), craft = $('invCraft');
@@ -3825,6 +3875,7 @@ function renderInv(){
       list.map(r => { const ok = canCraft(r);
         return `<div class="rcp${ok?'':' off'}" data-rec="${R.indexOf(r)}" title="${IT[r.give].name}: ${r.need.map(([id,n]) => n+' '+IT[id].name).join(' + ')}"><img src="${ICONS[r.give]}">${r.n>1?`<b>${r.n}</b>`:''}<small>${r.need.map(([id,n]) => `${n}<img src="${ICONS[id]}">`).join(' ')}</small></div>`; }).join('') + '</div><div class="sep"></div>';
   }
+  if (stations.ench) craft.innerHTML = enchHTML() + craft.innerHTML;
   $('invArmor').innerHTML = mode === 'survival' ? '<span>Armadura</span>' + armor.map((s,i) => s ? slotHTML(s, false, `data-arm="${i}"`) : `<div class="slot armEmpty" data-arm="${i}"><img src="${ARMOR_EMPTY[i]}"></div>`).join('') + `<span>Defesa ${Math.round(Math.min(0.8, armorPts()*0.04)*100)}%</span>` : '';
   $('invArmor').innerHTML += '<span>2ª mão</span>' + slotHTML(offhand, false, 'data-off="1"') + (offhand && offDesc(offhand.id) ? `<span class="offTip">${offDesc(offhand.id)}</span>` : '');
   $('invBag').innerHTML = inv.slice(9).map((s,i) => slotHTML(s, false, `data-slot="${i+9}"`)).join('');
@@ -3836,7 +3887,8 @@ function renderCursor(){ const c = $('cursorItem');
   c.classList.remove('hidden'); c.innerHTML = `<img src="${ICONS[cursor.id]}">${cursor.count>1?`<span class="n">${cursor.count}</span>`:''}`; }
 addEventListener('mousemove', e => { const c = $('cursorItem'); c.style.left = (e.clientX-22)+'px'; c.style.top = (e.clientY-22)+'px'; });
 $('inv').addEventListener('mousedown', e => {
-  const t = e.target.closest('[data-slot],[data-pal],[data-rec],[data-arm],[data-off]'); if (!t) return;
+  const t = e.target.closest('[data-slot],[data-pal],[data-rec],[data-arm],[data-off],[data-ench]'); if (!t) return;
+  if (t.dataset.ench) { doEnch(t.dataset.ench); return; }
   if (t.dataset.off) { const s = offhand; offhand = cursor; cursor = s; renderInv(); renderHotbar(); return; }
   if (t.dataset.arm !== undefined) { const i = +t.dataset.arm; if (cursor && IT[cursor.id].slot !== i) return;
     if (cursor && IT[cursor.id].kind !== 'armor') return; const s = armor[i]; armor[i] = cursor; cursor = s; renderInv(); drawStats(); renderHotbar(); return; }
@@ -3850,6 +3902,7 @@ $('inv').addEventListener('mousedown', e => {
 });
 function openInv(){ invOpen = true; stations = stationsNear(); $('inv').classList.remove('hidden'); renderInv(); document.exitPointerLock(); }
 function closeInv(lock){
+  if (cursor && cursor.ench) { const e = inv.findIndex(s => !s); if (e >= 0) { inv[e] = cursor; cursor = null; } }
   if (cursor) { if (mode === 'survival') { const left = addItem(cursor.id, cursor.count, cursor.dur); if (left) spawnDrop(cursor.id, player.pos.x, player.pos.y+1, player.pos.z, null, 1, left, cursor.dur); } cursor = null; }
   invOpen = false; $('inv').classList.add('hidden'); renderCursor(); renderHotbar();
   if (lock) lockPointer(); else showPause();
