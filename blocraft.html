@@ -41,6 +41,7 @@ img{image-rendering:pixelated}
 #info{position:absolute;left:12px;top:10px;color:#fff;font-weight:800;font-size:14px;text-shadow:0 1px 2px #0008}
 #toast{position:absolute;top:18%;left:50%;transform:translateX(-50%);background:#fff;color:#e85a87;font-weight:900;padding:10px 20px;border-radius:14px;box-shadow:0 5px 0 #0001;opacity:0;transition:opacity .3s;white-space:nowrap}
 #water{position:fixed;inset:0;background:#3d8ee080;pointer-events:none}
+#lavaOv{position:fixed;inset:0;background:#ff5a10c8;pointer-events:none}
 #vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,#0000 58%,#0a0a2a38 100%)}
 body.fast #vig{display:none}
 #hurt{position:fixed;inset:0;box-shadow:inset 0 0 120px #ff3355;pointer-events:none;opacity:0;transition:opacity .25s}
@@ -158,6 +159,7 @@ img,.pi{image-rendering:pixelated}
 <body>
 <canvas id="game"></canvas>
 <div id="water" class="hidden"></div>
+<div id="lavaOv" class="hidden"></div>
 <div id="vig"></div><div id="hurt"></div>
 <div id="flash" style="position:fixed;inset:0;background:#f4e6ff;opacity:0;pointer-events:none;transition:opacity .6s"></div>
 
@@ -345,6 +347,17 @@ blk(67,'Portão',9,1.5,{tool:'axe',shape:'gate',flat:true,noCol:true,drop:66,ope
 blk(68,'Laje de Madeira',9,2.0,{tool:'axe',shape:'slab',colH:0.5,full:B.PLANKS});
 blk(69,'Laje de Pedra',50,1.8,{tool:'pick',lvl:0,shape:'slab',colH:0.5,full:B.STONEBRICK});
 blk(70,'Laje de Tijolos',49,2.0,{tool:'pick',lvl:0,shape:'slab',colH:0.5,full:B.BRICKS});
+// ---- blocos dos biomas novos ----
+Object.assign(B, {ICE:71, SPRUCE:72, BASALT:73, MAGMA:74, LAVA:75, ASH:76, GRAVEL:77, SALT:78, OBSIDIAN:79});
+blk(71,'Gelo',71,0.5,{tool:'pick',lvl:0,glass:true,drop:0});
+blk(72,'Folhas de Pinheiro',72,0.3,{tool:'hoe',dropFn:() => Math.random() < 0.12 ? I.STICK : 0});
+blk(73,'Basalto',[73,74,73],1.6,{tool:'pick',lvl:0});
+blk(74,'Bloco de Magma',75,1.2,{tool:'pick',lvl:0,light:10});
+blk(75,'Lava',76,Infinity,{noCol:true,light:15,drop:0});
+blk(76,'Cinzas',77,0.6,{tool:'shovel'});
+blk(77,'Cascalho',78,0.7,{tool:'shovel',dropFn:() => Math.random() < 0.15 ? I.COAL : B.GRAVEL});
+blk(78,'Cristal de Sal',79,1.5,{tool:'pick',lvl:0});
+blk(79,'Obsidiana',80,8,{tool:'pick',lvl:3});
 const BL = IT;
 function item(id, name, o) { IT[id] = Object.assign({id, name, kind:'item', stack:64}, o || {}); }
 item(I.STICK,'Graveto'); item(I.COAL,'Carvão'); item(I.RAW_IRON,'Ferro Bruto'); item(I.RAW_GOLD,'Ouro Bruto');
@@ -412,7 +425,7 @@ for (let id=1; id<100; id++) { const b = IT[id]; if (!b) continue;
 LIGHT[B.PORTAL] = 9;
 const solid = id => COLTOP[id] > 0;
 const opaque = id => OPAQ[id] === 1;
-const targetable = id => id !== 0 && id !== B.WATER;
+const targetable = id => id !== 0 && id !== B.WATER && id !== B.LAVA;
 const isCrop = id => id >= B.WHEAT && id <= B.WHEAT+3;
 
 // ================= ruido =================
@@ -441,9 +454,10 @@ const atlas = document.createElement("canvas"); atlas.width = 128; atlas.height 
 const ax = atlas.getContext('2d');
 const TILE_AVG = [];
 const hexRgb = h => { const n = parseInt(h.slice(1),16); return [n>>16&255, n>>8&255, n&255]; };
-const BEVEL = new Set([3,9,10,11,12,13,17,19,20,21,22,23,24,26,27,28,29,30,31,32,33,34,38,39,43,44,49,50,51,55]);
+const BEVEL = new Set([3,9,10,11,12,13,17,19,20,21,22,23,24,26,27,28,29,30,31,32,33,34,38,39,43,44,49,50,51,55,73,74,75,79,80]);
+const pick2 = (r, a) => a[Math.floor(r()*a.length)];
 function drawTiles(){
-  for (let t = 0; t < 71; t++) {
+  for (let t = 0; t < 81; t++) {
     const ox = (t%8)*16, oy = Math.floor(t/8)*16, r = mulberry(1000 + t*77);
     const P = (x,y,c,k=0) => { if(x<0||y<0||x>15||y>15) return; const [R,G,Bc]=hexRgb(c); const f=1+k;
       ax.fillStyle=`rgb(${Math.min(255,R*f)|0},${Math.min(255,G*f)|0},${Math.min(255,Bc*f)|0})`; ax.fillRect(ox+x,oy+y,1,1); };
@@ -533,6 +547,16 @@ function drawTiles(){
       case 68: for(let y=0;y<16;y++)for(let x=0;x<16;x++)P(x,y, y<5 ? '#f4f0ea' : '#e8505a', (r()-.5)*.06); for(let x=0;x<16;x++){P(x,5,'#c83a44');P(x,0,'#d8d2c8');} for(let y=6;y<16;y+=3)for(let x=1;x<15;x+=3)P(x,y,'#f0707a'); break;
       case 69: planks(); for(let y=0;y<9;y++)for(let x=0;x<16;x++)P(x,y, x<5 ? '#f4f0ea' : '#e8505a', (r()-.5)*.06); for(let x=0;x<16;x++)P(x,9,'#8a5f32'); break;
       case 70: fill('#f2eefc',.05); for(let y=3;y<16;y+=4)for(let x=0;x<16;x++)P(x,y,'#cfc4ea'); for(let b=0;b<4;b++){const sx=(b*7+3)%16;for(let y=b*4;y<b*4+3;y++)P(sx,y,'#ddd4f2');} break;
+      case 71: fill('#a8dcf8',.05); for(let k=0;k<5;k++){const x=ri(12),y=ri(12);for(let i=0;i<4;i++)P(x+i,y+i,'#e8f8ff');} dots(6,'#8ccaf0'); break;
+      case 72: fill('#3e7a5a',.14); dots(14,'#2e6248'); dots(10,'#5a9a74'); for(let i=0;i<10;i++){const x=ri(15),y=ri(15);P(x,y,'#f4f8ff');P(x+1,y,'#dce8f4');} break;
+      case 73: fill('#4a4a56',.1); for(let i=0;i<6;i++){const x=ri(16),y=ri(16);P(x,y,'#3a3a44');} for(let y=0;y<16;y+=5)for(let x=0;x<16;x++)P(x,y,'#3c3c48'); break;
+      case 74: fill('#4e4e5a',.08); for(let x=0;x<16;x+=4)for(let y=0;y<16;y++)P(x,y,'#3a3a46'); for(let x=2;x<16;x+=4)for(let y=0;y<16;y++)if(r()<.5)P(x,y,'#5c5c6a'); break;
+      case 75: fill('#5a2a24',.1); for(let i=0;i<7;i++){let x=ri(16),y=ri(16);for(let k=0;k<5;k++){P(x,y,'#ff8a2a');P(x+1,y,'#ffb84a');x+=ri(3)-1;y+=ri(3)-1;}} dots(5,'#3a1a16'); break;
+      case 76: fill('#ff7a1a',.08); for(let i=0;i<10;i++){const x=ri(14),y=ri(14);P(x,y,'#ffd04a');P(x+1,y,'#ffb83a');P(x,y+1,'#ffb83a');} dots(10,'#e0501a'); dots(4,'#fff0a0'); break;
+      case 77: fill('#6a6670',.12); dots(16,'#56525c'); dots(10,'#8a8690'); dots(4,'#ff8a3a'); break;
+      case 78: fill('#a8a4a8',.1); for(let i=0;i<14;i++){const x=ri(15),y=ri(15),c=pick2(r,['#8a868c','#c4c0c4','#9a969a','#b4a8a0']);P(x,y,c);P(x+1,y,c);P(x,y+1,c);} break;
+      case 79: stone(); for(const [gx,gy] of [[2,2],[9,4],[4,10],[11,11]]){for(let k=0;k<4;k++){P(gx+1,gy+k,'#ffffff');P(gx,gy+k+1,'#f0e8f0');P(gx+2,gy+k+1,'#e4d8e8');}} break;
+      case 80: fill('#2a1e3a',.1); dots(10,'#3e2a56'); for(let i=0;i<5;i++){const x=ri(14),y=ri(14);P(x,y,'#6a4a9a');P(x+1,y+1,'#4a3274');} break;
     }
     if (BEVEL.has(t)) { const id = ax.getImageData(ox,oy,16,16), px = id.data;
       for (let y=0;y<16;y++) for (let x=0;x<16;x++) { const k = (y*16+x)*4;
@@ -723,7 +747,7 @@ let fancy = localStorage.getItem('blocraft_gfx') !== '0';
 const WAVE_V = `
   vec2 tc = floor(vec2(uv.x*8.0, (1.0-uv.y)*16.0)); float tid = tc.y*8.0 + tc.x;
   vec3 wp = (modelMatrix*vec4(transformed,1.0)).xyz;
-  if (tid == 8.0 || tid == 18.0 || tid == 40.0) { transformed.x += sin(uTime*1.7 + wp.x*0.6 + wp.y*0.4)*0.045*uWave; transformed.z += cos(uTime*1.3 + wp.z*0.6 + wp.y*0.3)*0.045*uWave; }
+  if (tid == 8.0 || tid == 18.0 || tid == 40.0 || tid == 72.0) { transformed.x += sin(uTime*1.7 + wp.x*0.6 + wp.y*0.4)*0.045*uWave; transformed.z += cos(uTime*1.3 + wp.z*0.6 + wp.y*0.3)*0.045*uWave; }
   else if (tid >= 58.0 && tid <= 61.0 && fract((1.0-uv.y)*16.0) < 0.5) { transformed.x += sin(uTime*2.0 + wp.x*0.8 + wp.z*0.5)*0.08*uWave; transformed.z += cos(uTime*1.6 + wp.z*0.8)*0.05*uWave; }`;
 worldMat.onBeforeCompile = sh => { sh.uniforms.uLight = lightU; sh.uniforms.uTime = timeU; sh.uniforms.uWave = waveU; sh.uniforms.uTint = tintU; sh.uniforms.uHandP = handPU; sh.uniforms.uHandL = handLU;
   sh.vertexShader = 'attribute float tl;\nvarying float vTL;\nvarying vec3 vHW;\nuniform float uTime;\nuniform float uWave;\n' + sh.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\nvTL = tl;').replace('#include <begin_vertex>', '#include <begin_vertex>\n' + WAVE_V + '\nvHW = wp;');
@@ -776,6 +800,9 @@ function heightAt(x,z){
 
 let dim = 0;
 const isDesert = (x,z) => perlin2(x/170+500, z/170-200) > 0.2;
+function biomeAt(x,z){ const t = perlin2(x/260+900, z/260-700), v = perlin2(x/230-400, z/230+600), far = Math.max(0, (400 - Math.hypot(x,z))/150);
+  if (t < -0.26 - far) return 'ice'; if (v > 0.28 + far && t > 0.02) return 'lava'; if (perlin2(x/220+100, z/220-40) > 0.32 + far) return 'mount'; if (isDesert(x,z)) return 'desert'; return 'plains'; }
+const BIOME_NAME = {ice:'Tundra Gelada', lava:'Terras Vulcânicas', mount:'Montanhas', desert:'Deserto', plains:'Planícies'};
 const skyMask = (x,z) => perlin2(x/70+300, z/70-120)*1.3 + perlin2(x/24+50, z/24)*0.45 - 0.12;
 const skyTop = (x,z) => 34 + Math.floor(perlin2(x/40-60, z/40+80)*7);
 
@@ -788,8 +815,8 @@ function cellPlan(gx, gz){
     if (R(1) < 0.55) { const x = gx*CELL + 8 + Math.floor(R(2)*48), z = gz*CELL + 8 + Math.floor(R(3)*48), y = 6 + Math.floor(R(4)*12);
       if (heightAt(x,z) > y + 9) p.dungeon = {x, y, z, mob: ['zombie','skeleton','scorpion','bomber'][Math.floor(R(5)*4)]}; }
     const x = gx*CELL + 20 + Math.floor(R(6)*24), z = gz*CELL + 20 + Math.floor(R(7)*24), h = heightAt(x,z);
-    if (isDesert(x,z) && h > SEA+1 && h < 44) { if (R(8) < 0.45) p.pyramid = {x, z, y:h, cage:{x, y:h-6, z:z-3, mob:'mummy'}}; }
-    else if (R(9) < 0.35 && h > SEA+1 && h < 44) {
+    if (biomeAt(x,z) === 'desert' && h > SEA+1 && h < 44) { if (R(8) < 0.45) p.pyramid = {x, z, y:h, cage:{x, y:h-6, z:z-3, mob:'mummy'}}; }
+    else if (R(9) < 0.35 && h > SEA+1 && h < 44 && biomeAt(x,z) !== 'lava') {
       let mn = 99, mx = 0; for (let dx=-16; dx<=16; dx+=4) for (let dz=-16; dz<=16; dz+=4) { const hh = heightAt(x+dx,z+dz); mn = Math.min(mn,hh); mx = Math.max(mx,hh); }
       if (mn > SEA && mx - mn <= 7) p.village = makeVillage(x, z, gx, gz);
     }
@@ -918,14 +945,18 @@ function genChunk(c){
   const d = c.data, ox = c.cx*CS, oz = c.cz*CS, H = new Int16Array(CS*CS);
   for (let lz=0; lz<CS; lz++) for (let lx=0; lx<CS; lx++) {
     const wx = ox+lx, wz = oz+lz, h = heightAt(wx,wz); H[lx+lz*CS] = h;
-    const beach = h <= SEA+1, snowy = h >= 47, desert = !beach && h < 44 && isDesert(wx,wz);
+    const bio = biomeAt(wx,wz), ice = bio === 'ice', lavaB = bio === 'lava', mtn = bio === 'mount';
+    const beach = h <= SEA+1, snowy = h >= 47 || ice, desert = bio === 'desert' && !beach && h < 44;
+    const rocky = mtn && h > 34 && hash3(wx,5,wz,21) < 0.4;
     for (let y=0; y<CH; y++) {
       let id = 0;
       if (y === 0 || (y === 1 && hash3(wx,1,wz,3) < 0.5)) id = B.BEDROCK;
       else if (y < h-3) id = B.STONE;
-      else if (y < h) id = beach ? B.SAND : desert ? (y >= h-2 ? B.SAND : B.SANDSTONE) : B.DIRT;
-      else if (y === h) id = beach || desert ? B.SAND : (snowy ? B.SNOW : B.GRASS);
-      else if (y <= SEA) id = B.WATER;
+      else if (y < h) id = lavaB ? (y >= h-1 ? B.ASH : B.BASALT) : beach ? (ice ? B.GRAVEL : B.SAND) : desert ? (y >= h-2 ? B.SAND : B.SANDSTONE) : rocky ? B.STONE : B.DIRT;
+      else if (y === h) id = lavaB ? (beach ? B.BASALT : hash3(wx,7,wz,24) < 0.05 ? B.MAGMA : B.ASH) : beach ? (ice ? B.SNOW : B.SAND) : desert ? B.SAND : rocky ? (hash3(wx,6,wz,22) < 0.45 ? B.GRAVEL : B.STONE) : snowy ? B.SNOW : B.GRASS;
+      else if (y <= SEA) id = (y === SEA && ice) ? B.ICE : B.WATER;
+      if (id === B.STONE && mtn && y > h-12 && hash3(wx,y,wz,23) < 0.025) id = B.SALT;
+      if (id === B.STONE && lavaB && y < h && hash3(wx,y,wz,25) < 0.04) id = B.MAGMA;
       if (id === B.STONE) {
         const cr = hash3(wx>>1, y>>1, wz>>1, 11);
         if (hash3(wx,y,wz,12) < 0.6) {
@@ -944,9 +975,23 @@ function genChunk(c){
       }
       d[lx + lz*CS + y*256] = id;
     }
+    // lagos de lava no vulcao
+    if (lavaB && h > SEA+1 && h < CH-2 && perlin2(wx/13+40, wz/13-70) > 0.3) {
+      const b = lx + lz*CS; d[b+h*256] = B.LAVA; d[b+(h-1)*256] = B.LAVA; if (d[b+(h-2)*256]) d[b+(h-2)*256] = B.MAGMA; }
   }
   for (let lz=2; lz<CS-2; lz++) for (let lx=2; lx<CS-2; lx++) {
     const h = H[lx+lz*CS], wx = ox+lx, wz = oz+lz;
+    // pinheiros no gelo e nas montanhas
+    const top0 = d[lx+lz*CS+h*256];
+    if (h+10 < CH && h > SEA+1 && (top0 === B.SNOW || top0 === B.GRASS)) { const bio = biomeAt(wx,wz);
+      if ((bio === 'ice' || bio === 'mount') && hash3(wx,0,wz,31) < (bio === 'ice' ? 0.018 : 0.012)) {
+        const th = 5 + Math.floor(hash3(wx,1,wz,32)*3), top = h + th;
+        for (let t=1; t<=th; t++) d[lx+lz*CS+(h+t)*256] = B.LOG;
+        const R = [0,1,1,2,1,2,2];
+        for (let k=0; k<R.length && top+1-k > h+1; k++) { const r = R[k], y = top+1-k;
+          for (let dx=-r; dx<=r; dx++) for (let dz=-r; dz<=r; dz++) { if (r === 2 && Math.abs(dx) === 2 && Math.abs(dz) === 2) continue;
+            const i = (lx+dx) + (lz+dz)*CS + y*256; if (d[i] === 0) d[i] = B.SPRUCE; } }
+        continue; } }
     if (h+8 < CH && d[lx+lz*CS+h*256] === B.SAND && h > SEA+1 && isDesert(wx,wz) && hash3(wx,0,wz,9) < 0.007) {
       const th = 1 + Math.floor(hash3(wx,2,wz,9)*3); for (let t=1; t<=th; t++) d[lx+lz*CS+(h+t)*256] = B.CACTUS; continue; }
     if (h+8 >= CH || d[lx+lz*CS+h*256] !== B.GRASS) continue;
@@ -1673,7 +1718,7 @@ function updateFloater(m, dt){
     if ((m.shootCd -= dt) <= 0 && d3 < 22) {
       eyeV.set(m.pos.x, m.pos.y+0.3, m.pos.z); tmpV.set(player.pos.x-eyeV.x, player.pos.y+1.1-eyeV.y, player.pos.z-eyeV.z);
       const dd = tmpV.length(); tmpV.normalize();
-      if (!raycast(eyeV, tmpV, dd)) { spawnArrow(eyeV.clone().addScaledVector(tmpV,0.9), tmpV.clone().multiplyScalar(15), false, 4, 'bolt', def.name); sfx.zap(); }
+      if (!raycast(eyeV, tmpV, dd)) { const sk = def.shot || 'bolt'; spawnArrow(eyeV.clone().addScaledVector(tmpV,0.9), tmpV.clone().multiplyScalar(15), false, def.shotDmg || 4, sk, def.name); (SHOT_SND[sk] || sfx.zap)(); }
       m.shootCd = 2 + Math.random()*1.5; }
   } else if (m.flee > 0) { m.flee -= dt; tx = -dx; tz = -dz; ty = 1.5; spd *= 2.2; }
   else { if (m.think <= 0) { m.think = 3 + Math.random()*4; const a = Math.random()*6.283; m.wx = Math.sin(a); m.wz = Math.cos(a); m.wy = (Math.random()-0.5)*0.5; }
@@ -1687,6 +1732,7 @@ function updateFloater(m, dt){
   if (m.tents) { const pulse = Math.sin(gameTime*3 + m.ph); m.bell.scale.set(1+pulse*0.06, 1-pulse*0.08, 1+pulse*0.06);
     for (const t of m.tents) t.rotation.x = Math.sin(gameTime*3 + t.userData.ph)*0.35; }
   if (m.body) m.body.position.y = 0.5 + Math.sin(gameTime*2 + m.ph)*0.06;
+  if (m.flapW) m.flapW.forEach((w,i) => w.rotation.z = (i ? -1 : 1)*Math.sin(gameTime*7 + m.ph)*0.5); animExtra(m, dt);
   m.group.position.copy(m.pos); m.group.rotation.y = m.yaw;
   if (m.hurtT > 0) m.mat.color.setRGB(light, light*0.4, light*0.4); else m.mat.color.setScalar(light);
   return null;
@@ -1699,10 +1745,10 @@ MOBS.lurker = {name:'Espreitador', hostile:true, boss:true, custom:true, hp:120,
   drops:[[I.CLAW,1,1],[I.DIAMOND,1,3]], update:updateLurker,
   onHurt: m => { if (m.state !== 'chase') startChase(m); }};
 BUILD.serpent = (m, g, mt) => {
-  const c1 = '#2f7d8c', c2 = '#256876', belly = '#a8dccf', fin = '#e0a83a';
+  const c1 = '#3a7ad8', c2 = '#2a5ab0', belly = '#f2e6b8', fin = '#e8505a';
   m.glow = new THREE.MeshBasicMaterial({vertexColors:true, fog:false});
   const head = new THREE.Group(); g.add(head); m.headG = head;
-  part(head, [[.9,.6,1.3,c1,0,.05,.2],[.8,.16,1.1,belly,0,-.28,.25],[.12,.34,.12,fin,-.28,.45,-.15],[.12,.34,.12,fin,.28,.45,-.15],[.1,.5,.45,fin,0,.42,-.35],
+  part(head, [[.9,.6,1.3,c1,0,.05,.2],[.8,.16,1.1,belly,0,-.28,.25],[.12,.34,.12,fin,-.28,.45,-.15],[.12,.34,.12,fin,.28,.45,-.15],[.1,.5,.45,fin,0,.42,-.35],[.04,.04,.7,belly,-.48,-.1,.6],[.04,.04,.7,belly,.48,-.1,.6],[.3,.06,.3,'#ffffff',-.5,.1,-.2],[.3,.06,.3,'#ffffff',.5,.1,-.2],
     [.06,.14,.06,'#ffffff',-.22,-.3,.78],[.06,.14,.06,'#ffffff',.22,-.3,.78],[.06,.14,.06,'#ffffff',0,-.3,.84]], [0,0,0], mt);
   m.jaw = part(head, [[.74,.16,1.0,c2,0,-.08,.5],[.06,.12,.06,'#ffffff',-.22,.07,.9],[.06,.12,.06,'#ffffff',.22,.07,.9]], [0,-.3,-.1], mt);
   part(head, [[.04,.14,.18,'#ffe14a',-.46,.16,.45],[.04,.14,.18,'#ffe14a',.46,.16,.45]], [0,0,0], m.glow);
@@ -1984,6 +2030,7 @@ function weaverSpawner(){
 function bossSpawner(){
   if (state !== 'play' || dead) return;
   serpentCd--; lurkerCd--;
+  biomeBossSpawner();
   const px = player.pos.x, pz = player.pos.z;
   // serpente: perto de mar fundo
   if (serpentCd <= 0 && !mobs.some(m => m.type === 'serpent') && Math.random() < 0.03) {
@@ -2043,7 +2090,7 @@ function damageMob(m, n, kb){
   if (m.dying !== undefined) return;
   m.hp -= n; m.hurtT = 0.35; sfx.hit();
   if (kb && !m.def.boss) { m.vel.x += kb.x*7; m.vel.z += kb.z*7; m.vel.y = Math.max(m.vel.y, 5); }
-  if (!m.def.hostile) m.flee = 5;
+  if (m.def.neutral) m.angry = 25; else if (!m.def.hostile) m.flee = 5;
   if (m.def.dayNeutral) m.angry = 30;
   if (m.def.onHurt) m.def.onHurt(m);
   if (player.riding === m) dismount();
@@ -2065,13 +2112,14 @@ function updateMobs(dt){
     if (dist > (def.hostile ? 72 : 96) && m !== player.riding && !m.tamed) { removeMob(i); continue; }
     if (!loadedAt(m.pos.x, m.pos.z)) continue;
     const wet = getBlock(Math.floor(m.pos.x), Math.floor(m.pos.y+0.3), Math.floor(m.pos.z)) === B.WATER;
+    if (!def.fireproof && getBlock(Math.floor(m.pos.x), Math.floor(m.pos.y+0.3), Math.floor(m.pos.z)) === B.LAVA && (m.lavaT = (m.lavaT || 0) - dt) <= 0) { m.lavaT = 0.5; damageMob(m, 3); }
     m.atkCd -= dt; m.hurtT -= dt; m.angry -= dt;
     if (m.sheared && (m.regrowT -= dt) <= 0) { m.sheared = false; m.wool.visible = true; }
     if (m.wings) { const fl = !m.onGround ? 1 : 0; m.wings.forEach((wg,i) => wg.rotation.z = (i ? -1 : 1) * fl * (0.4 + Math.sin(gameTime*30)*0.5));
       if ((m.eggT -= dt) <= 0) { m.eggT = 150 + Math.random()*200; spawnDrop(I.EGG, m.pos.x, m.pos.y+0.3, m.pos.z); sfx.pop(); } }
     let tx = 0, tz = 0, spd = def.speed, faceX = null, faceZ = null;
     const canTarget = mode === 'survival' && !dead;
-    const hostileNow = def.hostile && (!def.dayNeutral || dayF < 0.35 || m.angry > 0);
+    const hostileNow = (def.hostile && (!def.dayNeutral || dayF < 0.35 || m.angry > 0)) || (def.neutral && m.angry > 0);
     const w = def.wolf ? wolfAI(m, dt, dx, dy, dz, dist, dist3) : null;
     const lv = (def.hostile || def.wolf) ? null : breedTick(m, dt);
     if (m.ctrl) {
@@ -2087,12 +2135,14 @@ function updateMobs(dt){
         if (dist < 6) { tx = -dx; tz = -dz; } else if (dist > 12) { tx = dx; tz = dz; } else { tx = -dz*m.strafe; tz = dx*m.strafe; if (Math.random() < dt*0.4) m.strafe *= -1; }
         m.shootCd -= dt;
         if (m.shootCd <= 0 && dist3 < 16) {
+          if (def.shot) { shootAt(m, def.shot, def.shotDmg || 3, def.eye || 1.2); m.shootCd = 2 + Math.random()*1.5; } else {
           eyeV.set(m.pos.x, m.pos.y+1.5, m.pos.z); tmpV.set(player.pos.x-eyeV.x, player.pos.y+1.2-eyeV.y, player.pos.z-eyeV.z);
           const dd = tmpV.length(); tmpV.normalize();
           if (!raycast(eyeV, tmpV, dd)) { const v = tmpV.clone().multiplyScalar(18); v.y += 10*dd/18; v.x += (Math.random()-.5)*1.2; v.z += (Math.random()-.5)*1.2;
             spawnArrow(eyeV.clone().addScaledVector(tmpV,0.5), v, false, rnd(2,4)); m.swing = 1; }
-          m.shootCd = 1.8 + Math.random()*1.5;
+          m.shootCd = 1.8 + Math.random()*1.5; }
         }
+        if (def.melee !== false && def.dmg && dist3 < 1.4 + m.hw && Math.abs(dy) < 1.8 && m.atkCd <= 0) { damage(def.dmg, m.pos, def.name); m.atkCd = 1.0; m.swing = 1; }
       } else if (def.bomber) {
         tx = dx; tz = dz;
         if (dist3 < 2.6 || (m.fuse > 0 && dist3 < 6)) { tx = tz = 0; if (!m.fuse) sfx.hiss(); m.fuse = (m.fuse || 0) + dt;
@@ -2138,6 +2188,7 @@ function updateMobs(dt){
     for (const l of m.legs) l.mesh.rotation.x = Math.sin(m.walkT + l.ph)*0.7*amp;
     if (m.slegs) for (const l of m.slegs) l.rotation.y = l.userData.by + Math.sin(m.walkT*1.6 + l.userData.ph)*0.35*amp;
     if (m.tail) m.tail[0].rotation.x = 0.9 + Math.sin(gameTime*3)*0.08 - m.swing*0.6;
+    animExtra(m, dt);
     m.swing = Math.max(0, m.swing - dt*3);
     if (m.arms) { m.arms[0].rotation.x = m.armBase + Math.sin(m.walkT*0.5)*0.08 - m.swing*0.6; m.arms[1].rotation.x = m.armBase - Math.sin(m.walkT*0.5)*0.08 - m.swing*0.6; }
     if (m.head && m.headBase !== undefined) m.head.rotation.x = m.headBase + Math.sin(m.walkT*0.5)*0.05*amp;
@@ -2152,6 +2203,450 @@ function updateMobs(dt){
     if (player.riding === m) player.pos.set(m.pos.x, m.pos.y + def.seat, m.pos.z);
   }
 }
+// ================= biomas novos: itens, tiros e inteligencia =================
+Object.assign(I, {FISH:146, FISH_C:147, APPLE:148});
+item(I.FISH,'Peixe Cru',{food:2}); item(I.FISH_C,'Peixe Assado',{food:6}); item(I.APPLE,'Maçã',{food:4});
+{ const setIcon = (id, c) => { ICON_CANVAS[id] = c; ICONS[id] = c.toDataURL(); };
+  const fish = (c1, c2, c3) => pix(P => { for (let x=3;x<12;x++) { const h = x < 6 ? x-2 : x < 10 ? 3 : 12-x; for (let y=8-h;y<=8+h;y++) P(x,y, y < 8 ? c1 : c2); }
+    for (let y=4;y<13;y++) { const w = Math.abs(y-8); if (w > 1) { P(12+Math.min(2,w-1),y,c3); P(12,y,c3); } } P(5,7,'#111'); P(5,6,'#fff'); });
+  setIcon(I.FISH, fish('#f0884a','#fff0e0','#e86a2a')); setIcon(I.FISH_C, fish('#b8682a','#e8c088','#8a4a1a'));
+  setIcon(I.APPLE, pix(P => { for (let y=4;y<15;y++) for (let x=2;x<14;x++) { const d = Math.hypot(x-7.5, (y-9)*1.1); if (d < 5.6) P(x,y, d > 4.6 ? '#a81e2a' : (x < 7 && y < 8) ? '#ff8a8a' : '#e8384f'); }
+    P(8,3,'#6a4a2a'); P(8,2,'#6a4a2a'); P(9,2,'#62b45a'); P(10,1,'#62b45a'); P(10,2,'#8ad06a'); })); }
+
+const SHOT_GEO = {
+  fire: mergeGeos([boxGeo(.34,.34,.34,'#ff7a1a'), boxGeo(.2,.2,.44,'#ffd04a')]),
+  snow: mergeGeos([boxGeo(.3,.3,.3,'#f4faff'), boxGeo(.18,.18,.34,'#c8e4ff')]),
+  water: mergeGeos([boxGeo(.3,.3,.3,'#4aa8f0'), boxGeo(.16,.16,.36,'#c8ecff')]),
+  aura: mergeGeos([boxGeo(.36,.36,.36,'#4a7cf0'), boxGeo(.22,.22,.22,'#d8e8ff')]),
+  steam: mergeGeos([boxGeo(.42,.42,.42,'#e4e4ee'), boxGeo(.26,.26,.48,'#ffffff')]),
+  leaf: mergeGeos([boxGeo(.42,.06,.26,'#5ab45a'), boxGeo(.06,.08,.32,'#2e7a3a')]),
+  rock: mergeGeos([boxGeo(.4,.4,.4,'#8a7a6a'), boxGeo(.24,.24,.46,'#a89888')]),
+  green: mergeGeos([boxGeo(.36,.36,.36,'#3ae07a'), boxGeo(.2,.2,.2,'#d8ffe0')]),
+};
+const SHOT_STRAIGHT = {bolt:1, fire:1, aura:1, steam:1, leaf:1, green:1};
+const SHOT_COL = {bolt:[1,0.9,0.3], fire:[1,0.5,0.1], snow:[0.95,0.98,1], water:[0.4,0.7,1], aura:[0.4,0.6,1], steam:[0.9,0.9,0.95], leaf:[0.4,0.8,0.3], rock:[0.6,0.55,0.5], green:[0.3,1,0.5]};
+const SHOT_SND = {fire:() => sfx.hiss(), snow:() => sfx.pop(), water:() => sfx.splash(), aura:() => sfx.zap(), steam:() => sfx.hiss(), leaf:() => sfx.pop(), rock:() => sfx.pop(), green:() => sfx.zap()};
+function shootAt(m, kind, dmg, eyeY, spd = 15, spread = 0){
+  eyeV.set(m.pos.x, m.pos.y + eyeY, m.pos.z); tmpV.set(player.pos.x-eyeV.x, player.pos.y+1.1-eyeV.y, player.pos.z-eyeV.z);
+  const dd = tmpV.length(); tmpV.normalize();
+  if (spread) { tmpV.x += (Math.random()-.5)*spread; tmpV.z += (Math.random()-.5)*spread; tmpV.normalize(); }
+  const v = tmpV.clone().multiplyScalar(spd); if (!SHOT_STRAIGHT[kind]) v.y += 10*dd/spd;
+  spawnArrow(eyeV.clone().addScaledVector(tmpV, m.hw + 0.4), v, false, dmg, kind, m.def.name); (SHOT_SND[kind] || sfx.pop)(); m.swing = 1;
+}
+function groundY(x, z, y0){ const fx = Math.floor(x), fz = Math.floor(z); for (let y = Math.floor(y0)+4; y > Math.floor(y0)-10; y--) if (solid(getBlock(fx,y-1,fz)) && !solid(getBlock(fx,y,fz))) return y; return y0; }
+function shock(pos, r, dmg, col){
+  for (let k=0;k<16;k++) { const a = k/16*6.283; burst(pos.x + Math.cos(a)*r*0.7 - 0.3, pos.y + 0.1, pos.z + Math.sin(a)*r*0.7 - 0.3, col || [0.8,0.75,0.7], 3, .6,.3,.6, 4, 12); }
+  sfx.thunder();
+  if (mode === 'survival' && !dead && Math.hypot(player.pos.x-pos.x, player.pos.z-pos.z) < r && Math.abs(player.pos.y-pos.y) < 2) damage(dmg, pos, 'Onda de choque');
+}
+// animacoes extras (rabos, nadadeiras, asas)
+function animExtra(m, dt){
+  if (m.wag) for (let i=0;i<m.wag.length;i++) { const t = m.wag[i]; t.rotation.y = t.userData.by + Math.sin(gameTime*4 + i*0.7 + (m.ph||0))*0.18; }
+  if (m.flip) m.flip.forEach((f,i) => f.rotation.z = (i ? -1 : 1)*(0.25 + Math.sin(gameTime*(m.onGround ? 6 : 14) + (m.ph||0))*0.35));
+  if (m.fin) m.fin.rotation.y = Math.sin(gameTime*8 + (m.ph||0))*0.45;
+  if (m.spinner) m.spinner.rotation.y += dt*2;
+  if (m.glowP) m.glowP.color.setScalar(1 + Math.sin(gameTime*4 + (m.ph||0))*0.25);
+}
+
+// ---- nadadores (agua e lava) ----
+function updateSwimmer(m, dt){
+  const def = m.def, liq = def.liquid || B.WATER;
+  if (m.dying !== undefined) { m.dying += dt; m.group.rotation.z = Math.min(1, m.dying/0.4)*Math.PI/2; m.mat.color.setRGB(light, light*0.4, light*0.4);
+    if (m.dying > 0.7) { burst(m.pos.x-0.4, m.pos.y, m.pos.z-0.4, liq === B.LAVA ? [1,0.5,0.1] : [0.6,0.8,1], 16, 0.8, m.h, 0.8, 2, 2); return 'remove'; } return null; }
+  const dx = player.pos.x-m.pos.x, dy = player.pos.y+0.8-m.pos.y, dz = player.pos.z-m.pos.z, dist = Math.hypot(dx,dz), d3 = Math.hypot(dx,dy,dz);
+  if (dist > 80 && player.riding !== m) return 'remove';
+  if (!loadedAt(m.pos.x, m.pos.z)) return null;
+  m.hurtT -= dt; m.atkCd -= dt; m.think -= dt; m.angry -= dt;
+  const at = y => getBlock(Math.floor(m.pos.x), Math.floor(y), Math.floor(m.pos.z));
+  const inL = at(m.pos.y + m.h*0.5) === liq;
+  const pIn = getBlock(Math.floor(player.pos.x), Math.floor(player.pos.y+0.5), Math.floor(player.pos.z)) === liq;
+  const aggro = mode === 'survival' && !dead && (def.hostile || (def.neutral && m.angry > 0));
+  let tx = 0, ty = 0, tz = 0, spd = def.speed, face = false;
+  if (player.riding === m) { if (m.ctrl) { tx = m.ctrl.wx; tz = m.ctrl.wz; spd = def.rideSpeed; m.ctrl = null; } }
+  else if (aggro && d3 < 18 && (pIn || def.shot)) { face = true;
+    if (def.shot) { const l = dist || 1; tx = dx/l*(dist-7); tz = dz/l*(dist-7); ty = dy*0.3;
+      if ((m.shootCd -= dt) <= 0 && d3 < 16) { shootAt(m, def.shot, def.shotDmg || 3, m.h*0.6); m.shootCd = 2 + Math.random()*1.5; } }
+    else { tx = dx; ty = dy; tz = dz; if (d3 < 1.3 + m.hw && m.atkCd <= 0) { damage(def.dmg || 2, m.pos, def.name); m.atkCd = 1.2; } } }
+  else if (m.flee > 0) { m.flee -= dt; tx = -dx; tz = -dz; spd *= 1.8; }
+  else { if (m.think <= 0) { m.think = 2 + Math.random()*3; const a = Math.random()*6.283; m.wx = Math.sin(a); m.wz = Math.cos(a); m.wy = (Math.random()-0.5)*0.7; }
+    tx = m.wx; tz = m.wz; ty = m.wy || 0; spd *= 0.6; }
+  if (def.surface || player.riding === m) ty = (SEA + 0.4 - m.h*0.5 - m.pos.y)*1.5;
+  if (inL) {
+    m.dryT = 0;
+    if (!def.surface && at(m.pos.y + m.h + 0.3) !== liq && ty > 0) ty = -0.3;
+    if (def.jumper && Math.random() < dt*0.06 && at(m.pos.y + m.h + 0.6) !== liq) { m.vel.y = 10; m.vel.x *= 1.5; m.vel.z *= 1.5; sfx.splash(); }
+    const tl = Math.hypot(tx,ty,tz); if (tl > 1) { tx /= tl; ty /= tl; tz /= tl; }
+    const k = Math.min(1, 3*dt); m.vel.x += (tx*spd - m.vel.x)*k; m.vel.z += (tz*spd - m.vel.z)*k; m.vel.y += (ty*spd*0.7 - m.vel.y)*k;
+  } else {
+    m.vel.y = Math.max(m.vel.y - 26*dt, -30);
+    if (m.onGround) { m.dryT = (m.dryT || 0) + dt; if (Math.random() < dt*3) { m.vel.y = 4; m.vel.x = (Math.random()-.5)*3; m.vel.z = (Math.random()-.5)*3; }
+      if (m.dryT > 5) { damageMob(m, 1); m.dryT = 3.5; } }
+  }
+  moveE(m, dt); if (m.hitWall) m.think = 0;
+  const fx = face ? dx : m.vel.x, fz = face ? dz : m.vel.z;
+  if (Math.hypot(fx,fz) > 0.1) { let dyaw = Math.atan2(fx,fz) - m.yaw; dyaw = Math.atan2(Math.sin(dyaw), Math.cos(dyaw)); m.yaw += dyaw*Math.min(1, dt*4); }
+  animExtra(m, dt);
+  m.group.position.copy(m.pos); m.group.rotation.y = m.yaw;
+  m.group.rotation.x = inL || m.onGround ? 0 : -Math.max(-0.6, Math.min(0.6, m.vel.y*0.06));
+  if (m.hurtT > 0) m.mat.color.setRGB(light, light*0.4, light*0.4); else m.mat.color.setScalar(liq === B.LAVA ? Math.max(light, 0.9) : light);
+  if (player.riding === m) player.pos.set(m.pos.x, m.pos.y + def.seat, m.pos.z);
+  return null;
+}
+
+// ---- chefoes dos biomas ----
+function bossNext(m, dist){
+  const mv = m.def.moves.filter(k => k !== 'summon' || (m.hp < m.def.hp*0.75 && mobs.filter(o => o.type === m.def.minion && o.dying === undefined).length < 3));
+  const k = pick(mv); m.state = k; m.stateT = {charge:1.8, leap:3, volley:1.9, rain:3, spikes:3, summon:1.1}[k]; m.shootCd = 0.25; m.marks = null;
+  if (k === 'summon' || k === 'charge') sfx.roar();
+}
+function updateBigBoss(m, dt){
+  const def = m.def;
+  if (m.dying !== undefined) { m.dying += dt; m.group.rotation.z = Math.min(1, m.dying/0.8)*Math.PI/2; m.mat.color.setRGB(light, light*0.4, light*0.4);
+    if (m.dying > 1.2) { for (let k=0;k<3;k++) burst(m.pos.x-1, m.pos.y+k*0.8, m.pos.z-1, def.fx || [0.9,0.9,0.9], 20, 2, 1, 2, 4, 4); return 'remove'; } return null; }
+  const dx = player.pos.x-m.pos.x, dy = player.pos.y-m.pos.y, dz = player.pos.z-m.pos.z, dist = Math.hypot(dx,dz), d3 = Math.hypot(dx,dy,dz);
+  if (dist > 110) return 'remove';
+  if (!loadedAt(m.pos.x, m.pos.z)) return null;
+  m.hurtT -= dt; m.atkCd -= dt; m.stateT -= dt;
+  const can = mode === 'survival' && !dead && d3 < 40;
+  if (can && d3 < 30) m.aggro = true;
+  if (!m.state) { m.state = 'walk'; m.stateT = 3; }
+  let tx = 0, tz = 0, spd = def.speed;
+  const onG = m.onGround;
+  if (!can) { m.state = 'walk'; if ((m.think -= dt) <= 0) { m.think = 3 + Math.random()*4; const a = Math.random()*6.283; m.wx = Math.sin(a); m.wz = Math.cos(a); } tx = m.wx; tz = m.wz; spd *= 0.4; }
+  else if (m.state === 'walk') { tx = dx; tz = dz;
+    if (d3 < 1.7 + m.hw && Math.abs(dy) < 2.6 && m.atkCd <= 0) { damage(def.dmg, m.pos, def.name); m.atkCd = 1.2; m.swing = 1; }
+    if (m.stateT <= 0) bossNext(m, dist); }
+  else if (m.state === 'charge') {
+    if (!m.chDir) { const l = dist || 1; m.chDir = [dx/l, dz/l]; }
+    tx = m.chDir[0]; tz = m.chDir[1]; spd *= 2.6; if (Math.random() < dt*20) burst(m.pos.x-0.5, m.pos.y, m.pos.z-0.5, def.fx || [0.8,0.75,0.7], 1, 1, .3, 1, 2, 6);
+    if (d3 < 1.9 + m.hw && m.atkCd <= 0) { damage(def.dmg + 3, m.pos, def.name); m.atkCd = 1; }
+    if (m.stateT <= 0 || (m.hitWall && m.stateT < 1.5)) { m.chDir = null; m.state = 'walk'; m.stateT = 2 + Math.random()*2; } }
+  else if (m.state === 'leap') {
+    if (!m.leapGo && onG) { m.leapGo = true; const l = dist || 1, v = Math.min(dist, 12)*1.25; m.vel.set(dx/l*v, 13, dz/l*v); m.airT = 0; }
+    else if (m.leapGo) { m.airT += dt; if (onG && m.airT > 0.3) { m.leapGo = false; shock(m.pos, 4.5, def.dmg + 1, def.fx); m.state = 'walk'; m.stateT = 2.5; } }
+    if (m.stateT <= 0) { m.leapGo = false; m.state = 'walk'; m.stateT = 2; } }
+  else if (m.state === 'volley') {
+    if ((m.shootCd -= dt) <= 0) { m.shootCd = 0.38; shootAt(m, def.shot, def.shotDmg || 4, def.eye || m.h*0.7, 16, 0.25); }
+    if (m.stateT <= 0) { m.state = 'walk'; m.stateT = 3; } }
+  else if (m.state === 'rain' || m.state === 'spikes') {
+    if (!m.marks) { m.marks = []; for (let k=0;k<6;k++) { const a = Math.random()*6.283, r = k === 0 ? 0 : 1.5 + Math.random()*4, x = player.pos.x + Math.cos(a)*r, z = player.pos.z + Math.sin(a)*r;
+        m.marks.push([x, groundY(x, z, player.pos.y), z]); } m.markT = 1.2; }
+    m.markT -= dt; const col = SHOT_COL[def.shot] || [1,1,1];
+    for (const [x,y,z] of m.marks) if (Math.random() < dt*14) burst(x-0.5, y+0.05, z-0.5, col, 1, 1, .1, 1, 1, 2);
+    if (m.markT <= 0) {
+      for (const [x,y,z] of m.marks) { burst(x-0.5, y, z-0.5, col, 14, 1, m.state === 'rain' ? 4 : 2, 1, 6, 10);
+        if (m.state === 'rain') spawnArrow(new THREE.Vector3(x, y+12, z), new THREE.Vector3(0,-26,0), false, 0, def.shot);
+        if (mode === 'survival' && Math.hypot(player.pos.x-x, player.pos.z-z) < 1.3 && Math.abs(player.pos.y-y) < 2.5) damage(def.shotDmg + 2, null, def.name); }
+      sfx.thunder(); m.marks = null; m.state = 'walk'; m.stateT = 3; } }
+  else if (m.state === 'summon') {
+    if (m.stateT <= 0) { for (let k=0;k<3;k++) { const a = Math.random()*6.283, x = m.pos.x + Math.cos(a)*2.5, z = m.pos.z + Math.sin(a)*2.5;
+        if (spotFree(Math.floor(x), Math.floor(m.pos.y+0.5), Math.floor(z), 1)) { const s = spawnMob(def.minion, x, m.pos.y + 0.5, z); s.angry = 60; burst(x-0.4, m.pos.y, z-0.4, def.fx || [1,1,1], 10, .8,.8,.8, 3); } }
+      m.state = 'walk'; m.stateT = 4; } }
+  const tl = Math.hypot(tx,tz); if (tl) { tx /= tl; tz /= tl; }
+  if (!m.leapGo) { const k = Math.min(1, (onG ? 8 : 2)*dt); m.vel.x += (tx*spd - m.vel.x)*k; m.vel.z += (tz*spd - m.vel.z)*k; }
+  m.vel.y = Math.max(m.vel.y - 28*dt, -50); if (m.hitWall && onG && tl && m.state === 'walk') m.vel.y = 9;
+  moveE(m, dt);
+  if (m.pos.y < -5) { m.pos.set(player.pos.x + 4, player.pos.y + 6, player.pos.z + 4); m.vel.set(0,0,0); }
+  const fx = can ? dx : m.vel.x, fz = can ? dz : m.vel.z;
+  if (m.state !== 'charge' && Math.hypot(fx,fz) > 0.05) { let dyaw = Math.atan2(fx,fz) - m.yaw; dyaw = Math.atan2(Math.sin(dyaw), Math.cos(dyaw)); m.yaw += dyaw*Math.min(1, dt*5); }
+  else if (m.chDir) m.yaw = Math.atan2(m.chDir[0], m.chDir[1]);
+  const hs = Math.hypot(m.vel.x, m.vel.z), amp = Math.min(1, hs/2); m.walkT += dt*(2 + hs*1.6);
+  for (const l of m.legs) l.mesh.rotation.x = Math.sin(m.walkT + l.ph)*0.6*amp;
+  m.swing = Math.max(0, m.swing - dt*3);
+  if (m.arms) { const up = m.state === 'volley' || m.state === 'rain' || m.state === 'spikes' ? -1.2 : 0;
+    m.arms[0].rotation.x = (m.armBase || 0) + up + Math.sin(m.walkT*0.5)*0.15 - m.swing*0.8; m.arms[1].rotation.x = (m.armBase || 0) + up - Math.sin(m.walkT*0.5)*0.15 - m.swing*0.8; }
+  animExtra(m, dt);
+  m.group.position.copy(m.pos); m.group.rotation.y = m.yaw;
+  if (m.hurtT > 0) m.mat.color.setRGB(light, light*0.4, light*0.4); else m.mat.color.setScalar(def.fireproof ? Math.max(light, 0.8) : light);
+  return null;
+}
+// ---- ajudantes de modelo ----
+const EYES = (x, y, z, s=.07, c='#1a1a2a') => [[s,s*1.2,.02,'#ffffff',-x,y,z],[s,s*1.2,.02,'#ffffff',x,y,z],[s*.55,s*.8,.02,c,-x,y-.008,z+.006],[s*.55,s*.8,.02,c,x,y-.008,z+.006]];
+const LEGS4 = (P, xs, zf, zb, y, box) => [[-xs,zf,0],[xs,zf,Math.PI],[-xs,zb,Math.PI],[xs,zb,0]].map(([x,z,ph]) => ({mesh:P(box,[x,y,z]), ph}));
+const LEGS2 = (P, xs, y, box) => [[-xs,0],[xs,Math.PI]].map(([x,ph]) => ({mesh:P(box,[x,y,0]), ph}));
+const TAILS = (m, P, n, box, y, z, spread, tilt) => { m.wag = []; for (let i=0;i<n;i++) { const t = P(box,[(i-(n-1)/2)*.06, y, z]); t.rotation.x = tilt - (i%3)*0.12; t.rotation.y = (i-(n-1)/2)*spread; t.userData.by = t.rotation.y; m.wag.push(t); } };
+const FOX = (m, g, mt, w, b2, tip, nt) => { const P = (b,p) => part(g,b,p,mt); m.ph = Math.random()*6;
+  m.legs = LEGS4(P, .12, .18, -.18, .28, [[.1,.28,.1,w,0,-.14,0],[.11,.06,.11,b2,0,-.26,0]]);
+  P([[.32,.28,.52,w,0,.14,0],[.28,.05,.46,b2,0,.29,0]],[0,.28,0]);
+  m.head = P([[.34,.3,.3,w,0,.1,.08],[.16,.12,.14,w,0,.02,.29],[.06,.05,.02,'#2a2a3a',0,.06,.365],[.1,.22,.06,w,-.11,.32,.04],[.1,.22,.06,w,.11,.32,.04],[.05,.14,.02,b2,-.11,.3,.075],[.05,.14,.02,b2,.11,.3,.075],[.08,.06,.04,b2,0,.26,.12], ...EYES(.08,.13,.235,.07)],[0,.58,.28]);
+  TAILS(m, P, nt, [[.11,.11,.32,w,0,0,-.16],[.15,.15,.12,tip,0,.05,-.34]], .48, -.26, nt > 6 ? 0.16 : 0.22, -0.55); };
+
+// ---- TUNDRA GELADA ----
+MOBS.snowfox = {name:'Raposa Glacial', hp:8, hw:.28, h:.75, speed:2.4, drops:[[I.LEATHER,0,1]], sound:'bark'};
+BUILD.snowfox = (m, g, mt) => FOX(m, g, mt, '#eef6ff', '#bfe0f4', '#d8eeff', 6);
+MOBS.snowball = {name:'Bolota de Neve', hostile:true, hp:12, hw:.35, h:.95, speed:2.2, ranged:true, shot:'snow', shotDmg:2, eye:.6, drops:[[B.ICE,0,1]]};
+BUILD.snowball = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const w = '#f6fbff', b2 = '#d2e6f8';
+  m.legs = LEGS2(P, .15, .14, [[.16,.14,.2,b2,0,-.07,.02]]);
+  P([[.66,.62,.62,w,0,.31,0],[.6,.1,.56,b2,0,.05,0],[.7,.08,.66,'#ffffff',0,.6,0],[.14,.04,.02,'#4a7cf0',-.15,.48,.315],[.14,.04,.02,'#4a7cf0',.15,.48,.315],
+    ...EYES(.15,.4,.312,.1,'#2a2a3a'),[.2,.06,.02,'#6a8ab8',0,.24,.312],[.08,.08,.04,'#ff9a5a',0,.32,.33]],[0,.14,0]);
+  m.arms = [P([[.12,.26,.12,b2,0,-.12,0]],[-.37,.55,0]), P([[.12,.26,.12,b2,0,-.12,0]],[.37,.55,0])]; m.armBase = -0.3; };
+MOBS.penguin = {name:'Pinguinho', hp:6, hw:.24, h:.6, speed:1.4, drops:[[I.FEATHER,0,2],[I.FISH,0,1]], sound:'cluck'};
+BUILD.penguin = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const bl = '#4a8ad8', dk = '#2a5aa8', wh = '#f4f8ff', yl = '#f2c94c'; m.ph = Math.random()*6;
+  m.legs = LEGS2(P, .08, .08, [[.1,.06,.14,yl,0,-.05,.04]]);
+  P([[.34,.32,.3,bl,0,.16,0],[.24,.26,.02,wh,0,.14,.16]],[0,.08,0]);
+  m.head = P([[.3,.24,.26,bl,0,.1,0],[.2,.1,.02,wh,0,.06,.135],[.1,.05,.12,yl,0,.04,.18],[.16,.04,.04,yl,0,.2,.12],...EYES(.07,.12,.135,.06)],[0,.4,0]);
+  m.flip = [P([[.04,.22,.12,dk,0,-.1,0]],[-.18,.34,0]), P([[.04,.22,.12,dk,0,-.1,0]],[.18,.34,0])]; };
+MOBS.penguin2 = {name:'Pinguim Capitão', neutral:true, hp:18, dmg:3, hw:.3, h:1.0, speed:1.8, drops:[[I.FEATHER,1,3],[I.FISH,0,2]], sound:'cluck'};
+BUILD.penguin2 = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const bl = '#3a6ac8', dk = '#1e3e88', wh = '#f4f8ff', yl = '#f2c94c'; m.ph = Math.random()*6;
+  m.legs = LEGS2(P, .1, .12, [[.1,.12,.12,dk,0,-.06,0],[.14,.05,.18,yl,0,-.1,.04]]);
+  P([[.44,.5,.38,bl,0,.25,0],[.3,.4,.02,wh,0,.24,.2],[.46,.06,.4,yl,0,.48,0]],[0,.12,0]);
+  m.head = P([[.36,.3,.32,bl,0,.12,0],[.24,.12,.02,wh,0,.06,.165],[.12,.06,.18,yl,0,.04,.22],[.06,.24,.06,yl,0,.38,.02],[.04,.16,.04,yl,-.07,.32,.0],[.04,.16,.04,yl,.07,.32,.0],...EYES(.08,.14,.165,.065)],[0,.62,0]);
+  m.flip = [P([[.05,.36,.14,dk,0,-.16,0],[.05,.08,.14,'#9ac0f0',0,-.02,0]],[-.24,.56,0]), P([[.05,.36,.14,dk,0,-.16,0],[.05,.08,.14,'#9ac0f0',0,-.02,0]],[.24,.56,0])]; };
+MOBS.mammoth = {name:'Mamute Lanudo', neutral:true, hp:44, dmg:6, hw:.85, h:2.1, speed:1.5, ride:true, seat:2.15, rideSpeed:7.5, rideJump:8.5, drops:[[I.LEATHER,2,4],[I.BEEF,2,4]], sound:'moo'};
+BUILD.mammoth = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const br = '#7a4e2e', dk = '#5a361e', lt = '#9a6a42', tk = '#f4f0e4', ic = '#a8dcf8';
+  m.legs = LEGS4(P, .42, .55, -.55, .9, [[.42,.9,.42,dk,0,-.45,0],[.46,.18,.46,br,0,-.12,0],[.44,.1,.44,'#3a2a20',0,-.86,0]]);
+  P([[1.5,1.1,1.9,br,0,.55,0],[1.56,.4,1.96,lt,0,.2,0],[1.2,.3,1.6,dk,0,1.15,-.1],[1.0,.25,.3,lt,0,1.0,.85],[.2,.5,.2,dk,0,.5,-1.0]],[0,.9,0]);
+  m.head = P([[.9,.8,.6,br,0,0,.2],[.92,.28,.62,lt,0,.36,.2],[.7,.22,.1,ic,0,.12,.52],[.5,.1,.08,'#d8f0ff',0,.06,.57],[.08,.08,.02,'#111',-.18,.12,.575],[.08,.08,.02,'#111',.18,.12,.575],
+    [.26,.6,.26,dk,0,-.45,.42],[.2,.3,.2,dk,0,-.8,.5],[.12,.12,.7,tk,-.36,-.3,.75],[.12,.4,.12,tk,-.36,-.05,1.05],[.12,.12,.7,tk,.36,-.3,.75],[.12,.4,.12,tk,.36,-.05,1.05]],[0,1.95,.95]); };
+MOBS.yeti = {name:'Yeti Pinheiro', hostile:true, hp:32, dmg:5, hw:.5, h:2.4, speed:1.9, drops:[[B.SPRUCE,0,3],[I.SAPPHIRE,0,1]]};
+BUILD.yeti = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const w = '#f0f4fa', s = '#d8e2ee', gr = '#3e7a5a', g2 = '#2e6248';
+  m.legs = LEGS2(P, .2, .8, [[.32,.8,.32,w,0,-.4,0],[.34,.1,.36,s,0,-.76,.02]]);
+  P([[.9,.9,.6,w,0,.45,0],[.7,.6,.02,s,0,.4,.31],[.94,.3,.64,gr,0,.92,0],[.3,.24,.3,g2,-.32,.95,.1],[.3,.24,.3,g2,.32,.95,-.1]],[0,.8,0]);
+  m.head = P([[.6,.5,.5,w,0,.25,.05],[.64,.26,.56,gr,0,.6,0],[.36,.36,.36,gr,0,.84,0],[.18,.2,.18,g2,0,1.06,0],[.36,.12,.02,s,0,.14,.31],...EYES(.12,.3,.31,.09,'#c83a3a'),[.2,.05,.02,'#5a6a8a',0,.12,.32]],[0,1.7,0]);
+  const arm = [[.28,.95,.28,w,0,-.45,0],[.32,.3,.32,gr,0,-.05,0],[.3,.14,.32,s,0,-.92,.02]];
+  m.arms = [P(arm,[-.6,1.6,0]), P(arm,[.6,1.6,0])]; m.armBase = -0.2; };
+MOBS.auralynx = {name:'Lince Aurora', neutral:true, hp:36, dmg:5, hw:.42, h:1.3, speed:3.6, ranged:true, shot:'water', shotDmg:3, eye:1.1, drops:[[I.CRYSTAL,1,2],[I.SAPPHIRE,0,1]]};
+BUILD.auralynx = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const bl = '#4a9ad8', lt = '#a8e0ff', wh = '#ffffff', pu = '#b48cf0'; m.ph = Math.random()*6;
+  m.legs = LEGS4(P, .17, .32, -.32, .62, [[.14,.62,.14,bl,0,-.31,0],[.15,.08,.16,wh,0,-.58,.01]]);
+  P([[.44,.38,.95,bl,0,.2,0],[.3,.04,.6,wh,0,.4,0],[.12,.04,.3,wh,-.16,.3,.2],[.12,.04,.3,wh,.16,.3,-.2]],[0,.62,0]);
+  m.head = P([[.4,.36,.38,bl,0,.1,.1],[.2,.16,.14,lt,0,.0,.33],[.22,.06,.02,wh,0,-.05,.405],[.12,.18,.06,'#62ecff',0,.34,.2],[.06,.24,.06,bl,-.14,.32,0],[.06,.24,.06,bl,.14,.32,0],...EYES(.1,.14,.295,.07,'#b81e3a')],[0,1.02,.5]);
+  TAILS(m, P, 2, [[.08,.06,1.0,pu,0,0,-.5],[.1,.08,.2,lt,0,0,-1.0]], .98, .3, 0.5, 0.15);
+  P([[.16,.3,.12,pu,0,0,0]],[0,1.02,.3]); };
+MOBS.aurodino = {name:'Dino Aurora', hp:40, hw:.6, h:2.6, speed:1.3, ride:true, seat:1.45, rideSpeed:6.5, rideJump:8, drops:[[I.CRYSTAL,1,3]], sound:'moo'};
+BUILD.aurodino = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const bl = '#6ab4e8', dk = '#3e84c0', be = '#f0e8d8', c1 = '#ff9ec4', c2 = '#62ecff', c3 = '#ffe14a';
+  m.legs = LEGS4(P, .32, .42, -.42, .7, [[.24,.7,.24,dk,0,-.35,0],[.26,.08,.3,'#2a4a6a',0,-.66,.03]]);
+  P([[.8,.7,1.3,bl,0,.35,0],[.7,.1,1.1,be,0,0,0],[.2,.2,.7,dk,0,.4,-.9],[.12,.12,.4,dk,0,.35,-1.35]],[0,.7,0]);
+  const neck = P([[.32,1.1,.32,bl,0,.55,0],[.22,.9,.02,be,0,.5,.17],[.46,.34,.56,bl,0,1.15,.16],[.26,.14,.02,be,0,1.04,.445],...EYES(.15,1.2,.445,.08),
+    [.06,.4,.36,c1,-.25,.9,-.1],[.06,.4,.36,c1,.25,.9,-.1],[.06,.3,.3,c2,-.25,.6,-.1],[.06,.3,.3,c2,.25,.6,-.1],[.06,.24,.26,c3,-.25,.32,-.1],[.06,.24,.26,c3,.25,.32,-.1],[.1,.3,.1,c2,0,1.42,.0]],[0,1.3,.6]);
+  neck.rotation.x = 0.2; m.head = neck; m.headBase = 0.2; };
+MOBS.glacier = {name:'Colosso Glacial', hostile:true, boss:true, custom:true, hp:320, dmg:7, hw:.9, h:3.2, speed:2.4, update:updateBigBoss,
+  moves:['leap','rain','summon','charge','volley'], shot:'snow', shotDmg:4, eye:2.4, minion:'snowball', fx:[0.75,0.9,1], warn:'O chão está congelando... o Colosso Glacial acordou!',
+  drops:[[I.AMU_DIAM,1,1],[I.DIAMOND,3,6],[I.SAPPHIRE,4,8]]};
+BUILD.glacier = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const ic = '#9ad4f4', lt = '#d8f2ff', dk = '#5aa0d0', co = '#ffffff'; m.ph = 0;
+  m.legs = LEGS2(P, .45, 1.1, [[.6,1.1,.6,ic,0,-.55,0],[.66,.2,.7,dk,0,-1.0,.03]]);
+  P([[1.7,1.5,1.0,ic,0,.75,0],[1.3,1.0,.02,lt,0,.8,.51],[1.8,.3,1.1,dk,0,1.5,0],[.5,.5,.5,lt,-.7,1.65,0],[.5,.5,.5,lt,.7,1.65,0]],[0,1.1,0]);
+  m.glowP = new THREE.MeshBasicMaterial({vertexColors:true, fog:false});
+  part(g, [[.9,.12,.02,co,0,.2,0],[.12,.12,.02,co,-.38,.4,0],[.12,.12,.02,co,.38,.4,0],[.12,.12,.02,co,0,.55,0],[.12,.12,.02,co,-.38,.0,0],[.12,.12,.02,co,.38,.0,0]],[0,1.95,.53], m.glowP);
+  m.head = P([[.9,.6,.8,ic,0,.3,0],[.94,.14,.84,dk,0,.65,0],[.14,.5,.14,lt,-.32,.85,0],[.14,.7,.14,lt,0,.95,0],[.14,.5,.14,lt,.32,.85,0],[.6,.12,.02,'#2a5a8a',0,.3,.41]],[0,2.7,0]);
+  const arm = [[.55,1.3,.55,ic,0,-.6,0],[.75,.6,.75,lt,0,-1.3,0],[.6,.2,.6,dk,0,-.05,0]];
+  m.arms = [P(arm,[-1.15,2.4,0]), P(arm,[1.15,2.4,0])]; m.armBase = 0; };
+
+// ---- MAR ----
+MOBS.hornfish = {name:'Peixe-Chifre', custom:true, update:updateSwimmer, hp:5, hw:.3, h:.5, speed:2.6, drops:[[I.FISH,1,1]]};
+BUILD.hornfish = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const o = '#ff8a4a', w = '#fff4ec', r = '#e8505a'; m.ph = Math.random()*6;
+  P([[.26,.34,.5,w,0,.25,0],[.27,.14,.3,o,0,.34,.05],[.06,.16,.2,o,0,.48,0],[.04,.04,.16,'#fff8e0',0,.32,.32],...EYES(.12,.3,.15,.07),[.3,.04,.14,o,0,.12,.05]],[0,0,0]);
+  m.fin = P([[.04,.3,.24,r,0,0,-.12],[.04,.16,.14,o,0,.12,-.28],[.04,.16,.14,o,0,-.12,-.28]],[0,.25,-.25]); };
+MOBS.hornking = {name:'Peixe-Rei Chifrudo', custom:true, update:updateSwimmer, neutral:true, hp:16, dmg:3, hw:.4, h:.8, speed:3.2, drops:[[I.FISH,1,3]]};
+BUILD.hornking = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const o = '#ff7a2a', w = '#fff0e0', k = '#2a2a3a'; m.ph = Math.random()*6;
+  P([[.36,.56,.8,o,0,.35,0],[.37,.2,.4,w,0,.2,.1],[.08,.3,.3,w,0,.72,0],[.06,.06,.36,'#f4f0e4',0,.45,.55],[.1,.1,.08,'#f4f0e4',0,.45,.4],...EYES(.17,.48,.25,.08),[.12,.04,.02,k,0,.3,.405],[.4,.06,.2,w,0,.08,0]],[0,0,0]);
+  m.fin = P([[.05,.5,.36,o,0,0,-.18],[.05,.24,.2,w,0,.2,-.4],[.05,.24,.2,w,0,-.2,-.4]],[0,.35,-.4]);
+  m.flip = [P([[.04,.2,.18,w,0,-.1,0]],[-.2,.3,.1]), P([[.04,.2,.18,w,0,-.1,0]],[.2,.3,.1])]; };
+MOBS.shrimp = {name:'Camarão Canhão', custom:true, update:updateSwimmer, hostile:true, hp:12, hw:.35, h:.6, speed:2.2, shot:'water', shotDmg:3, drops:[[I.FISH,0,2],[I.SCALE,0,1]]};
+BUILD.shrimp = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const b = '#4a8ad8', d = '#2a5aa8', r = '#e8505a', y = '#ffd54a'; m.ph = Math.random()*6;
+  P([[.34,.3,.46,b,0,.2,0],[.3,.24,.2,d,0,.18,-.3],[.24,.18,.18,b,0,.16,-.48],...EYES(.1,.34,.235,.07),[.03,.03,.3,y,-.08,.4,.3],[.03,.03,.3,y,.08,.4,.3]],[0,0,0]);
+  m.fin = P([[.3,.06,.2,r,0,0,-.1]],[0,.16,-.58]);
+  P([[.36,.32,.4,d,0,0,.1],[.3,.26,.1,r,0,0,.32],[.16,.16,.04,'#111',0,0,.38],[.4,.08,.4,y,0,.18,.1]],[.3,.28,.2]); P([[.1,.1,.18,b,0,0,0]],[-.22,.22,.22]); };
+MOBS.turtleraft = {name:'Tartaruga-Balsa', custom:true, update:updateSwimmer, surface:true, ride:true, seat:1.05, rideSpeed:8.5, hp:44, hw:.9, h:1.2, speed:1.8, drops:[[I.SCALE,1,3],[I.FISH,1,3]], sound:'moo'};
+BUILD.turtleraft = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const bl = '#4a9ad8', be = '#f0e8d0', sh = '#8a90a8', sk = '#6a7088', dk = '#2a5a98'; m.ph = Math.random()*6;
+  P([[1.5,.6,1.7,bl,0,.3,0],[1.4,.1,1.5,be,0,0,0],[1.3,.5,1.4,sh,0,.75,-.1],[.24,.4,.24,sk,-.35,1.1,0],[.24,.4,.24,sk,.35,1.1,-.3],[.24,.4,.24,sk,0,1.1,.3],[.24,.3,.24,sk,-.3,1.05,-.6],[.24,.3,.24,sk,.35,1.05,.35]],[0,0,0]);
+  const neck = P([[.34,1.0,.36,bl,0,.5,0],[.24,.8,.02,be,0,.45,.185],[.5,.42,.56,bl,0,1.1,.12],[.06,.24,.06,'#f4f0e4',0,1.42,.12],[.08,.1,.06,'#f4f0e4',-.2,1.32,.0],[.08,.1,.06,'#f4f0e4',.2,1.32,.0],...EYES(.16,1.16,.405,.08,dk),[.18,.04,.02,dk,0,1.0,.405]],[0,.4,.75]);
+  neck.rotation.x = 0.25; m.head = neck;
+  m.flip = [P([[.7,.06,.3,dk,-.35,0,0]],[-.7,.2,.4]), P([[.7,.06,.3,dk,.35,0,0]],[.7,.2,.4])]; };
+MOBS.manta = {name:'Arraia Saltadora', custom:true, update:updateSwimmer, jumper:true, hp:18, hw:.8, h:.5, speed:3.4, drops:[[I.FISH,1,2],[I.SCALE,0,1]]};
+BUILD.manta = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const d = '#2a3a6a', b = '#4a6ab0', w = '#e8f0ff', r = '#e8505a'; m.ph = Math.random()*6;
+  P([[.5,.24,.7,d,0,.15,0],[.4,.06,.6,w,0,.02,.0],[.06,.24,.06,d,-.18,.32,.34],[.06,.24,.06,d,.18,.32,.34],...EYES(.14,.2,.355,.06),[.24,.04,.02,r,0,.12,.355],[.04,.04,.7,d,0,.15,-.6]],[0,0,0]);
+  m.flip = [P([[.8,.06,.5,b,-.4,0,0],[.3,.04,.2,w,-.4,-.04,0]],[-.25,.15,0]), P([[.8,.06,.5,b,.4,0,0],[.3,.04,.2,w,.4,-.04,0]],[.25,.15,0])]; };
+// ---- TERRAS VULCANICAS ----
+const flameMat = () => new THREE.MeshBasicMaterial({vertexColors:true, fog:false});
+MOBS.ember = {name:'Brasinha', neutral:true, fireproof:true, hp:12, dmg:2, hw:.3, h:.75, speed:2.2, drops:[[I.COAL,0,2]], sound:'oink'};
+BUILD.ember = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const r = '#e8503a', o = '#ff9a3a', y = '#ffd54a', d = '#a8301e'; m.ph = Math.random()*6;
+  m.legs = LEGS2(P, .12, .14, [[.14,.14,.16,d,0,-.07,.02]]);
+  P([[.5,.46,.44,r,0,.23,0],[.36,.24,.02,o,0,.2,.225],...EYES(.11,.32,.225,.09),[.14,.04,.02,'#5a1a1a',0,.17,.226],[.08,.06,.02,y,-.2,.22,.226],[.08,.06,.02,y,.2,.22,.226]],[0,.14,0]);
+  m.glowP = flameMat(); part(g, [[.24,.2,.24,o,0,0,0],[.14,.18,.14,y,0,.14,0],[.06,.1,.06,'#fff0a0',0,.26,0]],[0,.7,0], m.glowP);
+  m.arms = [P([[.1,.2,.1,r,0,-.1,0]],[-.29,.48,0]), P([[.1,.2,.1,r,0,-.1,0]],[.29,.48,0])]; m.armBase = -0.4; };
+MOBS.lavacarp = {name:'Carpa de Fogo', custom:true, update:updateSwimmer, liquid:75, hostile:true, fireproof:true, hp:14, hw:.35, h:.55, speed:2.6, shot:'fire', shotDmg:3, drops:[[I.COAL,1,2],[I.RUBY,0,1]]};
+BUILD.lavacarp = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const d = '#3a1a1a', r = '#c83a2a', o = '#ff8a2a'; m.ph = Math.random()*6;
+  P([[.3,.36,.6,d,0,.25,0],[.31,.12,.4,r,0,.12,.05],...EYES(.14,.32,.21,.07,'#ffd04a'),[.04,.04,.1,'#f4f0e4',-.06,.12,.31],[.04,.04,.1,'#f4f0e4',.06,.12,.31]],[0,0,0]);
+  m.glowP = flameMat(); part(g, [[.06,.2,.36,o,0,.53,0],[.04,.14,.2,'#ffd04a',0,.66,-.05],[.3,.04,.2,o,0,.08,.0]],[0,0,0], m.glowP);
+  m.fin = P([[.04,.3,.28,o,0,0,-.14]],[0,.25,-.3]); };
+MOBS.firefox = {name:'Raposa de Brasa', fireproof:true, hp:8, hw:.28, h:.75, speed:2.4, drops:[[I.LEATHER,0,1]], sound:'bark'};
+BUILD.firefox = (m, g, mt) => FOX(m, g, mt, '#c8602a', '#f0a050', '#ff8a2a', 6);
+MOBS.ninefox = {name:'Raposa Nove-Chamas', neutral:true, fireproof:true, hp:30, dmg:5, hw:.36, h:1.1, speed:3.2, ranged:true, shot:'fire', shotDmg:4, eye:.9, drops:[[I.GOLD,1,2],[I.RUBY,0,1]], sound:'bark'};
+BUILD.ninefox = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const c = '#f2e0a8', d = '#d8b870', o = '#ff9a3a'; m.ph = Math.random()*6;
+  m.legs = LEGS4(P, .14, .26, -.26, .5, [[.12,.5,.12,c,0,-.25,0],[.13,.06,.14,d,0,-.47,.01]]);
+  P([[.38,.34,.78,c,0,.17,0],[.42,.14,.3,'#fff6dc',0,.3,.3]],[0,.5,0]);
+  m.head = P([[.38,.32,.34,c,0,.1,.08],[.18,.13,.16,c,0,.0,.3],[.06,.05,.02,'#3a2a1a',0,.04,.385],[.1,.3,.06,c,-.12,.36,.02],[.1,.3,.06,c,.12,.36,.02],[.2,.12,.08,'#fff6dc',0,.3,.1],...EYES(.09,.14,.255,.07,'#c83a2a')],[0,.86,.42]);
+  TAILS(m, P, 9, [[.09,.09,.5,c,0,0,-.25],[.12,.12,.12,o,0,.04,-.52]], .72, -.38, 0.13, -0.45); };
+MOBS.steamtank = {name:'Tanque de Vapor', hostile:true, fireproof:true, hp:36, dmg:5, hw:.7, h:1.7, speed:1.7, ranged:true, shot:'steam', shotDmg:4, eye:1.3, drops:[[I.IRON,1,3],[I.COAL,1,3]]};
+BUILD.steamtank = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const r = '#a8382a', d = '#6a2018', b = '#4a5a8a', y = '#ffd54a', gr = '#8a8e9a';
+  m.legs = LEGS4(P, .38, .4, -.4, .6, [[.28,.6,.3,d,0,-.3,0],[.3,.08,.34,'#2a1a1a',0,-.56,.02]]);
+  P([[1.0,.8,1.2,r,0,.4,0],[.9,.2,1.0,b,0,.88,0],[.4,.4,.4,gr,0,1.15,-.1],[.3,.1,.3,'#d8d8e0',0,1.38,-.1]],[0,.6,0]);
+  m.head = P([[.6,.5,.5,r,0,.1,.1],[.5,.14,.02,b,0,.3,.36],...EYES(.15,.12,.355,.09,'#2a2a3a'),[.2,.06,.02,'#2a1a1a',0,-.06,.356],[.1,.3,.1,y,-.2,.42,.0],[.1,.3,.1,y,.2,.42,.0]],[0,1.4,.7]);
+  m.arms = [P([[.3,.3,.7,gr,0,0,.3],[.2,.2,.04,'#2a2a2a',0,0,.66]],[-.62,1.1,.2]), P([[.3,.3,.7,gr,0,0,.3],[.2,.2,.04,'#2a2a2a',0,0,.66]],[.62,1.1,.2])]; m.armBase = 0; };
+MOBS.dragon = {name:'Dragão de Brasa', hostile:true, fireproof:true, custom:true, update:updateFloater, hp:30, hw:.6, h:1.2, speed:5, shot:'fire', shotDmg:4, drops:[[I.SCALE,1,3],[I.RUBY,0,2]]};
+BUILD.dragon = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const o = '#f08a3a', c = '#f8d8a0', t = '#3aa8a0', y = '#ffd54a'; m.ph = Math.random()*6;
+  m.body = P([[.6,.6,1.0,o,0,0,0],[.44,.5,.02,c,0,-.02,.51],[.24,.24,.8,o,0,-.05,-.8]],[0,.5,0]);
+  part(m.body, [[.44,.4,.5,o,0,.1,.3],[.3,.24,.3,o,0,.05,.6],...EYES(.13,.2,.555,.07,'#2a5a3a'),[.06,.22,.06,c,-.14,.42,.4],[.06,.22,.06,c,.14,.42,.4]],[0,.3,.4], mt);
+  const fl = flameMat(); m.glowP = fl; part(m.body, [[.24,.3,.24,'#ff6a1a',0,0,0],[.14,.24,.14,y,0,.12,0]],[0,0,-1.25], fl);
+  m.flapW = [part(m.body,[[1.1,.06,.7,t,-.55,0,0],[.06,.1,.7,o,-.05,.04,0]],[-.3,.25,0], mt), part(m.body,[[1.1,.06,.7,t,.55,0,0],[.06,.1,.7,o,.05,.04,0]],[.3,.25,0], mt)]; };
+MOBS.magmar = {name:'Canhoneiro de Magma', hostile:true, boss:true, custom:true, fireproof:true, hp:340, dmg:7, hw:.8, h:2.8, speed:2.2, update:updateBigBoss,
+  moves:['volley','rain','leap','summon','volley'], shot:'fire', shotDmg:4, eye:2.0, minion:'ember', fx:[1,0.5,0.1], warn:'A terra treme e ferve... o Canhoneiro de Magma chegou!',
+  drops:[[I.AMU_RUBY,1,1],[I.RUBY,4,8],[I.GOLD,4,8]]};
+BUILD.magmar = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const r = '#d8402a', y = '#ffc84a', d = '#8a2418', k = '#3a2a2a', p = '#ff8aa0';
+  m.legs = LEGS2(P, .35, .9, [[.42,.9,.46,y,0,-.45,0],[.46,.14,.56,d,0,-.84,.06]]);
+  P([[1.3,1.2,1.0,y,0,.6,0],[1.0,.8,.02,r,0,.6,.51],[1.34,.16,1.04,r,0,.15,0],[1.34,.16,1.04,r,0,1.05,0]],[0,.9,0]);
+  m.head = P([[.7,.6,.6,y,0,.3,.05],[.4,.1,.02,k,0,.22,.36],...EYES(.17,.42,.355,.09,'#2a2a2a'),[.18,.12,.02,p,-.26,.22,.356],[.18,.12,.02,p,.26,.22,.356]],[0,2.1,0]);
+  m.glowP = flameMat(); part(g, [[.5,.3,.5,'#ff6a1a',0,0,0],[.3,.36,.3,y,0,.2,0],[.12,.2,.12,'#fff0a0',0,.42,0]],[0,2.85,0], m.glowP);
+  const arm = [[.5,1.1,.5,r,0,-.5,0],[.62,.62,.62,k,0,-1.1,0],[.34,.34,.04,'#ff6a1a',0,-1.1,.32]];
+  m.arms = [P(arm,[-.95,2.0,0]), P(arm,[.95,2.0,0])]; m.armBase = -1.2; };
+
+// ---- PLANICIES ----
+MOBS.mantis = {name:'Louva-Lâmina', hostile:true, dayNeutral:true, hp:22, dmg:5, hw:.35, h:1.7, speed:3.3, drops:[[I.STRING,0,2],[I.SCALE,0,1]]};
+BUILD.mantis = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const gr = '#6ac85a', dk = '#3e8a3a', bl = '#e4ecf0', cr = '#f2e8b0';
+  m.legs = LEGS2(P, .16, .7, [[.12,.7,.14,dk,0,-.35,0],[.16,.06,.24,dk,0,-.68,.06]]);
+  P([[.4,.5,.36,gr,0,.25,0],[.32,.4,.02,cr,0,.22,.185],[.34,.3,.8,dk,0,.1,-.5]],[0,.7,0]);
+  m.wag = [P([[.05,.6,.7,'#c8f0d0',0,.0,-.3]],[-.2,1.05,-.1]), P([[.05,.6,.7,'#c8f0d0',0,.0,-.3]],[.2,1.05,-.1])]; m.wag.forEach((w,i) => { w.rotation.z = (i?-1:1)*0.4; w.userData.by = 0; });
+  m.head = P([[.4,.3,.36,gr,0,.15,.05],[.12,.12,.04,'#2a2a2a',-.14,.2,.22],[.12,.12,.04,'#2a2a2a',.14,.2,.22],[.04,.3,.04,dk,-.08,.42,0],[.04,.3,.04,dk,.08,.42,0],[.2,.06,.04,dk,0,.04,.22]],[0,1.38,.05]);
+  const arm = [[.12,.5,.12,gr,0,-.2,0],[.06,.7,.18,bl,0,-.55,.08],[.04,.7,.06,'#a8b4c0',0,-.55,.18]];
+  m.arms = [P(arm,[-.27,1.32,.1]), P(arm,[.27,1.32,.1])]; m.armBase = -1.1; };
+MOBS.applet = {name:'Maçãzinha', hp:5, hw:.25, h:.55, speed:1.2, drops:[[I.APPLE,1,2]], sound:'cluck'};
+BUILD.applet = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const r = '#e8384f', d = '#b81e3a', gr = '#62b45a', y = '#f6e8a0';
+  P([[.46,.42,.46,r,0,.21,0],[.48,.1,.48,d,0,.02,0],[.06,.14,.06,'#6a4a2a',0,.48,0],[.2,.04,.12,gr,.1,.5,0]],[0,0,0]);
+  m.head = P([[.2,.18,.18,y,0,0,0],[.06,.06,.02,'#111',-.05,.03,.095],[.06,.06,.02,'#111',.05,.03,.095],[.1,.03,.02,'#c87a4a',0,-.05,.095]],[0,.26,.2]); };
+MOBS.syrupapple = {name:'Maçã Melada', hp:14, hw:.38, h:1.1, speed:1.0, drops:[[I.APPLE,2,4]], sound:'moo'};
+BUILD.syrupapple = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const r = '#d82a3a', d = '#a81e2a', gr = '#4a9a4a', sy = '#ffb83a', ys = '#ffe08a';
+  P([[.76,.66,.76,r,0,.33,0],[.78,.14,.78,d,0,.04,0],[.3,.1,.3,gr,0,.72,0],[.08,.2,.08,'#6a4a2a',0,.84,0],[.36,.06,.2,gr,.2,.9,0],[.5,.3,.02,ys,0,.42,.385]],[0,0,0]);
+  const neck = P([[.24,.5,.24,sy,0,.25,0],[.32,.3,.34,sy,0,.6,.06],[.2,.1,.02,ys,0,.52,.235],...EYES(.08,.66,.235,.07),[.18,.08,.1,sy,0,.82,-.06]],[0,.62,.28]);
+  neck.rotation.x = 0.1; m.head = neck; m.headBase = 0.1; };
+MOBS.palmwalk = {name:'Coqueiro Andante', neutral:true, hp:32, dmg:4, hw:.45, h:2.8, speed:1.4, drops:[[B.LOG,1,3],[I.APPLE,1,2]], sound:'hmm'};
+BUILD.palmwalk = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const t = '#c8a070', d = '#9a7448', l = '#5ab45a', l2 = '#3e8a3a', nut = '#f0d870';
+  m.legs = LEGS2(P, .2, .45, [[.24,.45,.3,d,0,-.22,.02],[.3,.08,.4,'#6a4a2a',0,-.42,.06]]);
+  P([[.6,1.4,.55,t,0,.7,0],[.62,.1,.57,d,0,.3,0],[.62,.1,.57,d,0,.7,0],[.62,.1,.57,d,0,1.1,0]],[0,.45,0]);
+  m.head = P([[1.8,.1,.4,l,0,.15,0],[.4,.1,1.8,l,0,.18,0],[1.2,.08,1.2,l2,0,.26,0],
+    [.34,.32,.32,nut,-.28,-.12,.18],[.34,.32,.32,nut,.28,-.12,.18],[.34,.32,.32,nut,0,-.12,-.18],
+    ...EYES(.08,-.08,.345,.06).map(e => [e[0],e[1],e[2],e[3],e[4]-.28,e[5],e[6]]),...EYES(.08,-.08,.345,.06).map(e => [e[0],e[1],e[2],e[3],e[4]+.28,e[5],e[6]]),
+    [.14,.04,.02,'#6a3a2a',-.28,-.2,.345],[.14,.04,.02,'#6a3a2a',.28,-.2,.345]],[0,2.3,0]);
+  m.arms = [P([[.14,.5,.14,d,0,-.22,0]],[-.36,1.5,0]), P([[.14,.5,.14,d,0,-.22,0]],[.36,1.5,0])]; m.armBase = -0.3; };
+MOBS.beetle = {name:'Besouro Pinça', hostile:true, dayNeutral:true, hp:24, dmg:5, hw:.5, h:1.0, speed:2.6, drops:[[I.SCALE,0,2],[I.STRING,0,1]]};
+BUILD.beetle = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const b = '#8a5a3a', d = '#5a3a22', s = '#c8b8a0', k = '#2a1a12';
+  m.legs = LEGS4(P, .38, .25, -.25, .34, [[.08,.36,.08,k,0,-.18,0]]);
+  P([[.8,.5,1.0,b,0,.25,0],[.04,.5,.9,k,0,.26,-.03],[.84,.1,1.02,d,0,.04,0]],[0,.34,0]);
+  m.head = P([[.5,.3,.3,d,0,.1,.1],...EYES(.14,.16,.255,.06,'#ff3a3a'),[.08,.5,.08,s,-.18,.42,.2],[.08,.5,.08,s,.18,.42,.2],[.12,.08,.08,s,-.12,.66,.25],[.12,.08,.08,s,.12,.66,.25],[.04,.06,.08,s,-.2,.3,.27],[.04,.06,.08,s,.2,.3,.27]],[0,.56,.5]); };
+MOBS.stripespider = {name:'Aranha Listrada', hostile:true, hp:14, dmg:2, poison:true, climb:true, hw:.5, h:.6, speed:4, drops:[[I.STRING,1,3]]};
+BUILD.stripespider = (m, g, mt) => { const c = '#6ac85a', y = '#ffe14a', k = '#2a2a2a', r = '#e8384f';
+  part(g,[[.6,.4,.7,c,0,0,-.2],[.62,.08,.1,y,0,.1,-.2],[.62,.08,.1,k,0,.1,-.05],[.62,.08,.1,y,0,.1,-.4],[.3,.06,.04,r,0,.12,.16],[.4,.3,.36,c,0,-.02,.3],...EYES(.1,.04,.485,.06,'#c81e1e'),[.08,.06,.02,'#f0f0f0',-.05,-.1,.485],[.08,.06,.02,'#f0f0f0',.05,-.1,.485]],[0,.35,0],mt);
+  m.slegs = [];
+  for (const side of [-1,1]) for (let i=0;i<4;i++) { const l = part(g,[[.6,.06,.06,i%2?y:k,side*.3,0,0]],[side*.25,.35,.25-i*.18],mt);
+    l.rotation.z = side * -0.45; l.userData.ph = i*1.3 + (side>0?Math.PI:0); l.userData.by = side*(i-1.5)*0.2; m.slegs.push(l); } };
+MOBS.sproutfrog = {name:'Sapo Broto', hp:10, hop:true, hw:.3, h:.65, speed:2.0, drops:[[I.SEEDS,1,3]], sound:'cluck'};
+BUILD.sproutfrog = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const t = '#62c8b0', d = '#3a9a88', gr = '#4a9a3a', l = '#7ad06a', r = '#e8384f';
+  P([[.46,.3,.5,t,0,.15,0],[.12,.08,.2,d,-.2,.04,.1],[.12,.08,.2,d,.2,.04,.1],[.16,.1,.28,d,-.22,.04,-.12],[.16,.1,.28,d,.22,.04,-.12],[.06,.06,.02,d,-.1,.22,.251],[.06,.06,.02,d,.1,.22,.251]],[0,0,0]);
+  m.head = P([[.4,.24,.26,t,0,.05,.1],...EYES(.12,.16,.235,.09,r),[.22,.03,.02,d,0,-.02,.235]],[0,.25,.22]);
+  m.glowP = null; P([[.34,.24,.34,gr,0,.12,0],[.2,.14,.2,l,0,.28,0],[.1,.1,.1,gr,0,.38,0],[.36,.06,.14,l,0,.2,0],[.14,.06,.36,l,0,.2,0]],[0,.28,-.06]);
+  m.legs = []; };
+MOBS.mantisq = {name:'Rainha Louva-Lâmina', hostile:true, boss:true, custom:true, hp:300, dmg:7, hw:.8, h:2.9, speed:3.4, update:updateBigBoss,
+  moves:['charge','leap','summon','volley','charge'], shot:'leaf', shotDmg:4, eye:2.2, minion:'mantis', fx:[0.5,0.9,0.4], warn:'O capim está zumbindo... a Rainha Louva-Lâmina apareceu!',
+  drops:[[I.AMU_SAPH,1,1],[I.SAPPHIRE,3,6],[I.DIAMOND,1,3]]};
+BUILD.mantisq = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const gr = '#4ab04a', dk = '#2a7a3a', bl = '#e4ecf0', cr = '#ffe14a', pu = '#b48cf0';
+  m.legs = LEGS2(P, .3, 1.2, [[.2,1.2,.24,dk,0,-.6,0],[.26,.08,.4,dk,0,-1.16,.1]]);
+  P([[.8,1.0,.7,gr,0,.5,0],[.6,.8,.02,cr,0,.45,.36],[.7,.6,1.6,dk,0,.2,-1.0],[.72,.06,1.62,pu,0,.52,-1.0]],[0,1.2,0]);
+  m.wag = [P([[.06,1.2,1.4,'#d8f8e0',0,0,-.6]],[-.35,2.0,-.2]), P([[.06,1.2,1.4,'#d8f8e0',0,0,-.6]],[.35,2.0,-.2])]; m.wag.forEach((w,i) => { w.rotation.z = (i?-1:1)*0.5; w.userData.by = 0; });
+  m.head = P([[.7,.5,.6,gr,0,.25,.05],[.22,.22,.04,'#2a2a2a',-.24,.32,.36],[.22,.22,.04,'#2a2a2a',.24,.32,.36],[.5,.1,.04,dk,0,.06,.37],[.08,.6,.08,cr,-.2,.7,0],[.08,.6,.08,cr,.2,.7,0],[.5,.14,.14,cr,0,.56,-.05]],[0,2.3,.1]);
+  const arm = [[.2,.9,.2,gr,0,-.35,0],[.1,1.3,.3,bl,0,-1.0,.15],[.06,1.3,.08,'#a8b4c0',0,-1.0,.32]];
+  m.arms = [P(arm,[-.5,2.2,.2]), P(arm,[.5,2.2,.2])]; m.armBase = -1.0; };
+// ---- MONTANHAS ----
+MOBS.aurajackal = {name:'Chacal Aura', neutral:true, hp:32, dmg:5, hw:.3, h:1.8, speed:3.0, ranged:true, shot:'aura', shotDmg:4, eye:1.4, drops:[[I.SAPPHIRE,0,2],[I.BONE,0,2]], sound:'bark'};
+BUILD.aurajackal = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const bl = '#3a6ac8', k = '#22222e', cr = '#f2e0a0', w = '#e8eef8', s = '#d8dce8';
+  m.legs = LEGS2(P, .12, .8, [[.16,.8,.18,k,0,-.4,0],[.2,.08,.28,bl,0,-.76,.05]]);
+  P([[.48,.62,.32,bl,0,.31,0],[.3,.34,.02,cr,0,.4,.165],[.08,.1,.14,s,0,.4,.24],[.5,.12,.34,k,0,.02,0]],[0,.8,0]);
+  m.head = P([[.36,.34,.36,bl,0,.15,.02],[.22,.16,.2,k,0,.06,.25],[.06,.05,.02,'#111',0,.1,.355],[.14,.06,.02,k,0,.22,.205],...EYES(.09,.2,.205,.07,'#c81e1e'),[.08,.3,.06,bl,-.12,.42,-.02],[.08,.3,.06,bl,.12,.42,-.02],
+    [.06,.24,.06,k,-.16,.06,-.2],[.06,.24,.06,k,.16,.06,-.2]],[0,1.42,0]);
+  const arm = [[.14,.5,.14,bl,0,-.22,0],[.16,.16,.16,w,0,-.5,0],[.04,.08,.1,s,0,-.5,.1]];
+  m.arms = [P(arm,[-.32,1.36,0]), P(arm,[.32,1.36,0])]; m.armBase = -0.2;
+  TAILS(m, P, 1, [[.14,.14,.5,bl,0,0,-.25]], .85, -.15, 0, -0.5); };
+MOBS.rexkid = {name:'Rexinho', neutral:true, hp:18, dmg:3, hw:.35, h:1.1, speed:2.6, drops:[[I.BEEF,1,2],[I.BONE,0,1]], sound:'oink'};
+BUILD.rexkid = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const b = '#a86a4a', d = '#7a4a32', w = '#f0e8d8', y = '#ffd54a';
+  m.legs = LEGS2(P, .14, .42, [[.16,.42,.2,d,0,-.21,0],[.2,.06,.3,d,0,-.4,.05]]);
+  P([[.42,.4,.56,b,0,.2,0],[.3,.3,.02,w,0,.18,.285],[.24,.2,.5,b,0,.18,-.5]],[0,.42,0]);
+  m.head = P([[.56,.44,.6,b,0,.18,.2],[.5,.12,.5,'#c83a3a',0,.42,.12],[.56,.1,.04,w,0,.02,.51],...EYES(.18,.26,.505,.08,y)],[0,.82,.15]);
+  m.arms = [P([[.06,.14,.06,d,0,-.06,0]],[-.2,.66,.26]), P([[.06,.14,.06,d,0,-.06,0]],[.2,.66,.26])]; m.armBase = -0.6; };
+MOBS.rexking = {name:'Rex Coroado', hostile:true, hp:56, dmg:8, hw:.8, h:2.6, speed:2.6, drops:[[I.BEEF,2,4],[I.BONE,1,3],[I.DIAMOND,0,1]], sound:'oink'};
+BUILD.rexking = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const b = '#6a3a2a', d = '#4a261a', r = '#c83a2a', w = '#f4f0e8';
+  m.legs = LEGS2(P, .34, 1.0, [[.36,1.0,.46,d,0,-.5,0],[.4,.1,.64,d,0,-.96,.1]]);
+  P([[.9,.9,1.3,b,0,.45,0],[.7,.6,.02,'#c8a888',0,.4,.66],[.5,.5,1.3,b,0,.4,-1.2],[.3,.3,.8,d,0,.35,-2.1]],[0,1.0,0]);
+  m.head = P([[.9,.7,1.1,b,0,.3,.4],[.86,.14,.1,w,0,.0,.96],[.96,.14,.96,r,0,.7,.3],...EYES(.3,.42,.955,.1,'#ffd54a'),
+    [.12,.5,.12,w,-.5,.6,-.1],[.12,.5,.12,w,.5,.6,-.1],[.12,.4,.12,w,-.56,.4,-.3],[.12,.4,.12,w,.56,.4,-.3],[.5,.5,.12,w,0,.6,-.2]],[0,2.0,.5]);
+  m.arms = [P([[.1,.3,.1,d,0,-.12,0]],[-.4,1.6,.6]), P([[.1,.3,.1,d,0,-.12,0]],[.4,1.6,.6])]; m.armBase = -0.6; };
+MOBS.armadillo = {name:'Tatu-Espinho', neutral:true, hp:22, dmg:4, hw:.4, h:.8, speed:2.0, drops:[[I.SCALE,0,2],[I.BONE,0,1]], sound:'oink'};
+BUILD.armadillo = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const s = '#e8d098', b = '#8a5a3a', d = '#5a3a22', w = '#f4f0e4';
+  m.legs = LEGS4(P, .2, .2, -.2, .22, [[.12,.22,.12,s,0,-.11,0],[.04,.06,.1,w,0,-.2,.08]]);
+  P([[.56,.4,.7,s,0,.2,0],[.6,.14,.74,b,0,.44,0],...[-.2,0,.2].flatMap(z => [[.08,.24,.08,b,-.18,.56,z],[.08,.3,.08,b,0,.6,z],[.08,.24,.08,b,.18,.56,z]])],[0,.22,0]);
+  m.head = P([[.34,.28,.3,s,0,.1,.12],[.16,.1,.12,s,0,.04,.32],...EYES(.09,.15,.275,.06),[.06,.16,.06,s,-.12,.3,.05],[.06,.16,.06,s,.12,.3,.05]],[0,.42,.3]); };
+MOBS.menhir = {name:'Menir Andante', hp:60, hw:.5, h:2.6, speed:0.8, drops:[[B.COBBLE,2,4],[B.SALT,0,2]], sound:'hmm'};
+BUILD.menhir = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const s = '#9a9aa6', d = '#7a7a86', ms = '#7ab86a';
+  m.legs = LEGS2(P, .26, .3, [[.36,.3,.5,d,0,-.15,.05]]);
+  P([[.9,2.0,.8,s,0,1.0,0],[.92,.2,.82,d,0,.4,0],[.92,.2,.82,d,0,1.5,0],[.94,.14,.84,ms,0,2.0,0],[.4,.14,.4,ms,.2,2.1,.1],[.4,.06,.02,'#3a3a46',0,1.2,.41],...EYES(.18,1.32,.41,.1,'#5a5a6a')],[0,.3,0]); };
+MOBS.saltgolem = {name:'Gigante de Sal', hostile:true, hp:44, dmg:6, hw:.55, h:2.5, speed:1.6, drops:[[B.SALT,1,3],[B.COBBLE,1,2]]};
+BUILD.saltgolem = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const b = '#8a5a3a', d = '#6a4228', w = '#fafafa', y = '#ffb83a';
+  m.legs = LEGS2(P, .24, .8, [[.36,.8,.4,b,0,-.4,0],[.4,.12,.44,d,0,-.75,.02]]);
+  P([[1.0,1.0,.7,b,0,.5,0],[.04,1.0,.72,d,-.2,.5,0],[.04,1.0,.72,d,.2,.5,0],[1.02,.06,.72,d,0,.5,0],[.5,.5,.5,w,-.4,1.1,0],[.5,.6,.5,w,.4,1.15,0],[.3,.4,.3,w,.4,1.5,0]],[0,.8,0]);
+  m.head = P([[.6,.5,.5,b,0,.25,.05],[.5,.12,.02,'#2a1a12',0,.3,.31],[.1,.08,.02,y,-.12,.3,.32],[.1,.08,.02,y,.12,.3,.32],[.4,.3,.4,w,0,.6,0]],[0,1.85,.05]);
+  const arm = [[.34,1.0,.34,b,0,-.45,0],[.4,.3,.4,w,0,-.95,0]];
+  m.arms = [P(arm,[-.68,1.7,0]), P(arm,[.68,1.7,0])]; m.armBase = 0; };
+MOBS.moonbear = {name:'Urso Lunar', neutral:true, hp:54, dmg:8, hw:.75, h:1.9, speed:2.2, drops:[[I.LEATHER,1,3],[I.BEEF,1,3],[I.GOLD,0,2]], sound:'moo'};
+BUILD.moonbear = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const b = '#4a3426', d = '#2e2018', y = '#f2d860', t = '#c8b8a0';
+  m.legs = LEGS4(P, .4, .5, -.5, .8, [[.4,.8,.42,b,0,-.4,0],[.44,.1,.5,d,0,-.76,.05],[.06,.06,.08,t,-.12,-.78,.3],[.06,.06,.08,t,.12,-.78,.3]]);
+  P([[1.2,1.0,1.6,b,0,.5,0],[1.22,.3,1.62,d,0,.2,0],[.8,.3,.8,b,0,1.05,-.2]],[0,.8,0]);
+  m.head = P([[.8,.7,.6,b,0,.2,.2],[.4,.3,.24,t,0,.05,.55],[.12,.1,.02,'#111',0,.12,.675],...EYES(.2,.32,.505,.08),[.2,.2,.1,b,-.36,.6,.1],[.2,.2,.1,b,.36,.6,.1],
+    [.34,.08,.02,y,0,.52,.505],[.08,.2,.02,y,-.16,.4,.505],[.08,.2,.02,y,.16,.4,.505]],[0,1.65,.85]); };
+MOBS.kangaroo = {name:'Canguru Mãe', neutral:true, hp:34, dmg:5, hw:.4, h:2.0, speed:2.6, hop:true, drops:[[I.LEATHER,1,2],[I.BEEF,0,2]], sound:'oink'};
+BUILD.kangaroo = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const b = '#a8845a', d = '#7a5a3a', c = '#e8d0a8', k = '#3a2a1a';
+  m.legs = LEGS2(P, .2, .7, [[.24,.7,.4,b,0,-.35,.05],[.24,.08,.56,d,0,-.66,.15]]);
+  P([[.7,.9,.6,b,0,.45,0],[.5,.6,.02,c,0,.35,.31],[.4,.3,.1,c,0,.25,.36],[.24,.22,.2,b,0,.45,.42],[.06,.06,.02,k,-.05,.5,.525],[.06,.06,.02,k,.05,.5,.525],[.24,.24,1.0,b,0,.2,-.7]],[0,.7,0]);
+  m.head = P([[.4,.4,.44,b,0,.2,.05],[.24,.2,.2,c,0,.1,.3],[.06,.05,.02,k,0,.14,.405],...EYES(.12,.28,.275,.07),[.1,.32,.08,b,-.14,.5,-.06],[.1,.32,.08,b,.14,.5,-.06]],[0,1.6,.1]);
+  m.arms = [P([[.1,.4,.1,d,0,-.18,0]],[-.3,1.4,.2]), P([[.1,.4,.1,d,0,-.18,0]],[.3,1.4,.2])]; m.armBase = -0.5; };
+MOBS.titan = {name:'Titã Rubro', hostile:true, hp:100, dmg:9, hw:1.1, h:3.3, speed:1.8, drops:[[I.RUBY,2,5],[I.DIAMOND,1,2],[B.MAGMA,1,3]]};
+BUILD.titan = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const r = '#c8382a', d = '#8a2418', k = '#4a4a56', w = '#f4f0e8', y = '#ffd54a';
+  m.legs = LEGS2(P, .55, 1.2, [[.6,1.2,.7,r,0,-.6,0],[.66,.16,.9,d,0,-1.12,.12],[.1,.1,.14,w,-.2,-1.14,.56],[.1,.1,.14,w,.2,-1.14,.56]]);
+  P([[1.6,1.5,1.6,r,0,.75,0],[1.0,1.0,.02,'#e8a87a',0,.7,.81],[.6,.4,.6,k,-.5,1.6,-.3],[.6,.5,.6,k,.4,1.65,-.4],[.7,.7,1.6,r,0,.5,-1.5],[.5,.5,.12,k,0,.7,-1.3]],[0,1.2,0]);
+  m.glowP = flameMat(); part(g, [[.06,.9,.02,'#ff8a3a',-.5,.0,0],[.06,.9,.02,'#ff8a3a',.5,.0,0],[1.0,.06,.02,'#ff8a3a',0,.4,0]],[0,2.0,.82], m.glowP);
+  m.head = P([[1.0,.7,1.0,r,0,.3,.3],[.9,.14,.1,w,0,0,.81],...EYES(.3,.45,.805,.12,y),[.5,.4,.3,k,0,.75,0],[.16,.5,.16,w,-.46,.7,-.1],[.16,.5,.16,w,.46,.7,-.1]],[0,2.7,.5]);
+  const arm = [[.4,.9,.4,r,0,-.4,0],[.46,.2,.46,k,0,-.05,0],[.1,.24,.1,w,-.12,-.92,.1],[.1,.24,.1,w,.12,-.92,.1]];
+  m.arms = [P(arm,[-1.0,2.4,.3]), P(arm,[1.0,2.4,.3])]; m.armBase = -0.4; };
+MOBS.cell = {name:'Célula Verde', hostile:true, hp:6, dmg:2, hw:.25, h:.5, speed:3.2, hop:true, drops:[[I.URANIUM,0,1]]};
+BUILD.cell = (m, g, mt) => { m.glowP = flameMat(); part(g,[[.42,.4,.42,'#3ae07a',0,.2,0],[.2,.2,.02,'#d8ffe0',0,.24,.215],[.08,.08,.02,'#1a6a3a',0,.24,.225],[.44,.06,.44,'#1a8a4a',0,.02,0]],[0,0,0], m.glowP); m.legs = []; };
+MOBS.wyrm = {name:'Guardiã Esmeralda', hostile:true, boss:true, custom:true, hp:360, dmg:8, hw:.9, h:3.0, speed:3.2, update:updateBigBoss,
+  moves:['leap','spikes','summon','charge','volley'], shot:'green', shotDmg:5, eye:2.4, minion:'cell', fx:[0.3,1,0.5], warn:'As pedras brilham verde... a Guardiã Esmeralda desceu da montanha!',
+  drops:[[I.AMU_URAN,1,1],[I.URANIUM,3,6],[I.DIAMOND,2,4]]};
+BUILD.wyrm = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const k = '#1e2228', d = '#2e343c', w = '#f0f0f4'; m.ph = 0;
+  m.legs = LEGS4(P, .45, .7, -.7, 1.1, [[.36,1.1,.4,k,0,-.55,0],[.4,.12,.56,d,0,-1.06,.08]]);
+  P([[1.1,.9,2.0,k,0,.45,0],[1.14,.2,2.04,d,0,.95,0],[.5,.5,1.4,k,0,.4,-1.6],[.3,.3,1.0,k,0,.35,-2.6]],[0,1.1,0]);
+  m.glowP = flameMat();
+  part(g, [[.4,.08,.4,'#3ae07a',0,0,.5],[.4,.08,.4,'#3ae07a',0,0,-.1],[.4,.08,.4,'#3ae07a',0,0,-.7],[.3,.08,.3,'#3ae07a',0,-.3,-1.5],[.06,.4,.4,'#3ae07a',-.57,-.5,.2],[.06,.4,.4,'#3ae07a',.57,-.5,.2]],[0,2.1,0], m.glowP);
+  const neck = P([[.5,1.4,.5,k,0,.7,0],[.8,.6,.9,k,0,1.5,.25],[.6,.14,.2,d,0,1.3,.7],[.1,.1,.02,'#3ae07a',-.25,1.6,.705],[.1,.1,.02,'#3ae07a',.25,1.6,.705],
+    [.8,.06,.4,w,0,1.86,.1],[.06,.6,.6,w,-.42,1.7,0],[.06,.6,.6,w,.42,1.7,0],[.2,.2,.2,'#3ae07a',0,.9,.26]],[0,1.6,1.0]);
+  neck.rotation.x = 0.25; m.head = neck; };
+
+// ---- CAVERNAS ----
+MOBS.swordwolf = {name:'Lobo Espada', neutral:true, hp:34, dmg:6, hw:.4, h:1.2, speed:3.6, drops:[[I.SAPPHIRE,1,2],[I.IRON,0,2]], sound:'bark'};
+BUILD.swordwolf = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const b = '#4a7cd8', d = '#2a4a98', r = '#c83a4a', y = '#ffd54a', s = '#e8eef8', w = '#f4f4fa';
+  m.legs = LEGS4(P, .16, .34, -.34, .6, [[.14,.6,.14,b,0,-.3,0],[.16,.08,.18,d,0,-.56,.02]]);
+  P([[.44,.42,1.0,b,0,.21,0],[.5,.5,.4,r,0,.3,.36],[.46,.06,.9,d,0,.44,-.05]],[0,.6,0]);
+  m.head = P([[.4,.36,.4,b,0,.1,.1],[.22,.18,.2,b,0,.02,.36],[.06,.05,.02,'#111',0,.06,.465],...EYES(.11,.16,.305,.07,y),[.14,.3,.08,r,-.12,.36,.0],[.14,.3,.08,r,.12,.36,.0],
+    [1.3,.1,.06,s,.25,-.06,.36],[.06,.24,.1,y,-.38,-.06,.36],[.3,.12,.12,'#6a4a2a',-.55,-.06,.36]],[0,1.0,.55]);
+  TAILS(m, P, 1, [[.14,.14,.5,b,0,0,-.25],[.16,.16,.1,w,0,0,-.52]], .9, -.5, 0, -0.5); };
+MOBS.steeltower = {name:'Torre de Aço', hostile:true, hp:46, dmg:6, hw:.55, h:2.9, speed:1.4, ranged:true, shot:'rock', shotDmg:4, eye:2.3, drops:[[I.IRON,2,4],[I.GOLD,0,2]]};
+BUILD.steeltower = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const s = '#8a90a8', d = '#5a6078', l = '#ffe880', k = '#2a2e3a', r = '#d8404a';
+  m.legs = LEGS2(P, .22, .7, [[.3,.7,.34,d,0,-.35,0],[.34,.08,.46,k,0,-.66,.06]]);
+  P([[.8,1.4,.6,s,0,.7,0],...[.3,.6,.9,1.2].flatMap(y => [[.12,.1,.02,l,-.2,y,.31],[.12,.1,.02,l,0,y,.31],[.12,.1,.02,l,.2,y,.31]]),[.4,.4,1.2,d,0,.3,-.8],[.3,.3,.8,s,0,.25,-1.6]],[0,.7,0]);
+  m.head = P([[.6,.5,.7,s,0,.25,.15],[.5,.14,.04,k,0,.3,.51],[.1,.08,.02,r,-.14,.3,.53],[.1,.08,.02,r,.14,.3,.53],[.1,.4,.1,d,0,.7,0],[.62,.06,.72,d,0,.5,.15]],[0,2.1,0]);
+  m.arms = [P([[.18,.7,.18,d,0,-.3,0],[.06,.2,.06,k,0,-.7,.06]],[-.5,1.9,0]), P([[.18,.7,.18,d,0,-.3,0],[.06,.2,.06,k,0,-.7,.06]],[.5,1.9,0])]; m.armBase = -0.2; };
+MOBS.cauldron = {name:'Caldeira Rastejante', hostile:true, fireproof:true, hp:42, dmg:6, hw:.8, h:1.4, speed:1.5, ranged:true, shot:'fire', shotDmg:4, eye:1.0, drops:[[I.GOLD,1,3],[I.COAL,2,4],[B.MAGMA,0,2]]};
+BUILD.cauldron = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const b = '#6a4a3a', d = '#4a3228', s = '#8a8e9a', o = '#ff7a1a';
+  m.legs = LEGS4(P, .5, .45, -.45, .5, [[.22,.5,.26,s,0,-.25,0],[.28,.1,.34,d,0,-.46,.04],[.06,.08,.08,'#f4f0e4',0,-.48,.2]]);
+  P([[1.3,.6,1.3,b,0,.3,0],[1.34,.1,1.34,s,0,.62,0],[1.0,.06,1.0,o,0,.66,0],[.6,.1,.6,d,0,.0,0]],[0,.5,0]);
+  m.glowP = flameMat(); part(g, [[.9,.08,.9,o,0,0,0],[.06,.5,.02,o,-.3,-.3,.66],[.06,.5,.02,o,.3,-.3,.66],[.5,.06,.02,o,0,-.1,.66]],[0,1.2,0], m.glowP);
+  m.head = P([[.6,.4,.4,s,0,.1,.2],[.46,.1,.02,'#2a1a12',0,.0,.405],...EYES(.15,.18,.405,.09,'#ffd04a')],[0,.9,.6]); };
 // ================= fazenda, luz e filhotes =================
 function cropDrops(id, x, y, z){
   if (id === B.WHEAT+3) { spawnDrop(I.WHEAT, x+0.5, y+0.3, z+0.5); for (let k=0, n=rnd(1,2); k<n; k++) spawnDrop(I.SEEDS, x+0.5, y+0.3, z+0.5); }
@@ -2193,42 +2688,85 @@ function breedTick(m, dt){
 }
 // gerar mobs
 let spawnT = 0;
-function surfaceY(x,z){ for (let y=CH-2; y>0; y--) { const id = getBlock(x,y,z); if (id === B.WATER) return -1; if (solid(id)) return (id===B.LEAVES||id===B.PINK) ? -1 : y+1; } return -1; }
+function surfaceY(x,z){ for (let y=CH-2; y>0; y--) { const id = getBlock(x,y,z); if (id === B.WATER || id === B.LAVA) return -1; if (solid(id)) return (id===B.LEAVES||id===B.PINK) ? -1 : y+1; } return -1; }
 function spotFree(x,y,z,h){ for (let k=0;k<Math.ceil(h);k++) if (solid(getBlock(x,y+k,z)) || getBlock(x,y+k,z)===B.WATER) return false; return true; }
 function spawner(dt){
   if ((spawnT -= dt) > 0) return; spawnT = 1; farmTick();
-  let passive = 0, hostile = 0; for (const m of mobs) { if (m.def.boss) continue; m.def.hostile ? hostile++ : passive++; }
+  let passive = 0, hostile = 0, swim = 0; for (const m of mobs) { if (m.def.boss) continue; if (m.def.update === updateSwimmer && !m.def.hostile) { swim++; continue; } m.def.hostile ? hostile++ : passive++; }
   const px = player.pos.x, pz = player.pos.z;
   if (pendingWolves.length && loadedAt(px, pz)) { for (const [c,s] of pendingWolves) { nextWolfCoat = c; const wm = spawnMob('wolf', px + (Math.random()-.5)*2, standY(Math.floor(px), Math.floor(player.pos.y), Math.floor(pz)), pz + (Math.random()-.5)*2); tameWolf(wm, true); wm.sit = !!s; } pendingWolves = []; }
   if (dim === 1) { skySpawner(passive, hostile); return; }
   bossSpawner(); structSpawner();
-  // animais de dia na grama
+  // animais de dia, cada bioma com os seus
   if (passive < 12 && Math.random() < 0.5) {
     const a = Math.random()*6.283, d = 22 + Math.random()*22, x = Math.floor(px + Math.sin(a)*d), z = Math.floor(pz + Math.cos(a)*d);
-    if (loadedAt(x,z)) { const y = surfaceY(x,z);
-      if (y > 0 && getBlock(x,y-1,z) === B.GRASS) {
-        const r = Math.random(), type = r < .18 ? 'cow' : r < .34 ? 'pig' : r < .5 ? 'sheep' : r < .65 ? 'chicken' : r < .76 ? 'rabbit' : r < .84 ? 'wolf' : r < .93 ? 'horse' : 'donkey';
-        const n = type === 'horse' || type === 'donkey' ? rnd(1,2) : rnd(2,3);
+    if (loadedAt(x,z)) { const y = surfaceY(x,z), bio = biomeAt(x,z), list = BIO_PASSIVE[bio], grd = BIO_GROUND[bio];
+      if (list && y > 0 && grd.includes(getBlock(x,y-1,z))) {
+        const type = wpick(list), [n0, n1] = GROUP[type] || [1,2], n = rnd(n0, n1);
         for (let k=0;k<n;k++) { const xx = x + rnd(-2,2), zz = z + rnd(-2,2), yy = surfaceY(xx,zz);
-          if (yy > 0 && getBlock(xx,yy-1,zz) === B.GRASS && spotFree(xx,yy,zz,MOBS[type].h+0.5)) spawnMob(type, xx+0.5, yy, zz+0.5); }
+          if (yy > 0 && grd.includes(getBlock(xx,yy-1,zz)) && spotFree(xx,yy,zz,MOBS[type].h+0.5)) spawnMob(type, xx+0.5, yy, zz+0.5); }
       } }
   }
+  // bichos do mar
+  if (swim < 10 && Math.random() < 0.35) {
+    const a = Math.random()*6.283, d = 14 + Math.random()*22, x = Math.floor(px + Math.sin(a)*d), z = Math.floor(pz + Math.cos(a)*d);
+    if (loadedAt(x,z) && getBlock(x,SEA,z) === B.WATER && getBlock(x,SEA-2,z) === B.WATER) {
+      const type = wpick([['hornfish',40],['hornking',12],['manta',12],['turtleraft',6]]), n = type === 'hornfish' ? rnd(2,4) : 1;
+      for (let k=0;k<n;k++) { const xx = x + rnd(-2,2), zz = z + rnd(-2,2); if (getBlock(xx,SEA-1,zz) === B.WATER) spawnMob(type, xx+0.5, SEA-1.4, zz+0.5); } }
+  }
   if (hostile >= 10) return;
-  // monstros: de noite na superficie, sempre nas cavernas
+  // monstros: de noite na superficie (de dia tambem nos biomas perigosos), sempre nas cavernas
   const a = Math.random()*6.283, d = 18 + Math.random()*24, x = Math.floor(px + Math.sin(a)*d), z = Math.floor(pz + Math.cos(a)*d);
   if (!loadedAt(x,z)) return;
-  const r = Math.random(); let type = r < .38 ? 'zombie' : r < .66 ? 'skeleton' : r < .84 ? 'scorpion' : 'bomber';
-  if (dayF < 0.3 && Math.random() < 0.7) {
-    if (isDesert(x,z) && Math.random() < 0.6) type = 'mummy';
-    const y = surfaceY(x,z); if (y > 0 && spotFree(x,y,z,MOBS[type].h+0.3) && !nearLight(x,y,z,10)) spawnMob(type, x+0.5, y, z+0.5);
+  const bio = biomeAt(x,z), night = dayF < 0.3, danger = bio === 'ice' || bio === 'lava' || bio === 'mount';
+  if (getBlock(x,SEA,z) === B.WATER && getBlock(x,SEA-2,z) === B.WATER) { if (Math.random() < 0.2) spawnMob('shrimp', x+0.5, SEA-1.5, z+0.5); return; }
+  if ((night || (danger && Math.random() < 0.35)) && Math.random() < 0.7) {
+    let list = BIO_HOSTILE[bio] || BIO_HOSTILE.plains; if (!night) list = list.filter(([k]) => !MOBS[k].burn);
+    const type = wpick(list), y = surfaceY(x,z);
+    if (bio === 'lava') { const h = heightAt(x,z); for (let ly=h+1; ly>h-3; ly--) if (getBlock(x,ly,z) === B.LAVA) { if (Math.random() < 0.5) spawnMob('lavacarp', x+0.5, ly-0.6, z+0.5); return; } }
+    if (type === 'dragon') { if (y > 0 && spotFree(x,y+6,z,2)) spawnMob('dragon', x+0.5, y+6, z+0.5); return; }
+    if (y > 0 && spotFree(x,y,z,MOBS[type].h+0.3) && !nearLight(x,y,z,10)) spawnMob(type, x+0.5, y, z+0.5);
   } else {
-    const top = heightAt(x,z) - 6;
+    const type = wpick(CAVE_HOSTILE), top = heightAt(x,z) - 6;
     for (let t=0;t<6;t++) { const y = rnd(3, Math.max(3, top));
       if (y < top && solid(getBlock(x,y-1,z)) && !nearLight(x,y,z,10) && spotFree(x,y,z,MOBS[type].h+0.3) && Math.abs(y - player.pos.y) < 20) {
         if (Math.random() < 0.5) spawnMob(type, x+0.5, y, z+0.5); break; } }
   }
 }
+const BIO_PASSIVE = {
+  plains: [['cow',18],['pig',16],['sheep',16],['chicken',15],['rabbit',11],['wolf',8],['horse',8],['donkey',5],['applet',7],['syrupapple',3],['sproutfrog',6],['palmwalk',2]],
+  ice: [['snowfox',22],['penguin',24],['penguin2',10],['mammoth',8],['auralynx',3],['aurodino',3],['rabbit',6]],
+  lava: [['ember',30],['firefox',22],['ninefox',5]],
+  mount: [['rexkid',14],['armadillo',16],['menhir',6],['moonbear',8],['kangaroo',10],['aurajackal',4],['sheep',10],['horse',6]],
+};
+const BIO_GROUND = {plains:[B.GRASS], ice:[B.SNOW, B.ICE], lava:[B.ASH, B.BASALT, B.MAGMA], mount:[B.GRASS, B.STONE, B.GRAVEL, B.SNOW]};
+const BIO_HOSTILE = {
+  plains: [['zombie',30],['skeleton',24],['scorpion',14],['bomber',12],['mantis',8],['beetle',7],['stripespider',8]],
+  desert: [['mummy',50],['zombie',15],['skeleton',15],['scorpion',20]],
+  ice: [['yeti',25],['snowball',35],['skeleton',15],['zombie',10]],
+  lava: [['steamtank',25],['dragon',15],['zombie',10],['skeleton',10]],
+  mount: [['rexking',12],['saltgolem',25],['skeleton',25],['zombie',20],['titan',4],['bomber',10]],
+};
+const CAVE_HOSTILE = [['zombie',34],['skeleton',26],['scorpion',16],['bomber',14],['steeltower',5],['cauldron',4],['swordwolf',4]];
+const wpick = list => { let t = 0; for (const [,w] of list) t += w; let r = Math.random()*t; for (const [k,w] of list) if ((r -= w) <= 0) return k; return list[0][0]; };
+const GROUP = {cow:[2,3],pig:[2,3],sheep:[2,3],chicken:[2,3],rabbit:[2,3],wolf:[2,3],horse:[1,2],donkey:[1,2],penguin:[2,4],snowfox:[1,2],ember:[1,3],firefox:[1,2],applet:[1,3],sproutfrog:[2,3],
+  menhir:[1,1],mammoth:[1,2],aurodino:[1,1],auralynx:[1,1],ninefox:[1,1],moonbear:[1,1],kangaroo:[1,2],armadillo:[1,2],rexkid:[1,2],penguin2:[1,2],palmwalk:[1,1],syrupapple:[1,1],aurajackal:[1,1]};
 
+// chefoes de cada bioma: aparecem depois de um tempo no bioma
+const BIO_BOSS = {ice:'glacier', lava:'magmar', plains:'mantisq', mount:'wyrm'};
+const bioTime = {}; let bioCd = 150, lastBio = '';
+function biomeBossSpawner(){
+  const px = player.pos.x, pz = player.pos.z, b = biomeAt(Math.floor(px), Math.floor(pz));
+  if (b !== lastBio && caveF < 0.5) { if (lastBio) toast(BIOME_NAME[b]); lastBio = b; }
+  for (const k in bioTime) if (k !== b) bioTime[k] = Math.max(0, bioTime[k] - 0.5);
+  bioTime[b] = (bioTime[b] || 0) + 1; bioCd--;
+  const type = BIO_BOSS[b];
+  if (!type || mode !== 'survival' || bioCd > 0 || caveF > 0.5 || bioTime[b] < 70 || Math.random() > 0.04) return;
+  if (mobs.some(m => m.def.boss && m.dying === undefined)) return;
+  for (let t=0;t<12;t++) { const a = Math.random()*6.283, d = 14 + Math.random()*8, x = Math.floor(px + Math.cos(a)*d), z = Math.floor(pz + Math.sin(a)*d);
+    if (!loadedAt(x,z)) continue; const y = surfaceY(x,z);
+    if (y > 0 && getBlock(x,y,z) !== B.LAVA && spotFree(x,y,z,MOBS[type].h+0.5)) { spawnMob(type, x+0.5, y, z+0.5); bioCd = 420; toast(MOBS[type].warn); sfx.roar(); return; } }
+}
 function structSpawner(){
   const gx0 = Math.floor(player.pos.x/CELL), gz0 = Math.floor(player.pos.z/CELL);
   for (let gx=gx0-1; gx<=gx0+1; gx++) for (let gz=gz0-1; gz<=gz0+1; gz++) {
@@ -2320,7 +2858,7 @@ const boltGeo = mergeGeos([boxGeo(.1,.1,.7,'#ffe14a'), boxGeo(.18,.18,.2,'#fff6b
 const webGeo = mergeGeos([boxGeo(.5,.08,.08,'#e8fbff'), boxGeo(.08,.5,.08,'#e8fbff'), boxGeo(.08,.08,.5,'#e8fbff'), boxGeo(.2,.2,.2,'#7affff')]);
 const bombGeo = mergeGeos([boxGeo(.32,.32,.32,'#3a3a4a'), boxGeo(.06,.06,.16,'#8a5f32',0,.06,.2), boxGeo(.07,.07,.07,'#ffb02e',0,.06,.3)]);
 function spawnArrow(pos, vel, fromPlayer, dmg, ball, from){
-  const mesh = new THREE.Mesh(ball === 'bolt' ? boltGeo : ball === 'bomb' ? bombGeo : ball === 'web' ? webGeo : ball ? ballGeo : arrowGeo, arrowMat); mesh.position.copy(pos); scene.add(mesh);
+  const mesh = new THREE.Mesh(ball === 'bolt' ? boltGeo : ball === 'bomb' ? bombGeo : ball === 'web' ? webGeo : SHOT_GEO[ball] || (ball ? ballGeo : arrowGeo), arrowMat); mesh.position.copy(pos); scene.add(mesh);
   arrows.push({mesh, pos:pos.clone(), vel, fromPlayer, dmg, stuck:false, age:0, ball, from});
 }
 function updateArrows(dt){
@@ -2329,9 +2867,9 @@ function updateArrows(dt){
       if (a.fromPlayer && mode === 'survival' && a.pos.distanceTo(tmpV.set(player.pos.x, player.pos.y+0.8, player.pos.z)) < 1.6 && invHasRoom(I.ARROW)) { addItem(I.ARROW,1); sfx.pop(); scene.remove(a.mesh); arrows.splice(i,1); continue; }
       if (a.age > 30) { scene.remove(a.mesh); arrows.splice(i,1); } continue;
     }
-    if (a.ball !== 'bolt') a.vel.y -= 20*dt;
+    if (!SHOT_STRAIGHT[a.ball]) a.vel.y -= 20*dt;
     const steps = Math.max(1, Math.ceil(a.vel.length()*dt/0.25)); let gone = false;
-    const bcol = a.ball === 'bolt' ? [1,0.9,0.3] : [0.4,0.7,1];
+    const bcol = SHOT_COL[a.ball] || [0.4,0.7,1];
     for (let s=0; s<steps && !gone; s++){
       a.pos.addScaledVector(a.vel, dt/steps);
       if (solid(getBlock(Math.floor(a.pos.x), Math.floor(a.pos.y), Math.floor(a.pos.z)))) {
@@ -2342,6 +2880,7 @@ function updateArrows(dt){
           if (pointInMob(m, a.pos, 0.1)) { if (a.ball === 'bomb') explode(a.pos.x, a.pos.y, a.pos.z, 2.6, 'bomb'); else damageMob(m, a.dmg, tmpV.copy(a.vel).setY(0).normalize()); gone = true; break; } } }
       else if (Math.abs(a.pos.x-player.pos.x) < HW+0.1+(a.ball?0.2:0) && Math.abs(a.pos.z-player.pos.z) < HW+0.1+(a.ball?0.2:0) && a.pos.y > player.pos.y && a.pos.y < player.pos.y+PH) {
         if (a.ball === 'web') { player.webbed = 2.5; toast('Você ficou preso na teia!'); }
+        if (a.ball === 'snow') player.webbed = Math.max(player.webbed || 0, 1.2);
         damage(a.dmg, a.pos.clone().sub(a.vel), a.from || 'Esqueleto'); if (a.ball) { burst(a.pos.x-0.3, a.pos.y-0.3, a.pos.z-0.3, bcol, 12, .6,.6,.6, 3); a.ball === 'bolt' ? sfx.zap() : sfx.splash(); } gone = true; }
     }
     if (gone || a.age > 10) { scene.remove(a.mesh); arrows.splice(i,1); continue; }
@@ -2512,7 +3051,9 @@ function openSkin(){
 }
 function closeSkin(){ skOpen = false; $('skinEd').classList.add('hidden'); try { localStorage.setItem('blocraft_skin', skinCv.toDataURL()); } catch(e){} buildSkin3(); if (state === 'play') showPause(); }
 let state = 'menu', invOpen = false;
-const inWater = () => getBlock(Math.floor(player.pos.x), Math.floor(player.pos.y+0.4), Math.floor(player.pos.z)) === B.WATER;
+const inWater = () => { const b = getBlock(Math.floor(player.pos.x), Math.floor(player.pos.y+0.4), Math.floor(player.pos.z)); return b === B.WATER || b === B.LAVA; };
+const inLava = () => getBlock(Math.floor(player.pos.x), Math.floor(player.pos.y+0.3), Math.floor(player.pos.z)) === B.LAVA || getBlock(Math.floor(player.pos.x), Math.floor(player.pos.y+1.2), Math.floor(player.pos.z)) === B.LAVA;
+let lavaT = 0;
 function chunkReady(){ return loadedAt(player.pos.x, player.pos.z); }
 function mount(m){ player.riding = m; player.fly = false; m.flee = 0; toast('Montou no ' + m.def.name.toLowerCase() + '! Shift pra descer'); (sfx[m.def.sound]||sfx.pop)(); }
 function dismount(){
@@ -2567,6 +3108,8 @@ function physics(dt){
 function survivalTick(dt){
   if (mode !== 'survival' || dead) return;
   if (player.exh >= 1) { player.exh -= 1; if (player.food > 0) { player.food--; drawStats(); } }
+  { const fb = getBlock(Math.floor(player.pos.x), Math.floor(player.pos.y-0.2), Math.floor(player.pos.z)), lv = inLava();
+    if (lv || (fb === B.MAGMA && player.onGround && !(keys.ShiftLeft || keys.ShiftRight))) { if ((lavaT -= dt) <= 0) { lavaT = lv ? 0.5 : 1; damage(lv ? 4 : 1, null, 'lava'); if (lv) burst(player.pos.x-0.4, player.pos.y+0.5, player.pos.z-0.4, [1,0.5,0.1], 6, .8,1,.8, 3, -2); } } else lavaT = 0; }
   if (offIs('crystal') && player.hp < 20 && mode === 'survival' && !dead) { if ((crysT += dt) > 4) { crysT = 0; player.hp++; drawStats(); } } else crysT = 0;
   if (player.food >= 18 && player.hp < 20) { if ((regenT += dt) > 3) { regenT = 0; player.hp++; player.exh += 0.6; drawStats(); } } else regenT = 0;
   if (player.food <= 0) { if ((starveT += dt) > 4) { starveT = 0; if (player.hp > 2) damage(1, null, 'fome'); } } else starveT = 0;
@@ -2584,7 +3127,7 @@ function damage(n, from, why, quiet){
   const h = $('hurt'); h.style.opacity = 1; setTimeout(() => h.style.opacity = 0, 200);
   if (from && !player.riding) { tmpV.set(player.pos.x-from.x, 0, player.pos.z-from.z).normalize(); player.vel.x += tmpV.x*7; player.vel.z += tmpV.z*7; player.vel.y = Math.max(player.vel.y, 5); }
   if (player.hp <= 0) { dead = true; if (player.riding) dismount();
-    $('deadWhy').textContent = (why === 'queda' ? 'Caiu de muito alto.' : why === 'vazio' ? 'Caiu no vazio do céu.' : why === 'fome' ? 'Morreu de fome.' : why === 'veneno' ? 'O veneno do escorpião pegou.' : why ? 'Derrotado por: ' + why + '.' : '') + ' Seus itens continuam com você.';
+    $('deadWhy').textContent = (why === 'queda' ? 'Caiu de muito alto.' : why === 'vazio' ? 'Caiu no vazio do céu.' : why === 'fome' ? 'Morreu de fome.' : why === 'veneno' ? 'O veneno do escorpião pegou.' : why === 'lava' ? 'Queimou na lava.' : why ? 'Derrotado por: ' + why + '.' : '') + ' Seus itens continuam com você.';
     document.exitPointerLock(); $('dead').classList.remove('hidden'); }
 }
 
@@ -2876,6 +3419,10 @@ rec([[I.STICK,1],[B.COBBLE,1]], I.ARROW, 4, 'table');
 rec([[I.RAW_IRON,1],[I.COAL,1]], I.IRON, 1, 'furnace');
 rec([[I.RAW_GOLD,1],[I.COAL,1]], I.GOLD, 1, 'furnace');
 rec([[B.PLANKS,6],[I.IRON,1]], I.SHIELD, 1, 'table');
+rec([[I.FISH,1],[I.COAL,1]], I.FISH_C, 1, 'furnace');
+rec([[B.ICE,4]], B.SNOW, 1, 'table');
+rec([[B.BASALT,4]], B.SMOOTH, 4, 'table');
+rec([[B.GRAVEL,2],[B.SAND,2]], B.COBBLE, 2, 'table');
 for (const [g, a] of [[I.RUBY, I.AMU_RUBY],[I.SAPPHIRE, I.AMU_SAPH],[I.CRYSTAL, I.AMU_CRYS],[I.URANIUM, I.AMU_URAN],[I.DIAMOND, I.AMU_DIAM]]) rec([[g,4],[I.GOLD,2],[I.STRING,1]], a, 1, 'table');
 rec([[B.LOG,1],[B.PLANKS,1]], I.COAL, 1, 'furnace');
 rec([[B.COBBLE,1],[I.COAL,1]], B.STONE, 1, 'furnace');
@@ -2918,7 +3465,7 @@ function stationsNear(){
 }
 const canCraft = r => r.need.every(([id,n]) => countItem(id) >= n);
 const CREATIVE_LIST = [1,2,3,15,4,6,8,7,16,14,22,20,21,9,10,11,17,18,12,19,13,23,24,25,35,26,27,34,28,29,30,33,32,31,36,
-  37,44,38,39,40,41,42,43,53,66,64,65,68,69,70,58,59,60,61,62,63,I.DOOR,I.SEEDS,I.WHEAT,I.BREAD,I.FANG,I.SHIELD,I.AMU_RUBY,I.AMU_SAPH,I.AMU_CRYS,I.AMU_URAN,I.AMU_DIAM,
+  37,44,38,39,40,41,42,43,53,66,64,65,68,69,70,58,59,60,61,62,63,I.DOOR,I.SEEDS,I.WHEAT,I.BREAD,I.FANG,I.SHIELD,I.AMU_RUBY,I.AMU_SAPH,I.AMU_CRYS,I.AMU_URAN,I.AMU_DIAM,71,72,73,74,76,77,78,79,I.FISH,I.FISH_C,I.APPLE,
   I.CRYSTAL,I.SPORE,I.BOMB,I.JELLY,I.STICK,I.COAL,I.RAW_IRON,I.RAW_GOLD,I.IRON,I.GOLD,I.SAPPHIRE,I.RUBY,I.DIAMOND,I.URANIUM,I.BONE,I.STRING,I.ARROW,I.BOW,I.LEATHER,
   I.BEEF,I.STEAK,I.PORK,I.PORK_C,I.RABBIT,I.RABBIT_C,I.MUTTON,I.MUTTON_C,I.CHICKEN,I.CHICKEN_C,I.EGG,I.FEATHER,I.ROTTEN,I.SCALE,I.SPEAR,I.CLAW];
 TIERS.forEach((t, ti) => TYPES.forEach((ty, ki) => CREATIVE_LIST.push(toolId(ti,ki))));
@@ -3175,6 +3722,7 @@ function frame(now){
     if (Math.abs(camera.fov - fov) > 0.1) { camera.fov += (fov - camera.fov)*Math.min(1, dt*10); camera.updateProjectionMatrix(); }
     const under = getBlock(Math.floor(camera.position.x), Math.floor(camera.position.y), Math.floor(camera.position.z)) === B.WATER;
     $('water').classList.toggle('hidden', !under);
+    $('lavaOv').classList.toggle('hidden', getBlock(Math.floor(camera.position.x), Math.floor(camera.position.y), Math.floor(camera.position.z)) !== B.LAVA);
     const cpos = camera.position, cave = dim === 0 && cpos.y < heightAt(Math.floor(cpos.x), Math.floor(cpos.z)) - 3 && !skyExposed(cpos.x, cpos.y+1, cpos.z);
     caveF += ((cave ? 1 : 0) - caveF)*Math.min(1, dt*1.5);
     caveTime = cave ? caveTime + dt : 0;
