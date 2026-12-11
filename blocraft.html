@@ -100,7 +100,7 @@ p,li{color:#6b6f8f;font-weight:600}
 .rcp small img{width:15px;height:15px}
 .rcp.off{opacity:.38;cursor:default}
 .slot.ench img{filter:drop-shadow(0 0 2px #c58cff) drop-shadow(0 0 3px #9a5ae0)}
-.slot.ench::after{content:"";position:absolute;inset:3px;border-radius:7px;background:linear-gradient(115deg,transparent 35%,#e2b8ff99 48%,transparent 62%);background-size:260% 100%;animation:glint 2.4s linear infinite;pointer-events:none}
+.slot.ench::after{content:"";position:absolute;inset:3px;border-radius:7px;background:linear-gradient(115deg,#a060ff30 0%,#a060ff30 32%,#f0d0ffee 47%,#a060ff30 62%,#a060ff30 100%);background-size:260% 100%;animation:glint 2s linear infinite;pointer-events:none;mix-blend-mode:screen}
 @keyframes glint{from{background-position:130% 0}to{background-position:-130% 0}}
 .rcp.ench{width:104px;background:#f1e8ff}
 body,button,input{font-variant-ligatures:none;font-feature-settings:"liga" 0}
@@ -3253,6 +3253,16 @@ const heldMat = () => new THREE.MeshBasicMaterial({transparent:true, alphaTest:0
 const offHand = new THREE.Mesh(new THREE.PlaneGeometry(1,1), Object.assign(heldMat(), {depthTest:false, fog:false}));
 offHand.renderOrder = 999; offHand.scale.setScalar(0.42); camera.add(offHand); offHand.visible = false;
 const tpHeld = ['rarm','larm'].map(k => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.5,0.5), heldMat()); m.position.set(0, -10.5*SPX, 0.14); m.rotation.y = Math.PI/2; playerModel.userData[k].add(m); return m; });
+// brilho roxo dos itens encantados (na mao e na armadura)
+const GLINT_T = {value:0};
+function glintMat(noDepth){ return new THREE.ShaderMaterial({ uniforms:{t:GLINT_T, map:{value:null}, useMap:{value:0}},
+  vertexShader:'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader:'uniform float t; uniform sampler2D map; uniform float useMap; varying vec2 vUv; void main(){ if (useMap > 0.5 && texture2D(map, vUv).a < 0.5) discard; float s = fract((vUv.x + vUv.y)*0.9 - t*0.55); float b = smoothstep(0.0, 0.1, s)*smoothstep(0.3, 0.12, s); float s2 = fract((vUv.x - vUv.y*0.7)*0.8 - t*0.35 + 0.5); b += 0.7*smoothstep(0.0, 0.08, s2)*smoothstep(0.22, 0.08, s2); gl_FragColor = vec4(vec3(0.6, 0.28, 1.0)*(0.28 + b*1.3), 1.0); }',
+  transparent:true, blending:THREE.AdditiveBlending, depthWrite:false, depthTest:!noDepth, side:THREE.DoubleSide, fog:false }); }
+const ARM_GLINT = glintMat(false);
+function addGlint(mesh, noDepth){ const g = new THREE.Mesh(mesh.geometry, glintMat(noDepth)); g.material.uniforms.useMap.value = 1; g.renderOrder = mesh.renderOrder + 1; g.visible = false; mesh.add(g); mesh.userData.glint = g; return g; }
+function setGlint(mesh, s){ const g = mesh.userData.glint; if (!g) return; g.visible = !!(s && s.ench && mesh.visible); if (g.visible) g.material.uniforms.map.value = itemTex(s.id); }
+addGlint(offHand, true); tpHeld.forEach(m => addGlint(m, false));
 // armadura vestida aparecendo no personagem
 const armTexCache = {};
 function armorMat(mi){ if (armTexCache[mi]) return armTexCache[mi]; const a = ARMAT[mi], c = document.createElement('canvas'); c.width = c.height = 16; const x = c.getContext('2d');
@@ -3278,14 +3288,15 @@ function skullHelm(){
   for (const s of [-1,1]) { add(new THREE.BoxGeometry(1.6*SPX, 4*SPX, 1.6*SPX), skullMats.horn, s*4, 10, -1); add(new THREE.BoxGeometry(1.4*SPX, 2.4*SPX, 1.4*SPX), skullMats.tip, s*5, 12.6, -1.6); }
 }
 function updateArmorModel(){
-  const key = armor.map(s => s ? s.id : 0).join(','); if (key === armKey) return; armKey = key;
+  const key = armor.map(s => s ? s.id + (s.ench ? 'e' : '') : 0).join(','); if (key === armKey) return; armKey = key;
   for (const m of armWorn) { m.parent.remove(m); m.geometry.dispose(); } armWorn.length = 0;
   armor.forEach((s, slot) => { if (!s) return; const it = IT[s.id]; if (!it || it.armat === undefined) return; const mat = armorMat(it.armat);
-    if (it.skull) { skullHelm(); return; }
+    const st0 = armWorn.length; if (it.skull) skullHelm(); else
     for (const [part, w, h, d, x, y, z] of ARM_SHAPES[slot]) { const m = new THREE.Mesh(new THREE.BoxGeometry(w*SPX, h*SPX, d*SPX), mat);
-      const P = playerModel.userData[part], base = P.children[0].position.y; m.position.set(x*SPX, base + y*SPX - (part === 'head' ? 4*SPX : 0), z*SPX); P.add(m); armWorn.push(m); } });
+      const P = playerModel.userData[part], base = P.children[0].position.y; m.position.set(x*SPX, base + y*SPX - (part === 'head' ? 4*SPX : 0), z*SPX); P.add(m); armWorn.push(m); }
+    if (s.ench) for (let i = st0; i < armWorn.length; i++) armWorn[i].add(new THREE.Mesh(armWorn[i].geometry, ARM_GLINT)); });
 }
-function setHeld(mesh, s){ const id = s ? s.id : 0; mesh.visible = !!id; if (id && mesh.userData.id !== id) { mesh.userData.id = id; mesh.material.map = itemTex(id); mesh.material.needsUpdate = true; } if (id) mesh.material.color.setScalar(Math.max(light, 0.5)); }
+function setHeld(mesh, s){ const id = s ? s.id : 0; mesh.visible = !!id; if (id && mesh.userData.id !== id) { mesh.userData.id = id; mesh.material.map = itemTex(id); mesh.material.needsUpdate = true; } if (id) mesh.material.color.setScalar(Math.max(light, 0.5)); setGlint(mesh, s); }
 function loadSkin(){
   const data = localStorage.getItem('blocraft_skin');
   if (data) { const im = new Image(); im.onload = () => { skx.clearRect(0,0,32,32); skx.drawImage(im,0,0); buildSkin3(); }; im.src = data; }
@@ -3676,14 +3687,14 @@ function placeBlock(hit){
 // mao
 const handBlock = new THREE.Mesh(blockGeo(B.DIRT), handMat); handBlock.renderOrder = 999; handBlock.scale.setScalar(0.32); camera.add(handBlock);
 const handItem = new THREE.Mesh(new THREE.PlaneGeometry(1,1), new THREE.MeshBasicMaterial({transparent:true, alphaTest:0.5, depthTest:false, fog:false, side:THREE.DoubleSide}));
-handItem.renderOrder = 999; handItem.scale.setScalar(0.42); camera.add(handItem);
+handItem.renderOrder = 999; handItem.scale.setScalar(0.42); camera.add(handItem); addGlint(handItem, true);
 let handId = -1;
 function updateHand(dt){
   const s = inv[sel]; const id = (s && !player.riding) ? s.id : 0;
   if (id !== handId) { handId = id; const blkH = id && IT[id].kind === 'block' && !IT[id].flat;
     handBlock.visible = !!blkH; handItem.visible = !!id && !blkH;
     if (blkH) handBlock.geometry = blockGeo(id); else if (id) { handItem.material.map = itemTex(id); handItem.material.needsUpdate = true; } }
-  handItem.material.color.setScalar(Math.max(light, 0.5));
+  handItem.material.color.setScalar(Math.max(light, 0.5)); GLINT_T.value = performance.now()/1000; setGlint(handItem, (s && !player.riding) ? s : null);
   swing = Math.max(0, swing - dt*4);
   const sw = Math.sin(swing*Math.PI), bob = Math.sin(bobT*2)*0.02, by = Math.abs(Math.cos(bobT))*0.02;
   const eat = eatProg > 0 ? Math.sin(eatProg*25)*0.03 : 0;
