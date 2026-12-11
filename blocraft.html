@@ -374,7 +374,7 @@ blk(88,'Bloco de Ametista',89,4,{tool:'pick',lvl:1});
 blk(89,'Bloco de Âmbar',90,4,{tool:'pick',lvl:1,light:6});
 // ---- dimensao das almas: blocos e itens ----
 Object.assign(B, {SOULSTONE:90, SOULSAND:91, SOULBRICK:92, SOULORE:93, SOULLAMP:94, SOULPORTAL:95, SOULSKULL:96});
-Object.assign(I, {SOULSHARD:162, SOULCLAW:163});
+Object.assign(I, {SOULSHARD:162, SOULCLAW:163, SOULHEART:164});
 blk(90,'Pedra das Almas',91,1.8,{tool:'pick',lvl:0});
 blk(91,'Areia das Almas',92,0.8,{tool:'shovel'});
 blk(92,'Tijolo das Almas',93,2.5,{tool:'pick',lvl:0});
@@ -2827,6 +2827,8 @@ function updateSoulDragon(m, dt){
   const dx = player.pos.x-m.pos.x, dy = player.pos.y+1-m.pos.y, dz = player.pos.z-m.pos.z, d3 = Math.hypot(dx,dy,dz);
   m.hurtT -= dt; m.stateT = (m.stateT ?? 3) - dt; m.atkCd = (m.atkCd || 0) - dt; m.shootCd -= dt;
   if (!m.state) { m.state = 'circle'; m.ang = 0; }
+  if (!(m.shootCd > -99)) m.shootCd = 1.5; if (!(m.hurtT > -99)) m.hurtT = 0;
+  if (!Number.isFinite(m.pos.x + m.pos.y + m.pos.z + m.vel.x + m.vel.y + m.vel.z)) { m.pos.set(0, ALT + 14, 0); m.vel.set(0, 0, 0); }
   const fight = mode === 'survival' && !dead && d3 < 70;
   let tx, ty, tz, spd = def.speed;
   if (m.state === 'circle') { m.ang += dt*0.45; tx = Math.cos(m.ang)*20; tz = Math.sin(m.ang)*20; ty = ALT + 14 + Math.sin(m.ang*2)*3;
@@ -2854,6 +2856,22 @@ function updateSoulDragon(m, dt){
   m.glow.color.setScalar(1 + Math.sin(t*5)*0.25);
   m.mat.color.setScalar(m.hurtT > 0 ? 2 : Math.max(light, 0.95));
   return null;
+}
+// Coracao das Almas: usado perto do altar, acorda o Dragao Alma de novo
+item(I.SOULHEART,'Coração das Almas',{stack:16, soulheart:true});
+{ const c = pix(P => { const H = ['..XX....XX..','.XXXX..XXXX.','XXXXXXXXXXXX','XXXXXXXXXXXX','XXXXXXXXXXXX','.XXXXXXXXXX.','..XXXXXXXX..','...XXXXXX...','....XXXX....','.....XX.....'];
+    H.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === 'X') P(x+2, y+3, y < 2 || x < 3 ? '#c8fbff' : y > 6 ? '#1a8aa8' : '#3ad8e8'); }));
+    P(4,5,'#ffffff'); P(7,8,'#0e0a24'); P(8,8,'#0e0a24'); P(6,9,'#0e0a24'); P(9,9,'#0e0a24'); P(1,2,'#b48cf0'); P(14,1,'#b48cf0'); });
+  ICON_CANVAS[I.SOULHEART] = c; ICONS[I.SOULHEART] = c.toDataURL(); }
+function useSoulHeart(){
+  if (dim !== 2) { toast('Só funciona na Dimensão das Almas'); return; }
+  if (Math.hypot(player.pos.x, player.pos.z) > 30) { toast('Chegue perto do altar das almas'); return; }
+  if (mobs.some(m => m.type === 'souldragon' && m.dying === undefined)) { toast('O Dragão Alma já está acordado!'); return; }
+  if (mode === 'survival') { const s = inv[sel]; s.count--; if (s.count <= 0) inv[sel] = null; renderHotbar(); }
+  swing = 1; sfx.roar(); sfx.thunder(); soulCd = 900;
+  for (let k=0;k<40;k++) { const a = k/40*6.283; burst(Math.cos(a)*9 - 0.3, ALT + 0.5 + (k%4), Math.sin(a)*9 - 0.3, [0.3,0.95,1], 4, .6,.6,.6, 4, 12); }
+  burst(-1, ALT + 2, -1, [0.8,1,1], 60, 2,6,2, 6, 10);
+  spawnMob('souldragon', 0, ALT + 12, 0); toast('O Dragão Alma renasceu das almas!');
 }
 function soulSpawner(hostile){
   if (soulCd > 0) soulCd--;
@@ -3515,6 +3533,7 @@ function interact(dt){
     if (hit && !mobFirst && hit.id === B.CHEST && !shiftBlk) { openChest(hit.x,hit.y,hit.z); swing = 1; return; }
     if (hit && !mobFirst && (hit.id === B.PORTAL || hit.id === B.SOULPORTAL) && !shiftBlk) { usePortal(hit.x,hit.y,hit.z, hit.id === B.SOULPORTAL); return; }
     if (it && it.bomb) { throwBomb(); return; }
+    if (it && it.soulheart) { useSoulHeart(); return; }
     if (hit && !mobFirst && (hit.id === B.TABLE || hit.id === B.FURNACE) && !(it && it.kind === 'block' && (keys.ShiftLeft||keys.ShiftRight))) { openInv(); return; }
     if (it && it.tool === 'hoe' && hit && !mobFirst && (hit.id === B.GRASS || hit.id === B.DIRT) && getBlock(hit.x,hit.y+1,hit.z) === 0) {
       setBlock(hit.x,hit.y,hit.z,B.FARM); sfx.place(); swing = 1; useDur(1);
@@ -3775,6 +3794,7 @@ ARMAT.forEach((a, mi) => !a.noRec && ARPIECE.forEach((p, pi) => rec([[a.mat, p.m
 ARPIECE.forEach((p, pi) => pi && rec([[armorId(5,pi),1],[I.SOULSHARD,4]], armorId(13,pi), 1, 'table'));
 rec([[B.OBSIDIAN,4],[I.OPAL,4],[I.DIAMOND,1]], B.SOULPORTAL, 1, 'table');
 rec([[B.SOULSTONE,4]], B.SOULBRICK, 4, 'table');
+rec([[I.SOULSHARD,8],[I.DIAMOND,2],[I.BONE,4]], I.SOULHEART, 1, 'table');
 function stationsNear(){
   const st = {table:false, furnace:false}, p = player.pos;
   for (let x=-4;x<=4;x++) for (let y=-3;y<=4;y++) for (let z=-4;z<=4;z++) { const id = getBlock(Math.floor(p.x)+x, Math.floor(p.y)+y, Math.floor(p.z)+z);
@@ -3786,7 +3806,7 @@ const canCraft = r => r.need.every(([id,n]) => countItem(id) >= n);
 { const best = Math.max(...TIERS.map(t => 5 + t.dmg), ...IT.filter(it => it && it.wdmg).map(it => it.wdmg)); CLAW_DMG = best > 10 ? best + 1 : 10; }
 MOBS.souldragon.hp = Math.max(600, Math.ceil(Math.max(...Object.entries(MOBS).filter(([k]) => k !== 'souldragon').map(([, d]) => d.hp || 0)) * 1.25));
 const CREATIVE_LIST = [1,2,3,15,4,6,8,7,16,14,22,20,21,9,10,11,17,18,12,19,13,23,24,25,35,26,27,34,28,29,30,33,32,31,36,
-  37,44,38,39,40,41,42,43,53,66,64,65,68,69,70,58,59,60,61,62,63,I.DOOR,I.SEEDS,I.WHEAT,I.BREAD,I.FANG,I.SHIELD,I.AMU_RUBY,I.AMU_SAPH,I.AMU_CRYS,I.AMU_URAN,I.AMU_DIAM,71,72,73,74,76,77,78,79,I.FISH,I.FISH_C,I.APPLE,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,I.SOULSHARD,I.SOULCLAW,I.AQUA,I.OPAL,I.JADE,I.AMET,I.AMBER,I.BERRY,I.PEPPER,I.COCONUT,I.PIE,I.ICECREAM,I.SUSHI,I.STEW,I.CAKE,
+  37,44,38,39,40,41,42,43,53,66,64,65,68,69,70,58,59,60,61,62,63,I.DOOR,I.SEEDS,I.WHEAT,I.BREAD,I.FANG,I.SHIELD,I.AMU_RUBY,I.AMU_SAPH,I.AMU_CRYS,I.AMU_URAN,I.AMU_DIAM,71,72,73,74,76,77,78,79,I.FISH,I.FISH_C,I.APPLE,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,I.SOULSHARD,I.SOULCLAW,I.SOULHEART,I.AQUA,I.OPAL,I.JADE,I.AMET,I.AMBER,I.BERRY,I.PEPPER,I.COCONUT,I.PIE,I.ICECREAM,I.SUSHI,I.STEW,I.CAKE,
   I.CRYSTAL,I.SPORE,I.BOMB,I.JELLY,I.STICK,I.COAL,I.RAW_IRON,I.RAW_GOLD,I.IRON,I.GOLD,I.SAPPHIRE,I.RUBY,I.DIAMOND,I.URANIUM,I.BONE,I.STRING,I.ARROW,I.BOW,I.LEATHER,
   I.BEEF,I.STEAK,I.PORK,I.PORK_C,I.RABBIT,I.RABBIT_C,I.MUTTON,I.MUTTON_C,I.CHICKEN,I.CHICKEN_C,I.EGG,I.FEATHER,I.ROTTEN,I.SCALE,I.SPEAR,I.CLAW];
 TIERS.forEach((t, ti) => TYPES.forEach((ty, ki) => CREATIVE_LIST.push(toolId(ti,ki))));
