@@ -106,6 +106,8 @@ p,li{color:#6b6f8f;font-weight:600}
 #invArmor:empty{display:none}
 #invArmor .slot{cursor:pointer;background:#eef0ff}
 #invArmor .armEmpty img{opacity:.45}
+#offPow{position:absolute;bottom:156px;left:50%;transform:translateX(-50%);color:#ffe9a8;font-size:13px;font-weight:800;text-shadow:2px 2px 0 #0008;white-space:nowrap;pointer-events:none}
+#offPow:empty{display:none}
 #offSlot{margin-right:12px;border-color:#e8c860!important;background:#fff6dcb0!important}
 #invArmor [data-off]{cursor:pointer;background:#fff6dc;border-color:#e8c860}
 #invArmor .offTip{font-size:12px;max-width:150px;text-align:left;line-height:1.2}
@@ -167,6 +169,7 @@ img,.pi{image-rendering:pixelated}
   <div id="toast"></div>
   <div id="itemName"></div>
   <div id="armorBar"></div>
+  <div id="offPow"></div>
   <div id="stats"><div id="hearts"></div><div id="food"></div></div>
   <div id="hotbar"></div>
 </div>
@@ -2819,11 +2822,12 @@ let inv = new Array(36).fill(null), sel = 0, cursor = null, armor = [null,null,n
 const armorPts = () => armor.reduce((a,s) => a + (s ? IT[s.id].def : 0), 0);
 // segunda mao: itens que dao habilidade
 let offhand = null, crysT = 0;
-const OFF_AB = {[I.SHIELD]:'shield', [I.FEATHER]:'feather', [I.AMU_RUBY]:'ruby', [I.AMU_SAPH]:'saph', [I.AMU_CRYS]:'crystal', [I.AMU_URAN]:'uranium', [I.AMU_DIAM]:'diamond', [I.FANG]:'zap'};
-const OFF_TXT = {feather:'cai devagar, sem dano de queda', zap:'dá choque em quem te bate', light:'ilumina em volta de você'};
+const OFF_AB = {[I.SHIELD]:'shield', [I.FEATHER]:'feather', [I.AMU_RUBY]:'ruby', [I.AMU_SAPH]:'saph', [I.AMU_CRYS]:'crystal', [I.AMU_URAN]:'uranium', [I.AMU_DIAM]:'diamond', [I.FANG]:'zap',
+  [I.RUBY]:'ruby', [I.SAPPHIRE]:'saph', [I.CRYSTAL]:'crystal', [I.URANIUM]:'uranium', [I.DIAMOND]:'diamond'};
+const OFF_TXT = {feather:'cai devagar, sem dano de queda', zap:'dá choque em quem te bate', light:'ilumina em volta de você', shield:'bloqueia metade do dano que vem da frente', ruby:'+3 de força nos ataques', saph:'anda 30% mais rápido', crystal:'regenera vida aos pouquinhos', uranium:'enxerga no escuro', diamond:'pula bem mais alto'};
 const offIs = k => !!offhand && OFF_AB[offhand.id] === k;
 const offLight = () => { let l = 0; for (const s of [offhand, inv[sel]]) if (s && s.id < 100 && LIGHT[s.id]) l = Math.max(l, LIGHT[s.id]/15); return l; };
-function offDesc(id){ const it = IT[id], k = OFF_AB[id]; return it.off || OFF_TXT[k] || (id < 100 && LIGHT[id] ? OFF_TXT.light : ''); }
+function offDesc(id){ const k = OFF_AB[id]; return OFF_TXT[k] || (id < 100 && LIGHT[id] ? OFF_TXT.light : ''); }
 function swapHands(){ const s = inv[sel]; inv[sel] = offhand; offhand = s; renderHotbar(); sfx.place();
   if (offhand) { const d = offDesc(offhand.id); toast('2ª mão: ' + IT[offhand.id].name + (d ? ' — ' + d : '')); } }
 function wearArmor(){ for (let i=0;i<4;i++) { const s = armor[i]; if (!s) continue; s.dur--; if (s.dur <= 0) { armor[i] = null; sfx.toolBreak(); toast(IT[s.id].name + " quebrou!"); } } drawStats(); }
@@ -2843,7 +2847,7 @@ function slotHTML(s, selected, attr=''){
     const mx = IT[s.id].dur; if (s.dur !== undefined && s.dur < mx) { const p = s.dur/mx; h += `<div class="dur" style="width:${Math.max(2,p*36)}px;background:hsl(${p*120},85%,48%)"></div>`; } }
   return h + '</div>';
 }
-function renderHotbar(){ $('hotbar').innerHTML = slotHTML(offhand, false, 'id="offSlot" title="Segunda mão (F troca)"') + inv.slice(0,9).map((s,i) => slotHTML(s, i === sel)).join(''); }
+function renderHotbar(){ const d = offhand ? offDesc(offhand.id) : ''; $('offPow').textContent = d ? '✦ ' + IT[offhand.id].name + ': ' + d : ''; $('hotbar').innerHTML = slotHTML(offhand, false, 'id="offSlot" title="Segunda mão (F troca)"') + inv.slice(0,9).map((s,i) => slotHTML(s, i === sel)).join(''); }
 let nameT = 0;
 function selectSlot(i){ sel = (i+9)%9; renderHotbar(); bowCharge = 0; eatProg = 0; const s = inv[sel]; const el = $('itemName');
   if (s) { el.textContent = IT[s.id].name; el.style.opacity = 1; clearTimeout(nameT); nameT = setTimeout(() => el.style.opacity = 0, 1400); } else el.style.opacity = 0; }
