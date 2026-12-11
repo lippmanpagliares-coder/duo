@@ -2773,6 +2773,12 @@ BUILD.cauldron = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const b = '#
   m.head = P([[.6,.4,.4,s,0,.1,.2],[.46,.1,.02,'#2a1a12',0,.0,.405],...EYES(.15,.18,.405,.09,'#ffd04a')],[0,.9,.6]); };
 // ================= dimensao das almas: mobs, dragao, garra e guardiao =================
 item(I.SOULSHARD,'Fragmento de Alma'); item(I.SOULCLAW,'Garra das Almas',{stack:1, soulclaw:true});
+// o capacete das almas e o Cranio do Dragao Alma: nao da pra craftar, so cai do dragao
+Object.assign(IT[armorId(13,0)], {name:'Crânio do Dragão Alma', skull:true, def:Math.round(ARMAT[13].def*0.3), dur:3200});
+{ const c = pix(P => { for (let y=3;y<14;y++) for (let x=2;x<14;x++) P(x,y, y < 5 ? '#c8d4e8' : '#d8e4f0'); for (let y=0;y<4;y++) { P(2,y,'#3a4a7a'); P(13,y,'#3a4a7a'); } P(1,0,'#c8fbff'); P(14,0,'#c8fbff');
+    for (let y=6;y<9;y++) for (let x=3;x<6;x++) { P(x,y,'#0e0a24'); P(x+7,y,'#0e0a24'); } P(4,7,'#3ad8e8'); P(11,7,'#3ad8e8'); P(7,10,'#1e2a4a'); P(8,10,'#1e2a4a');
+    for (let x=4;x<12;x++) P(x,12, x%2 ? '#ffffff' : '#1e2a4a'); for (let x=2;x<14;x++) P(x,14,'#8a9ab8'); });
+  ICON_CANVAS[armorId(13,0)] = c; ICONS[armorId(13,0)] = c.toDataURL(); }
 { const setIcon = (id, c) => { ICON_CANVAS[id] = c; ICONS[id] = c.toDataURL(); };
   setIcon(I.SOULSHARD, pix(P => { for (let y=2;y<14;y++) { const hw = y < 7 ? (y-2)*0.6 : (14-y)*0.45; for (let x=Math.round(7.5-hw); x<=Math.round(7.5+hw); x++) P(x,y, x < 7 ? '#c8fbff' : y > 9 ? '#1a8aa8' : '#3ad8e8'); } P(7,4,'#ffffff'); P(12,3,'#b48cf0'); P(3,11,'#b48cf0'); }));
   setIcon(I.SOULCLAW, pix(P => { for (let y=9;y<15;y++) for (let x=3;x<9;x++) P(x,y, (x+y)%2 ? '#1e3a6a' : '#2a4a8a'); for (let x=3;x<9;x++) P(x,9,'#3ad8e8');
@@ -2796,7 +2802,7 @@ BUILD.soulskel = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const bone =
 
 // ---- Dragao Alma ----
 MOBS.souldragon = {name:'Dragão Alma', hostile:true, boss:true, custom:true, hp:600, hw:2, h:2.4, speed:9, update:updateSoulDragon, fireproof:true,
-  drops:[[I.SOULCLAW,1,1],[B.SOULSKULL,1,1],[I.SOULSHARD,10,16],[I.DIAMOND,4,8]], onDeath: () => { soulCd = 900; toast('As almas estão livres! O Dragão Alma vai voltar um dia...'); }};
+  drops:[[I.SOULCLAW,1,1],[armorId(13,0),1,1],[I.SOULSHARD,10,16],[I.DIAMOND,4,8]], onDeath: () => { soulCd = 900; toast('As almas estão livres! O Dragão Alma vai voltar um dia...'); }};
 BUILD.souldragon = (m, g, mt) => { const P = (b,p,par) => part(par || g, b, p, mt); const k = '#34508a', d = '#24386a', b2 = '#5a74b0', c = '#3ad8e8', w = '#c8fbff';
   m.glow = new THREE.MeshBasicMaterial({vertexColors:true, fog:false}); m.ph = 0;
   m.body = new THREE.Group(); g.add(m.body);
@@ -3231,10 +3237,21 @@ const ARM_SHAPES = [
   [['rleg', 5,3.8,5.2, 0,-4.2,0.2], ['lleg', 5,3.8,5.2, 0,-4.2,0.2]],
 ];
 const armWorn = []; let armKey = '';
+let skullMats = null;
+function skullHelm(){
+  if (!skullMats) { const tile = t => { const c = document.createElement('canvas'); c.width = c.height = 16; c.getContext('2d').drawImage(atlas, (t%8)*16, Math.floor(t/8)*16, 16, 16, 0, 0, 16, 16);
+      const tx = new THREE.CanvasTexture(c); tx.magFilter = tx.minFilter = THREE.NearestFilter; tx.colorSpace = THREE.SRGBColorSpace; return new THREE.MeshBasicMaterial({map:tx}); };
+    const top = tile(98), face = tile(97); skullMats = {box:[top, top, top, top, face, top], horn:new THREE.MeshBasicMaterial({color:'#3a4a7a'}), tip:new THREE.MeshBasicMaterial({color:'#c8fbff'})}; }
+  const P = playerModel.userData.head, base = P.children[0].position.y;
+  const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x*SPX, base + y*SPX - 4*SPX, z*SPX); P.add(m); armWorn.push(m); };
+  add(new THREE.BoxGeometry(9.4*SPX, 9.4*SPX, 9.4*SPX), skullMats.box, 0, 4, 0);
+  for (const s of [-1,1]) { add(new THREE.BoxGeometry(1.6*SPX, 4*SPX, 1.6*SPX), skullMats.horn, s*4, 10, -1); add(new THREE.BoxGeometry(1.4*SPX, 2.4*SPX, 1.4*SPX), skullMats.tip, s*5, 12.6, -1.6); }
+}
 function updateArmorModel(){
   const key = armor.map(s => s ? s.id : 0).join(','); if (key === armKey) return; armKey = key;
   for (const m of armWorn) { m.parent.remove(m); m.geometry.dispose(); } armWorn.length = 0;
   armor.forEach((s, slot) => { if (!s) return; const it = IT[s.id]; if (!it || it.armat === undefined) return; const mat = armorMat(it.armat);
+    if (it.skull) { skullHelm(); return; }
     for (const [part, w, h, d, x, y, z] of ARM_SHAPES[slot]) { const m = new THREE.Mesh(new THREE.BoxGeometry(w*SPX, h*SPX, d*SPX), mat);
       const P = playerModel.userData[part], base = P.children[0].position.y; m.position.set(x*SPX, base + y*SPX - (part === 'head' ? 4*SPX : 0), z*SPX); P.add(m); armWorn.push(m); } });
 }
@@ -3755,7 +3772,7 @@ rec([[I.WHEAT,9]], B.HAY, 1, 'table');
 rec([[B.HAY,1]], I.WHEAT, 9, 'table');
 [[B.WOOL_R,I.RUBY],[B.WOOL_B,I.SAPPHIRE],[B.WOOL_Y,I.RAW_GOLD],[B.WOOL_G,B.CACTUS],[B.WOOL_K,I.COAL],[B.WOOL_P,B.PINK]].forEach(([w,dye]) => rec([[B.WOOL,4],[dye,1]], w, 4, 'table'));
 ARMAT.forEach((a, mi) => !a.noRec && ARPIECE.forEach((p, pi) => rec([[a.mat, p.m]], armorId(mi,pi), 1, 'table')));
-ARPIECE.forEach((p, pi) => rec([[armorId(5,pi),1],[I.SOULSHARD,4]], armorId(13,pi), 1, 'table'));
+ARPIECE.forEach((p, pi) => pi && rec([[armorId(5,pi),1],[I.SOULSHARD,4]], armorId(13,pi), 1, 'table'));
 rec([[B.OBSIDIAN,4],[I.OPAL,4],[I.DIAMOND,1]], B.SOULPORTAL, 1, 'table');
 rec([[B.SOULSTONE,4]], B.SOULBRICK, 4, 'table');
 function stationsNear(){
@@ -3769,7 +3786,7 @@ const canCraft = r => r.need.every(([id,n]) => countItem(id) >= n);
 { const best = Math.max(...TIERS.map(t => 5 + t.dmg), ...IT.filter(it => it && it.wdmg).map(it => it.wdmg)); CLAW_DMG = best > 10 ? best + 1 : 10; }
 MOBS.souldragon.hp = Math.max(600, Math.ceil(Math.max(...Object.entries(MOBS).filter(([k]) => k !== 'souldragon').map(([, d]) => d.hp || 0)) * 1.25));
 const CREATIVE_LIST = [1,2,3,15,4,6,8,7,16,14,22,20,21,9,10,11,17,18,12,19,13,23,24,25,35,26,27,34,28,29,30,33,32,31,36,
-  37,44,38,39,40,41,42,43,53,66,64,65,68,69,70,58,59,60,61,62,63,I.DOOR,I.SEEDS,I.WHEAT,I.BREAD,I.FANG,I.SHIELD,I.AMU_RUBY,I.AMU_SAPH,I.AMU_CRYS,I.AMU_URAN,I.AMU_DIAM,71,72,73,74,76,77,78,79,I.FISH,I.FISH_C,I.APPLE,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,I.SOULSHARD,I.SOULCLAW,I.AQUA,I.OPAL,I.JADE,I.AMET,I.AMBER,I.BERRY,I.PEPPER,I.COCONUT,I.PIE,I.ICECREAM,I.SUSHI,I.STEW,I.CAKE,
+  37,44,38,39,40,41,42,43,53,66,64,65,68,69,70,58,59,60,61,62,63,I.DOOR,I.SEEDS,I.WHEAT,I.BREAD,I.FANG,I.SHIELD,I.AMU_RUBY,I.AMU_SAPH,I.AMU_CRYS,I.AMU_URAN,I.AMU_DIAM,71,72,73,74,76,77,78,79,I.FISH,I.FISH_C,I.APPLE,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,I.SOULSHARD,I.SOULCLAW,I.AQUA,I.OPAL,I.JADE,I.AMET,I.AMBER,I.BERRY,I.PEPPER,I.COCONUT,I.PIE,I.ICECREAM,I.SUSHI,I.STEW,I.CAKE,
   I.CRYSTAL,I.SPORE,I.BOMB,I.JELLY,I.STICK,I.COAL,I.RAW_IRON,I.RAW_GOLD,I.IRON,I.GOLD,I.SAPPHIRE,I.RUBY,I.DIAMOND,I.URANIUM,I.BONE,I.STRING,I.ARROW,I.BOW,I.LEATHER,
   I.BEEF,I.STEAK,I.PORK,I.PORK_C,I.RABBIT,I.RABBIT_C,I.MUTTON,I.MUTTON_C,I.CHICKEN,I.CHICKEN_C,I.EGG,I.FEATHER,I.ROTTEN,I.SCALE,I.SPEAR,I.CLAW];
 TIERS.forEach((t, ti) => TYPES.forEach((ty, ki) => CREATIVE_LIST.push(toolId(ti,ki))));
