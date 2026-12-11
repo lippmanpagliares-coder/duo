@@ -106,6 +106,9 @@ p,li{color:#6b6f8f;font-weight:600}
 #invArmor:empty{display:none}
 #invArmor .slot{cursor:pointer;background:#eef0ff}
 #invArmor .armEmpty img{opacity:.45}
+#offSlot{margin-right:12px;border-color:#e8c860!important;background:#fff6dcb0!important}
+#invArmor [data-off]{cursor:pointer;background:#fff6dc;border-color:#e8c860}
+#invArmor .offTip{font-size:12px;max-width:150px;text-align:left;line-height:1.2}
 /* ===== tudo em pixel art ===== */
 html,body,.btn,.mode,#seedIn{font-family:'Pixelify Sans','Courier New',monospace!important}
 b,h1,h2,.btn,.mode b,#toast,#itemName,#info,#tagline,#bossName,.slot .n{font-weight:700!important}
@@ -196,6 +199,7 @@ img,.pi{image-rendering:pixelated}
           <span><b>Q</b> soltar item</span><span><b>Shift</b> descer do cavalo / voo</span>
           <span><b>Espaço 2x</b> voar (criativo)</span><span><b>Esc</b> pausar</span>
           <span><b>V / F5</b> mudar câmera</span><span><b>Pausa</b> editar skin</span>
+          <span><b>F</b> trocar de mão</span><span><b>2ª mão</b> dá habilidades</span>
         </div>
         <p style="font-size:13px;margin:4px 0 0">Soque árvores, faça tábuas e uma <b>Bancada</b>. Explore vilas, pirâmides no deserto e masmorras. Com diamante, safira e ouro dá pra fazer o <b>Portal Celeste</b> pro Reino das Nuvens!</p>
       </details>
@@ -355,6 +359,13 @@ item(I.MUTTON,'Carneiro Cru',{food:3}); item(I.MUTTON_C,'Carneiro Assado',{food:
 item(I.FEATHER,'Pena'); item(I.CHICKEN,'Frango Cru',{food:2}); item(I.CHICKEN_C,'Frango Assado',{food:6}); item(I.EGG,'Ovo',{stack:16});
 item(I.SEEDS,'Sementes de Trigo'); item(I.WHEAT,'Trigo'); item(I.BREAD,'Pão',{food:6}); item(I.DOOR,'Porta',{doorItem:true,stack:16});
 item(I.FANG,'Presa Trovejante',{kind:'tool', tool:'special', stack:1, dur:1800, wdmg:10, wcd:0.55, chain:true});
+Object.assign(I, {SHIELD:140, AMU_RUBY:141, AMU_SAPH:142, AMU_CRYS:143, AMU_URAN:144, AMU_DIAM:145});
+item(I.SHIELD,'Escudo',{stack:1, off:'bloqueia metade do dano que vem da frente'});
+item(I.AMU_RUBY,'Amuleto de Rubi',{stack:1, off:'+3 de força nos ataques'});
+item(I.AMU_SAPH,'Amuleto de Safira',{stack:1, off:'anda 30% mais rápido'});
+item(I.AMU_CRYS,'Amuleto de Cristal',{stack:1, off:'regenera vida aos pouquinhos'});
+item(I.AMU_URAN,'Amuleto de Urânio',{stack:1, off:'enxerga no escuro'});
+item(I.AMU_DIAM,'Amuleto de Diamante',{stack:1, off:'pula bem mais alto'});
 // armaduras
 const ARMAT = [
   {n:'de Couro',   mat:I.LEATHER,  def:7,  dur:80,   c:'#a8693a', d:'#6e3e1a', l:'#c8905a'},
@@ -630,6 +641,12 @@ function makeItemIcons(){
   set(I.DOOR, pix(P => { for (let y=1;y<15;y++) for (let x=4;x<12;x++) P(x,y,(x===4||x===11||y===1||y===14)?'#8a5f32':(y<7&&x>5&&x<10)?'#aee0f5':'#c99a6c'); P(10,9,'#ffd54a'); }));
   set(I.FANG, pix(P => { for (let i=0;i<11;i++) { P(3+i,13-i,'#2a2e48'); P(4+i,13-i,'#3e4468'); } for (const [x,y] of [[13,2],[14,1],[12,3],[13,3],[12,2]]) P(x,y,'#f4f0ff');
     for (let i=0;i<9;i++) { const x=5+i, y=12-i+((i%3)-1); P(x,y-2,'#62ecff'); } P(2,14,'#ffe14a'); P(3,13,'#ffe14a'); P(1,13,'#ffe14a'); }));
+  set(I.SHIELD, pix(P => { for (let y=2;y<15;y++) { const w = y < 10 ? 5 : 5 - (y-9)*0.9; for (let x=2;x<14;x++) { const d = Math.abs(x-7.5); if (d > w) continue;
+    P(x, y, (d > w-1.2 || y === 2) ? '#8a8e9a' : (x === 7 || x === 8) ? '#c8ccd8' : ((x+y)%5 ? '#a8743e' : '#8a5f32')); } } P(7,6,'#ffd54a'); P(8,6,'#ffd54a'); P(7,7,'#e8a830'); P(8,7,'#e8a830'); }));
+  const amu = (id, c1, c2, c3) => set(id, pix(P => { for (let i=0;i<7;i++) { P(3 + Math.floor(i*0.65), 1+i, '#e8c860'); P(12 - Math.floor(i*0.65), 1+i, '#e8c860'); } P(7,7,'#c8a040'); P(8,7,'#c8a040');
+    for (let y=8;y<=14;y++) { const h = y <= 11 ? (y-8) + 0.5 : (14-y) + 0.5; for (let x=3;x<13;x++) { const d = Math.abs(x-7.5); if (d > h) continue; P(x, y, d > h-1 ? c1 : (x < 8 && y < 11) ? c3 : c2); } } }));
+  amu(I.AMU_RUBY, '#8a1a2a', '#e8384f', '#ff9aa8'); amu(I.AMU_SAPH, '#1a3a8a', '#4a7cf0', '#a8c8ff'); amu(I.AMU_CRYS, '#6a3ab0', '#c89aff', '#f0e0ff');
+  amu(I.AMU_URAN, '#2a6a1a', '#7cf04a', '#d8ffb8'); amu(I.AMU_DIAM, '#1a8a8a', '#62ecff', '#e0ffff');
   const ARSHAPE = [
     ['................','................','....dddddddd....','...dccccccccd...','..dcllccccccd...','..dcllccccccd...','..dccccccccccd..','..dcc......ccd..','..dcc......ccd..','..ddd......ddd..','................','................','................','................','................','................'],
     ['................','..ddd......ddd..','.dcccd....dcccd.','.dcllcddddcccd..','.dcllcccccccccd.','.dccccccccccccd.','..ddcccccccccd..','...dcclccccccd..','...dccccccccd...','...dcccccccccd..','...dccccccccd...','...dccccccccd...','...dddddddddd...','................','................','................'],
@@ -698,16 +715,17 @@ atlasTex.colorSpace = THREE.SRGBColorSpace;
 const worldMat = new THREE.MeshBasicMaterial({map:atlasTex, vertexColors:true, alphaTest:0.5});
 const lightU = {value:1};
 const timeU = {value:0}, waveU = {value:1}, tintU = {value:new THREE.Color(1,1,1)};
+const handPU = {value:new THREE.Vector3()}, handLU = {value:0};
 let fancy = localStorage.getItem('blocraft_gfx') !== '0';
 const WAVE_V = `
   vec2 tc = floor(vec2(uv.x*8.0, (1.0-uv.y)*16.0)); float tid = tc.y*8.0 + tc.x;
   vec3 wp = (modelMatrix*vec4(transformed,1.0)).xyz;
   if (tid == 8.0 || tid == 18.0 || tid == 40.0) { transformed.x += sin(uTime*1.7 + wp.x*0.6 + wp.y*0.4)*0.045*uWave; transformed.z += cos(uTime*1.3 + wp.z*0.6 + wp.y*0.3)*0.045*uWave; }
   else if (tid >= 58.0 && tid <= 61.0 && fract((1.0-uv.y)*16.0) < 0.5) { transformed.x += sin(uTime*2.0 + wp.x*0.8 + wp.z*0.5)*0.08*uWave; transformed.z += cos(uTime*1.6 + wp.z*0.8)*0.05*uWave; }`;
-worldMat.onBeforeCompile = sh => { sh.uniforms.uLight = lightU; sh.uniforms.uTime = timeU; sh.uniforms.uWave = waveU; sh.uniforms.uTint = tintU;
-  sh.vertexShader = 'attribute float tl;\nvarying float vTL;\nuniform float uTime;\nuniform float uWave;\n' + sh.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\nvTL = tl;').replace('#include <begin_vertex>', '#include <begin_vertex>\n' + WAVE_V);
-  sh.fragmentShader = 'uniform float uLight;\nuniform vec3 uTint;\nvarying float vTL;\n' + sh.fragmentShader.replace('#include <color_fragment>',
-    '#include <color_fragment>\nfloat tw = clamp((vTL - uLight)*1.6, 0.0, 1.0);\ndiffuseColor.rgb *= max(uLight, vTL) * mix(uTint, vec3(1.1, 0.95, 0.78), tw);'); };
+worldMat.onBeforeCompile = sh => { sh.uniforms.uLight = lightU; sh.uniforms.uTime = timeU; sh.uniforms.uWave = waveU; sh.uniforms.uTint = tintU; sh.uniforms.uHandP = handPU; sh.uniforms.uHandL = handLU;
+  sh.vertexShader = 'attribute float tl;\nvarying float vTL;\nvarying vec3 vHW;\nuniform float uTime;\nuniform float uWave;\n' + sh.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\nvTL = tl;').replace('#include <begin_vertex>', '#include <begin_vertex>\n' + WAVE_V + '\nvHW = wp;');
+  sh.fragmentShader = 'uniform float uLight;\nuniform vec3 uTint;\nuniform vec3 uHandP;\nuniform float uHandL;\nvarying float vTL;\nvarying vec3 vHW;\n' + sh.fragmentShader.replace('#include <color_fragment>',
+    '#include <color_fragment>\nfloat hl = uHandL*clamp(1.0 - distance(vHW, uHandP)/9.0, 0.0, 1.0);\nfloat lt = max(vTL, floor(hl*15.0)/15.0);\nfloat tw = clamp((lt - uLight)*1.6, 0.0, 1.0);\ndiffuseColor.rgb *= max(uLight, lt) * mix(uTint, vec3(1.1, 0.95, 0.78), tw);'); };
 const waterMat = new THREE.MeshBasicMaterial({map:atlasTex, vertexColors:true, transparent:true, opacity:0.72, depthWrite:false, side:THREE.DoubleSide});
 waterMat.onBeforeCompile = sh => { sh.uniforms.uTime = timeU; sh.uniforms.uWave = waveU; sh.uniforms.uTint = tintU;
   sh.vertexShader = 'uniform float uTime;\nuniform float uWave;\nvarying vec3 vWP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvec3 wq = (modelMatrix*vec4(transformed,1.0)).xyz;\nif (fract(wq.y) > 0.5) transformed.y += (sin(uTime*1.8 + wq.x*0.9 + wq.z*0.5) + sin(uTime*1.3 - wq.z*0.8))*0.035*uWave - 0.05*uWave;\nvWP = wq;');
@@ -1179,6 +1197,7 @@ function updateSky(dt, underwater){
   dayF = smooth(-0.15, 0.25, s); const dusk = Math.max(0, 1 - Math.abs(s-0.02)/0.22);
   skyCol.copy(C_NIGHT).lerp(C_DAY, dayF).lerp(C_DUSK, dusk*0.5);
   light = lerp(0.3 + 0.7*dayF, 0.4, caveF);
+  if (offIs('uranium')) light = Math.max(light, 0.85);
   const sky = dim === 1;
   if (sky) { dayF = 1; light = 1; skyCol.copy(C_SKY1).lerp(C_SKY2, 0.5 + 0.5*Math.sin(a)); }
   sun.visible = moon.visible = !sky;
@@ -1196,6 +1215,7 @@ function updateSky(dt, underwater){
   cloudMat.uniforms.light.value = light;
   // ceu em degrade, luz colorida e vaga-lumes
   timeU.value = performance.now()/1000 % 1000; waveU.value = fancy ? 1 : 0;
+  handPU.value.set(player.pos.x, player.pos.y + 1.3, player.pos.z); handLU.value = state === 'play' ? offLight() : 0;
   dome.visible = fancy && !underwater; dome.position.copy(cp);
   if (dome.visible) {
     domeMat.uniforms.hor.value.copy(scene.fog.color);
@@ -2396,6 +2416,11 @@ const playerModel = makePlayerModel(skinMat); playerModel.visible = false; scene
   const sh = new THREE.Mesh(new THREE.PlaneGeometry(1,1), new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sc), transparent:true, depthWrite:false})); sh.rotation.x = -Math.PI/2; sh.position.y = 0.03; sh.scale.setScalar(0.9); playerModel.add(sh); }
 const handArm = new THREE.Mesh(skinBox('rarm'), new THREE.MeshBasicMaterial({map:skinTex3, depthTest:false, fog:false}));
 handArm.renderOrder = 999; camera.add(handArm); handArm.visible = false;
+const heldMat = () => new THREE.MeshBasicMaterial({transparent:true, alphaTest:0.5, side:THREE.DoubleSide});
+const offHand = new THREE.Mesh(new THREE.PlaneGeometry(1,1), Object.assign(heldMat(), {depthTest:false, fog:false}));
+offHand.renderOrder = 999; offHand.scale.setScalar(0.42); camera.add(offHand); offHand.visible = false;
+const tpHeld = ['rarm','larm'].map(k => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.5,0.5), heldMat()); m.position.set(0, -10.5*SPX, 0.14); m.rotation.y = Math.PI/2; playerModel.userData[k].add(m); return m; });
+function setHeld(mesh, s){ const id = s ? s.id : 0; mesh.visible = !!id; if (id && mesh.userData.id !== id) { mesh.userData.id = id; mesh.material.map = itemTex(id); mesh.material.needsUpdate = true; } if (id) mesh.material.color.setScalar(Math.max(light, 0.5)); }
 function loadSkin(){
   const data = localStorage.getItem('blocraft_skin');
   if (data) { const im = new Image(); im.onload = () => { skx.clearRect(0,0,32,32); skx.drawImage(im,0,0); buildSkin3(); }; im.src = data; }
@@ -2417,6 +2442,9 @@ function renderWorld(){
   handArm.visible = !third && state === 'play' && !inv[sel] && !player.riding;
   if (handArm.visible) { const sw = Math.sin(swing*Math.PI), by = Math.abs(Math.cos(bobT))*0.02;
     handArm.position.set(0.44 - sw*0.1, -0.36 + by - sw*0.12, -0.62 - sw*0.15); handArm.rotation.set(1.45 - sw*0.8, 0.3, 0.12); handArm.material.color.setScalar(Math.max(light, 0.5)); }
+  setHeld(offHand, !third && state === 'play' && !player.riding ? offhand : null);
+  if (offHand.visible) { const by = Math.abs(Math.cos(bobT))*0.02; offHand.position.set(-0.5, -0.4 + by, -0.85); offHand.rotation.set(0, 0.9, -0.15); }
+  setHeld(tpHeld[0], third ? inv[sel] : null); setHeld(tpHeld[1], third ? offhand : null);
   if (!third) { renderer.render(scene, camera); return; }
   animModel(playerModel, player.pos, player.yaw, player.pitch, player.riding ? player.riding.vel : player.vel, swing, !!player.riding, bobT*1.2);
   playerModel.traverse(o => { if (o.material === skinMat) skinMat.color.setScalar(Math.max(light, 0.35)); });
@@ -2505,7 +2533,7 @@ function physics(dt){
   const sprint = (keys.ControlLeft || keys.ControlRight) && fw > 0 && (mode === 'creative' || player.food > 6);
   if (player.webbed > 0) player.webbed -= dt;
   const slow = ((eatProg > 0 || bowCharge > 0) ? 0.45 : 1) * (player.webbed > 0 ? 0.35 : 1);
-  const speed = (player.fly ? (sprint ? 20 : 11) : wet ? 2.6 : sprint ? 6.2 : 4.4) * slow;
+  const speed = (player.fly ? (sprint ? 20 : 11) : (wet ? 2.6 : sprint ? 6.2 : 4.4) * (offIs('saph') ? 1.3 : 1)) * slow;
   const acc = Math.min(1, (player.onGround || player.fly ? 14 : wet ? 6 : 4) * dt);
   player.vel.x += (wx*speed - player.vel.x)*acc; player.vel.z += (wz*speed - player.vel.z)*acc;
   if (player.fly) player.vel.y = ((keys.Space?1:0) - (keys.ShiftLeft||keys.ShiftRight?1:0))*9;
@@ -2517,7 +2545,7 @@ function physics(dt){
       if (k <= 3 && !solid(getBlock(Math.floor(player.pos.x), fy+k+1, Math.floor(player.pos.z)))) player.vel.y = Math.max(player.vel.y, Math.sqrt(56*Math.max(0.3, fy + k + 0.15 - player.pos.y)) + 0.4);
       else if (keys.Space) player.vel.y = Math.max(player.vel.y, 3.6);
     } }
-  else { player.vel.y = Math.max(player.vel.y - 28*dt, -55); if (keys.Space && player.onGround && !(player.webbed > 0)) { player.vel.y = 8.6; player.exh += 0.05; } }
+  else { player.vel.y = Math.max(player.vel.y - 28*dt, offIs('feather') ? -4.5 : -55); if (keys.Space && player.onGround && !(player.webbed > 0)) { player.vel.y = offIs('diamond') ? 11.6 : 8.6; player.exh += 0.05; } }
   const impact = moveE(player, dt);
   if (player.onGround && impact > 0) {
     const soft = getBlock(Math.floor(player.pos.x), Math.floor(player.pos.y-0.5), Math.floor(player.pos.z)) === B.CLOUD;
@@ -2536,12 +2564,18 @@ function physics(dt){
 function survivalTick(dt){
   if (mode !== 'survival' || dead) return;
   if (player.exh >= 1) { player.exh -= 1; if (player.food > 0) { player.food--; drawStats(); } }
+  if (offIs('crystal') && player.hp < 20 && mode === 'survival' && !dead) { if ((crysT += dt) > 4) { crysT = 0; player.hp++; drawStats(); } } else crysT = 0;
   if (player.food >= 18 && player.hp < 20) { if ((regenT += dt) > 3) { regenT = 0; player.hp++; player.exh += 0.6; drawStats(); } } else regenT = 0;
   if (player.food <= 0) { if ((starveT += dt) > 4) { starveT = 0; if (player.hp > 2) damage(1, null, 'fome'); } } else starveT = 0;
   if (player.poison > 0) { player.poison -= dt; if ((poisonT += dt) > 1) { poisonT = 0; if (player.hp > 1) damage(1, null, 'veneno', true); } if (player.poison <= 0) drawStats(); }
 }
 function damage(n, from, why, quiet){
   if (n <= 0 || dead || mode === 'creative') return;
+  if (from && !["fome","veneno","vazio","queda"].includes(why)) {
+    if (offIs('zap')) { const a = mobs.find(m => m.pos === from); if (a && a.dying === undefined) { damageMob(a, 4); sfx.zap(); burst(a.pos.x-0.4, a.pos.y+0.5, a.pos.z-0.4, [0.6,1,1], 10, .8,.8,.8, 3, 2); } }
+    if (offIs('shield')) { const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw), vx = from.x - player.pos.x, vz = from.z - player.pos.z, d = Math.hypot(vx, vz) || 1;
+      if ((fx*vx + fz*vz)/d > 0.25) { n = Math.floor(n/2); sfx.hit(); burst(player.pos.x + fx*0.6 - 0.2, player.pos.y + 1, player.pos.z + fz*0.6 - 0.2, [0.8,0.6,0.4], 6, .4,.4,.4, 2, 2); if (n <= 0) return; } }
+  }
   if (!["fome","veneno","vazio","queda"].includes(why)) { const pts = armorPts(); if (pts > 0) { n = Math.floor(n*(1 - Math.min(0.8, pts*0.04)) + Math.random()); wearArmor(); if (n <= 0) { sfx.hit(); return; } } }
   player.hp = Math.max(0, player.hp-n); drawStats(); sfx.hurt();
   const h = $('hurt'); h.style.opacity = 1; setTimeout(() => h.style.opacity = 0, 200);
@@ -2671,7 +2705,7 @@ function attackMob(m, it){
   if (w.sweep) for (const o of mobs) { if (o === m || o.dying !== undefined || o === player.riding) continue;
     const vx = o.pos.x-player.pos.x, vz = o.pos.z-player.pos.z, d = Math.hypot(vx,vz);
     if (d < 3.6 && (vx*kb.x + vz*kb.z)/(d||1) > 0.45) targets.push(o); }
-  for (const t of targets) damageMob(t, t === m ? w.dmg : Math.max(1, w.dmg-1), kb);
+  for (const t of targets) damageMob(t, (t === m ? w.dmg : Math.max(1, w.dmg-1)) + (offIs('ruby') ? 3 : 0), kb);
   if (it && it.chain) { let n = 0; sfx.zap(); burst(m.pos.x-0.4, m.pos.y+0.5, m.pos.z-0.4, [0.6,1,1], 10, .8,.8,.8, 3, 2);
     for (const o of mobs) { if (o === m || o.dying !== undefined || o === player.riding || o.tamed || n >= 3 || o.pos.distanceTo(m.pos) > 6) continue; n++;
       damageMob(o, 5); for (let k=1;k<6;k++) { const f = k/6; burst(m.pos.x + (o.pos.x-m.pos.x)*f - 0.1, m.pos.y+0.8 + (o.pos.y-m.pos.y)*f, m.pos.z + (o.pos.z-m.pos.z)*f - 0.1, [0.7,1,1], 2, .2,.2,.2, 0.5, 0); } } }
@@ -2783,6 +2817,15 @@ function updateHand(dt){
 // ================= inventario e criacao =================
 let inv = new Array(36).fill(null), sel = 0, cursor = null, armor = [null,null,null,null];
 const armorPts = () => armor.reduce((a,s) => a + (s ? IT[s.id].def : 0), 0);
+// segunda mao: itens que dao habilidade
+let offhand = null, crysT = 0;
+const OFF_AB = {[I.SHIELD]:'shield', [I.FEATHER]:'feather', [I.AMU_RUBY]:'ruby', [I.AMU_SAPH]:'saph', [I.AMU_CRYS]:'crystal', [I.AMU_URAN]:'uranium', [I.AMU_DIAM]:'diamond', [I.FANG]:'zap'};
+const OFF_TXT = {feather:'cai devagar, sem dano de queda', zap:'dá choque em quem te bate', light:'ilumina em volta de você'};
+const offIs = k => !!offhand && OFF_AB[offhand.id] === k;
+const offLight = () => { let l = 0; for (const s of [offhand, inv[sel]]) if (s && s.id < 100 && LIGHT[s.id]) l = Math.max(l, LIGHT[s.id]/15); return l; };
+function offDesc(id){ const it = IT[id], k = OFF_AB[id]; return it.off || OFF_TXT[k] || (id < 100 && LIGHT[id] ? OFF_TXT.light : ''); }
+function swapHands(){ const s = inv[sel]; inv[sel] = offhand; offhand = s; renderHotbar(); sfx.place();
+  if (offhand) { const d = offDesc(offhand.id); toast('2ª mão: ' + IT[offhand.id].name + (d ? ' — ' + d : '')); } }
 function wearArmor(){ for (let i=0;i<4;i++) { const s = armor[i]; if (!s) continue; s.dur--; if (s.dur <= 0) { armor[i] = null; sfx.toolBreak(); toast(IT[s.id].name + " quebrou!"); } } drawStats(); }
 const stackOf = id => IT[id].stack;
 function invHasRoom(id){ if (mode === 'creative') return false; return inv.some(s => !s || (s.id === id && s.count < stackOf(id))); }
@@ -2800,7 +2843,7 @@ function slotHTML(s, selected, attr=''){
     const mx = IT[s.id].dur; if (s.dur !== undefined && s.dur < mx) { const p = s.dur/mx; h += `<div class="dur" style="width:${Math.max(2,p*36)}px;background:hsl(${p*120},85%,48%)"></div>`; } }
   return h + '</div>';
 }
-function renderHotbar(){ $('hotbar').innerHTML = inv.slice(0,9).map((s,i) => slotHTML(s, i === sel)).join(''); }
+function renderHotbar(){ $('hotbar').innerHTML = slotHTML(offhand, false, 'id="offSlot" title="Segunda mão (F troca)"') + inv.slice(0,9).map((s,i) => slotHTML(s, i === sel)).join(''); }
 let nameT = 0;
 function selectSlot(i){ sel = (i+9)%9; renderHotbar(); bowCharge = 0; eatProg = 0; const s = inv[sel]; const el = $('itemName');
   if (s) { el.textContent = IT[s.id].name; el.style.opacity = 1; clearTimeout(nameT); nameT = setTimeout(() => el.style.opacity = 0, 1400); } else el.style.opacity = 0; }
@@ -2828,6 +2871,8 @@ rec([[I.STICK,3],[I.STRING,3]], I.BOW, 1, 'table');
 rec([[I.STICK,1],[B.COBBLE,1]], I.ARROW, 4, 'table');
 rec([[I.RAW_IRON,1],[I.COAL,1]], I.IRON, 1, 'furnace');
 rec([[I.RAW_GOLD,1],[I.COAL,1]], I.GOLD, 1, 'furnace');
+rec([[B.PLANKS,6],[I.IRON,1]], I.SHIELD, 1, 'table');
+for (const [g, a] of [[I.RUBY, I.AMU_RUBY],[I.SAPPHIRE, I.AMU_SAPH],[I.CRYSTAL, I.AMU_CRYS],[I.URANIUM, I.AMU_URAN],[I.DIAMOND, I.AMU_DIAM]]) rec([[g,4],[I.GOLD,2],[I.STRING,1]], a, 1, 'table');
 rec([[B.LOG,1],[B.PLANKS,1]], I.COAL, 1, 'furnace');
 rec([[B.COBBLE,1],[I.COAL,1]], B.STONE, 1, 'furnace');
 rec([[I.BEEF,1],[I.COAL,1]], I.STEAK, 1, 'furnace');
@@ -2869,7 +2914,7 @@ function stationsNear(){
 }
 const canCraft = r => r.need.every(([id,n]) => countItem(id) >= n);
 const CREATIVE_LIST = [1,2,3,15,4,6,8,7,16,14,22,20,21,9,10,11,17,18,12,19,13,23,24,25,35,26,27,34,28,29,30,33,32,31,36,
-  37,44,38,39,40,41,42,43,53,66,64,65,68,69,70,58,59,60,61,62,63,I.DOOR,I.SEEDS,I.WHEAT,I.BREAD,I.FANG,
+  37,44,38,39,40,41,42,43,53,66,64,65,68,69,70,58,59,60,61,62,63,I.DOOR,I.SEEDS,I.WHEAT,I.BREAD,I.FANG,I.SHIELD,I.AMU_RUBY,I.AMU_SAPH,I.AMU_CRYS,I.AMU_URAN,I.AMU_DIAM,
   I.CRYSTAL,I.SPORE,I.BOMB,I.JELLY,I.STICK,I.COAL,I.RAW_IRON,I.RAW_GOLD,I.IRON,I.GOLD,I.SAPPHIRE,I.RUBY,I.DIAMOND,I.URANIUM,I.BONE,I.STRING,I.ARROW,I.BOW,I.LEATHER,
   I.BEEF,I.STEAK,I.PORK,I.PORK_C,I.RABBIT,I.RABBIT_C,I.MUTTON,I.MUTTON_C,I.CHICKEN,I.CHICKEN_C,I.EGG,I.FEATHER,I.ROTTEN,I.SCALE,I.SPEAR,I.CLAW];
 TIERS.forEach((t, ti) => TYPES.forEach((ty, ki) => CREATIVE_LIST.push(toolId(ti,ki))));
@@ -2889,6 +2934,7 @@ function renderInv(){
         return `<div class="rcp${ok?'':' off'}" data-rec="${R.indexOf(r)}" title="${IT[r.give].name}: ${r.need.map(([id,n]) => n+' '+IT[id].name).join(' + ')}"><img src="${ICONS[r.give]}">${r.n>1?`<b>${r.n}</b>`:''}<small>${r.need.map(([id,n]) => `${n}<img src="${ICONS[id]}">`).join(' ')}</small></div>`; }).join('') + '</div><div class="sep"></div>';
   }
   $('invArmor').innerHTML = mode === 'survival' ? '<span>Armadura</span>' + armor.map((s,i) => s ? slotHTML(s, false, `data-arm="${i}"`) : `<div class="slot armEmpty" data-arm="${i}"><img src="${ARMOR_EMPTY[i]}"></div>`).join('') + `<span>Defesa ${Math.round(Math.min(0.8, armorPts()*0.04)*100)}%</span>` : '';
+  $('invArmor').innerHTML += '<span>2ª mão</span>' + slotHTML(offhand, false, 'data-off="1"') + (offhand && offDesc(offhand.id) ? `<span class="offTip">${offDesc(offhand.id)}</span>` : '');
   $('invBag').innerHTML = inv.slice(9).map((s,i) => slotHTML(s, false, `data-slot="${i+9}"`)).join('');
   $('invHot').innerHTML = inv.slice(0,9).map((s,i) => slotHTML(s, false, `data-slot="${i}"`)).join('');
   renderCursor();
@@ -2898,7 +2944,8 @@ function renderCursor(){ const c = $('cursorItem');
   c.classList.remove('hidden'); c.innerHTML = `<img src="${ICONS[cursor.id]}">${cursor.count>1?`<span class="n">${cursor.count}</span>`:''}`; }
 addEventListener('mousemove', e => { const c = $('cursorItem'); c.style.left = (e.clientX-22)+'px'; c.style.top = (e.clientY-22)+'px'; });
 $('inv').addEventListener('mousedown', e => {
-  const t = e.target.closest('[data-slot],[data-pal],[data-rec],[data-arm]'); if (!t) return;
+  const t = e.target.closest('[data-slot],[data-pal],[data-rec],[data-arm],[data-off]'); if (!t) return;
+  if (t.dataset.off) { const s = offhand; offhand = cursor; cursor = s; renderInv(); renderHotbar(); return; }
   if (t.dataset.arm !== undefined) { const i = +t.dataset.arm; if (cursor && IT[cursor.id].slot !== i) return;
     if (cursor && IT[cursor.id].kind !== 'armor') return; const s = armor[i]; armor[i] = cursor; cursor = s; renderInv(); drawStats(); return; }
   if (t.dataset.pal) { const id = +t.dataset.pal; cursor = {id, count:stackOf(id)}; if (IT[id].dur) cursor.dur = IT[id].dur; renderInv(); return; }
@@ -2948,6 +2995,7 @@ addEventListener('keydown', e => {
   keys[e.code] = true;
   if (e.code.startsWith('Digit')) { const n = +e.code.slice(5); if (n >= 1) selectSlot(n-1); }
   if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) { const now = performance.now(); if (mode === 'creative' && !player.riding && now - lastSpace < 300) { player.fly = !player.fly; player.vel.y = 0; toast(player.fly ? 'Voando' : 'Pousou'); } lastSpace = now; } }
+  if (e.code === 'KeyF') { swapHands(); return; }
   if (e.code === 'F5' || e.code === 'KeyV') { e.preventDefault(); view = (view + 1) % 3; toast(['Primeira pessoa','Visão de trás','Visão da frente'][view]); return; }
   if (e.code === 'KeyQ') { const s = inv[sel]; if (s) { camera.getWorldDirection(camDir);
     spawnDrop(s.id, camera.position.x+camDir.x*0.6, camera.position.y-0.3, camera.position.z+camDir.z*0.6, camDir.clone().multiplyScalar(6).add(new THREE.Vector3(0,2,0)), 1.5, 1, s.dur);
@@ -2963,7 +3011,7 @@ function saveGame(){
   if (state !== 'play') return;
   const enc = mp => { const e = {}; for (const [k,m] of mp) { const a = []; for (const [i,id] of m) a.push(i,id); e[k] = a; } return e; };
   try { localStorage.setItem(SAVE_KEY, JSON.stringify({ v:3, seed:SEED, seedText, mode, edits:enc(dimEdits[0]), edits1:enc(dimEdits[1]), dim, dimRet, pos:player.pos.toArray(), yaw:player.yaw, pitch:player.pitch,
-    inv, armor, wolves:mobs.filter(m => m.tamed).map(m => [m.coat, m.sit ? 1 : 0]), time:worldTime, hp:player.hp, food:player.food, spawn:spawn.toArray(), fly:player.fly, render:RENDER })); } catch(err) { toast('Não deu pra salvar'); }
+    inv, armor, offhand, wolves:mobs.filter(m => m.tamed).map(m => [m.coat, m.sit ? 1 : 0]), time:worldTime, hp:player.hp, food:player.food, spawn:spawn.toArray(), fly:player.fly, render:RENDER })); } catch(err) { toast('Não deu pra salvar'); }
 }
 function loadSave(){ try { return JSON.parse(localStorage.getItem(SAVE_KEY)); } catch(e){ return null; } }
 setInterval(saveGame, 15000);
@@ -3034,12 +3082,13 @@ function startWorld(save, newMode, seedIn){
     dim = save.dim || 0; edits = dimEdits[dim]; dimRet = save.dimRet || [null, null];
     inv = (save.inv || new Array(36).fill(null)).map(s => s && IT[s.id] ? s : null);
     armor = (save.armor || [null,null,null,null]).map(s => s && IT[s.id] ? s : null);
+    offhand = save.offhand && IT[save.offhand.id] ? save.offhand : null;
     player.hp = save.hp ?? 20; player.food = save.food ?? 20; player.fly = !!save.fly; pendingWolves = save.wolves || [];
     spawn.fromArray(save.spawn); player.pos.fromArray(save.pos); player.yaw = save.yaw || 0; player.pitch = save.pitch || 0;
   } else {
     const sd = seedFrom(seedIn ?? ''); const seed = sd === null ? (Math.random()*2**31)|0 : sd; seedText = sd === null ? String(seed) : String(seedIn).trim();
     initNoise(seed); mode = newMode; worldTime = 0.08; player.hp = 20; player.food = 20; player.fly = false;
-    inv = new Array(36).fill(null); armor = [null,null,null,null];
+    inv = new Array(36).fill(null); armor = [null,null,null,null]; offhand = null;
     if (mode === 'creative') [toolId(6,0),toolId(6,3),toolId(7,5),I.BOW,B.PLANKS,B.COBBLE,B.TABLE,B.LOG,I.STEAK].forEach((id,i) => { inv[i] = {id, count:stackOf(id)}; if (IT[id].dur) inv[i].dur = IT[id].dur; });
     const [sx,sz] = findSpawn();
     const cx = Math.floor(sx/CS), cz = Math.floor(sz/CS);
