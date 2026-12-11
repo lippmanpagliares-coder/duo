@@ -2097,8 +2097,28 @@ function spawnMob(type, x, y, z){
   const m = {type, def, pos:new THREE.Vector3(x,y,z), vel:new THREE.Vector3(), yaw:Math.random()*6.28, hp:def.hp, hw:def.hw, h:def.h,
     onGround:false, hitWall:false, mat, group:g, legs:[], walkT:0, think:0, wx:0, wz:0, hurtT:0, flee:0, angry:0, atkCd:0,
     shootCd:1+Math.random()*2, strafe:Math.random()<.5?1:-1, fireT:0, burnCheck:0, exposed:false, swing:0, soundT:5+Math.random()*10};
-  BUILD[type](m, g, mat);
+  BUILD[type](m, g, mat); if (mode === 'survival' || mode === 'creative') equipMob(m);
   g.position.copy(m.pos); scene.add(g); mobs.push(m); return m;
+}
+// monstros com armadura (zumbi, esqueleto, mumia)
+const MOB_ARM = {zombie:1, skeleton:1, mummy:1};
+const MOB_ARM_MAT = [[0,40],[2,18],[1,30],[3,4],[4,4],[5,3],[8,2],[9,2],[10,2],[11,2],[12,2]];
+const MOB_ARM_SHAPES = [
+  [['head', .52,.2,.52, 0,.43,0], ['head', .52,.3,.05, 0,.22,-.25], ['head', .05,.3,.36, -.265,.22,-.07], ['head', .05,.3,.36, .265,.22,-.07]],
+  [['body', .56,.56,.34, 0,.42,0], ['arm0', .26,.22,.26, 0,-.06,0], ['arm1', .26,.22,.26, 0,-.06,0]],
+  [['body', .54,.14,.32, 0,.07,0], ['leg0', .28,.48,.28, 0,-.24,0], ['leg1', .28,.48,.28, 0,-.24,0]],
+  [['leg0', .29,.2,.31, 0,-.63,.01], ['leg1', .29,.2,.31, 0,-.63,.01]],
+];
+function equipMob(m){
+  if (!MOB_ARM[m.type] || Math.random() > 0.3) return;
+  const mi = wpick(MOB_ARM_MAT.map(([k,w]) => [k,w])); m.armor = [];
+  for (let s=0;s<4;s++) if (Math.random() < 0.55) m.armor.push([s, mi]);
+  if (!m.armor.length) m.armor.push([1, mi]);
+  let body = m.group.children.find(c => c.position.y > 0.7 && c.position.y < 0.75 && c.position.x === 0 && c !== m.head);
+  const at = {head:m.head, body, arm0:m.arms && m.arms[0], arm1:m.arms && m.arms[1], leg0:m.legs[0] && m.legs[0].mesh, leg1:m.legs[1] && m.legs[1].mesh};
+  m.armorPts = 0;
+  for (const [s, k] of m.armor) { m.armorPts += IT[armorId(k, s)].def;
+    for (const [p, w, h, d, x, y, z] of MOB_ARM_SHAPES[s]) { const par = at[p]; if (!par) continue; const ms = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), armorMat(k)); ms.position.set(x, y, z); par.add(ms); } }
 }
 function removeMob(i){
   const m = mobs[i]; scene.remove(m.group);
@@ -2123,6 +2143,7 @@ function mobBoxes(m){ return m.boxes ? m.boxes() : [[m.pos.x-m.hw, m.pos.y, m.po
 function pointInMob(m, p, pad){ return mobBoxes(m).some(b => p.x > b[0]-pad && p.x < b[3]+pad && p.y > b[1] && p.y < b[4] && p.z > b[2]-pad && p.z < b[5]+pad); }
 function damageMob(m, n, kb){
   if (m.dying !== undefined) return;
+  if (m.armorPts) n = Math.max(1, Math.round(n*(1 - Math.min(0.6, m.armorPts*0.03))));
   m.hp -= n; m.hurtT = 0.35; sfx.hit();
   if (kb && !m.def.boss) { m.vel.x += kb.x*7; m.vel.z += kb.z*7; m.vel.y = Math.max(m.vel.y, 5); }
   if (m.def.neutral) m.angry = 25; else if (!m.def.hostile) m.flee = 5;
@@ -2133,6 +2154,7 @@ function damageMob(m, n, kb){
     if (m.def.boss) { sfx.roar(); toast(m.def.name + ' foi derrotado!'); }
     const at = m.def.boss ? player.pos : m.pos;
     for (const [id,a,b] of m.def.drops) { const n2 = rnd(a,b); for (let k=0;k<n2;k++) spawnDrop(id, at.x, at.y+(m.def.boss?1.5:0.5), at.z); } }
+  if (m.hp <= 0 && m.armor) for (const [s, k] of m.armor) if (Math.random() < 0.12) { const id = armorId(k, s); spawnDrop(id, m.pos.x, m.pos.y+0.6, m.pos.z, null, 0.4, 1, Math.max(1, Math.round(IT[id].dur*(0.2 + Math.random()*0.5)))); }
 }
 function skyExposed(x,y,z){ for (let yy=Math.floor(y); yy<CH; yy++) if (solid(getBlock(Math.floor(x),yy,Math.floor(z)))) return false; return true; }
 const tmpV = new THREE.Vector3(), eyeV = new THREE.Vector3();
@@ -3056,6 +3078,7 @@ function animModel(pm, pos, yaw, pitch, vel, swingV, riding, t){
 }
 const tpEye = new THREE.Vector3(), tpDir = new THREE.Vector3(), tpSave = new THREE.Vector3(), tpRot = new THREE.Euler();
 function renderWorld(){
+  for (const k in armTexCache) armTexCache[k].color.setScalar(Math.max(light, 0.35));
   const third = view > 0 && state === 'play';
   playerModel.visible = third;
   handArm.visible = !third && state === 'play' && !inv[sel] && !player.riding;
@@ -3067,7 +3090,6 @@ function renderWorld(){
   if (!third) { renderer.render(scene, camera); return; }
   animModel(playerModel, player.pos, player.yaw, player.pitch, player.riding ? player.riding.vel : player.vel, swing, !!player.riding, bobT*1.2);
   updateArmorModel(); playerModel.traverse(o => { if (o.material === skinMat) skinMat.color.setScalar(Math.max(light, 0.35)); });
-  for (const k in armTexCache) armTexCache[k].color.setScalar(Math.max(light, 0.35));
   tpSave.copy(camera.position); tpRot.copy(camera.rotation);
   tpEye.set(player.pos.x, player.pos.y + EYE, player.pos.z);
   const cp = Math.cos(player.pitch); tpDir.set(-Math.sin(player.yaw)*cp, Math.sin(player.pitch), -Math.cos(player.yaw)*cp);
