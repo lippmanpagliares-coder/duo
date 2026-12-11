@@ -372,6 +372,15 @@ blk(86,'Bloco de Opala de Fogo',87,4,{tool:'pick',lvl:1,light:12});
 blk(87,'Bloco de Jade',88,4,{tool:'pick',lvl:1});
 blk(88,'Bloco de Ametista',89,4,{tool:'pick',lvl:1});
 blk(89,'Bloco de Âmbar',90,4,{tool:'pick',lvl:1,light:6});
+// ---- dimensao das almas: blocos e itens ----
+Object.assign(B, {SOULSTONE:90, SOULSAND:91, SOULBRICK:92, SOULORE:93, SOULLAMP:94, SOULPORTAL:95});
+Object.assign(I, {SOULSHARD:162, SOULCLAW:163});
+blk(90,'Pedra das Almas',91,1.8,{tool:'pick',lvl:0});
+blk(91,'Areia das Almas',92,0.8,{tool:'shovel'});
+blk(92,'Tijolo das Almas',93,2.5,{tool:'pick',lvl:0});
+blk(93,'Minério de Almas',94,6,{drop:I.SOULSHARD,tool:'pick',lvl:3,light:8});
+blk(94,'Lanterna das Almas',95,1,{tool:'pick',lvl:0,light:15});
+blk(95,'Portal das Almas',96,3,{tool:'pick',lvl:0,light:12});
 const BIO_ORE = {ice:80, lava:81, mount:82, desert:83, plains:84};
 const BL = IT;
 function item(id, name, o) { IT[id] = Object.assign({id, name, kind:'item', stack:64}, o || {}); }
@@ -412,6 +421,7 @@ const ARMAT = [
   {n:'de Jade', mat:I.JADE, def:17, dur:850, c:'#3ac87a', d:'#1a8a4a', l:'#c8ffd8', pow:'jade'},
   {n:'de Ametista', mat:I.AMET, def:15, dur:550, c:'#b46af0', d:'#7a3ac8', l:'#f0d8ff', pow:'amet'},
   {n:'de Âmbar', mat:I.AMBER, def:13, dur:400, c:'#e0a040', d:'#9a5a20', l:'#ffe8a8', pow:'amber'},
+  {n:'das Almas', mat:I.SOULSHARD, def:26, dur:2600, c:'#3ad8e8', d:'#1e3a6a', l:'#c8fbff', pow:'soul', noRec:true},
 ];
 const ARPIECE = [{n:'Capacete', m:5, w:0.2, k:0.7}, {n:'Peitoral', m:8, w:0.35, k:1}, {n:'Calças', m:7, w:0.3, k:0.95}, {n:'Botas', m:4, w:0.15, k:0.8}];
 const armorId = (m, p) => 300 + m*4 + p;
@@ -482,7 +492,7 @@ const hexRgb = h => { const n = parseInt(h.slice(1),16); return [n>>16&255, n>>8
 const BEVEL = new Set([3,9,10,11,12,13,17,19,20,21,22,23,24,26,27,28,29,30,31,32,33,34,38,39,43,44,49,50,51,55,73,74,75,79,80]);
 const pick2 = (r, a) => a[Math.floor(r()*a.length)];
 function drawTiles(){
-  for (let t = 0; t < 91; t++) {
+  for (let t = 0; t < 97; t++) {
     const ox = (t%8)*16, oy = Math.floor(t/8)*16, r = mulberry(1000 + t*77);
     const P = (x,y,c,k=0) => { if(x<0||y<0||x>15||y>15) return; const [R,G,Bc]=hexRgb(c); const f=1+k;
       ax.fillStyle=`rgb(${Math.min(255,R*f)|0},${Math.min(255,G*f)|0},${Math.min(255,Bc*f)|0})`; ax.fillRect(ox+x,oy+y,1,1); };
@@ -590,6 +600,12 @@ function drawTiles(){
       case 86: case 87: case 88: case 89: case 90: { const [c,d,l] = [['#8ac8ff','#4a88d8','#e8f4ff'],['#ff7a2a','#d8401a','#fff07a'],['#3ac87a','#1a8a4a','#c8ffd8'],['#b46af0','#7a3ac8','#f0d8ff'],['#e0a040','#9a5a20','#ffe8a8']][t-86];
         fill(c,.06); for (let i=0;i<16;i++) { P(i,0,l); P(0,i,l); P(i,15,d); P(15,i,d); P(i,7,d); P(i,8,l); }
         for (let i=0;i<4;i++) { P(3+i,3-i+2,l); P(10+i,12-i,l); P(5,12,d); P(11,4,d); } P(2,2,'#ffffff'); P(9,10,'#ffffff'); break; }
+      case 91: fill('#2a2448',.1); dots(14,'#3a3460'); dots(8,'#1c1834'); break;
+      case 92: fill('#3a2a38',.12); dots(16,'#2a1e2a'); for (let i=0;i<3;i++) { const x = 2+ri(10), y = 2+ri(10); P(x,y,'#5a4a6a'); P(x+2,y,'#5a4a6a'); P(x+1,y+2,'#5a4a6a'); } break;
+      case 93: fill('#2e2850',.06); for (let y=0;y<16;y++) for (let x=0;x<16;x++) if (y%4 === 3 || (x + (Math.floor(y/4)%2)*4)%8 === 7) P(x,y,'#1a1634'); break;
+      case 94: fill('#2a2448',.1); dots(10,'#3a3460'); for (const [gx,gy] of [[2,2],[10,3],[4,10],[11,11]]) { P(gx,gy,'#c8fbff'); P(gx+1,gy,'#3ad8e8'); P(gx,gy+1,'#3ad8e8'); P(gx+1,gy+1,'#1a8aa8'); P(gx+2,gy+1,'#3ad8e8'); } break;
+      case 95: fill('#1a3a5a',.05); for (let i=0;i<16;i++) { P(i,0,'#2e2850'); P(i,15,'#2e2850'); P(0,i,'#2e2850'); P(15,i,'#2e2850'); } for (let y=3;y<13;y++) for (let x=3;x<13;x++) P(x,y, (x+y)%3 ? '#7af0ff' : '#c8fbff'); break;
+      case 96: fill('#0e0a24',.05); for (let i=0;i<40;i++) { const x = ri(16), y = ri(16); P(x,y, i%3 ? '#3ad8e8' : '#b48cf0'); } for (let i=0;i<16;i++) { P(i,0,'#2e2850'); P(i,15,'#2e2850'); P(0,i,'#2e2850'); P(15,i,'#2e2850'); } break;
     }
     if (BEVEL.has(t)) { const id = ax.getImageData(ox,oy,16,16), px = id.data;
       for (let y=0;y<16;y++) for (let x=0;x<16;x++) { const k = (y*16+x)*4;
@@ -973,8 +989,33 @@ function genSky(c){
   const e = edits.get(ck(c.cx,c.cz)); if (e) for (const [i,id] of e) d[i] = id;
 }
 
+// ---- dimensao das almas: terreno e altar ----
+const ALT = 30;
+const soulH = (x,z) => 22 + Math.floor(perlin2(x/50+700, z/50-300)*6 + perlin2(x/15, z/15+90)*2);
+const ALT_PIL = [...Array(8)].map((_, k) => [Math.round(Math.cos(k/8*6.283)*11), Math.round(Math.sin(k/8*6.283)*11)]);
+function genSoul(c){
+  const d = c.data, ox = c.cx*CS, oz = c.cz*CS;
+  for (let lz=0; lz<CS; lz++) for (let lx=0; lx<CS; lx++) {
+    const wx = ox+lx, wz = oz+lz, col = lx + lz*CS, h = soulH(wx,wz), r = Math.hypot(wx, wz);
+    for (let y=0; y<=h; y++) { let id = y === 0 ? B.BEDROCK : y >= h-1 ? B.SOULSAND : B.SOULSTONE;
+      if (id === B.SOULSTONE && y < h-4 && hash3(wx,y,wz,91) < 0.005) id = B.SOULORE;
+      d[col + y*256] = id; }
+    if (r < 15) {
+      for (let y=h+1; y<ALT; y++) d[col + y*256] = B.SOULBRICK;
+      d[col + (ALT-1)*256] = r < 2 ? B.SOULLAMP : (r >= 8.5 && r < 9.5 && (wx+wz)%2 === 0) ? B.SOULORE : B.SOULBRICK;
+      for (const [px,pz] of ALT_PIL) if (Math.abs(wx-px) <= 1 && Math.abs(wz-pz) <= 1)
+        for (let y=ALT; y<ALT+7; y++) d[col + y*256] = y === ALT+6 ? (wx === px && wz === pz ? B.SOULLAMP : B.SOULBRICK) : (y === ALT+3 && (wx === px) !== (wz === pz)) ? B.SOULORE : B.SOULBRICK;
+      continue;
+    }
+    const sp = perlin2(wx/9+40, wz/9-60);
+    if (sp > 0.5 && r > 20) { const top = h + Math.floor((sp-0.5)*40); for (let y=h+1; y<=Math.min(CH-3, top); y++) d[col + y*256] = (y === top && hash3(wx,7,wz,92) < 0.3) ? B.SOULLAMP : B.SOULSTONE; }
+    else if (hash3(wx,3,wz,93) < 0.004) d[col + (h+1)*256] = B.SOULLAMP;
+  }
+  const e = edits.get(ck(c.cx,c.cz)); if (e) for (const [i,id] of e) d[i] = id;
+}
 function genChunk(c){
   if (dim === 1) return genSky(c);
+  if (dim === 2) return genSoul(c);
   const d = c.data, ox = c.cx*CS, oz = c.cz*CS, H = new Int16Array(CS*CS);
   for (let lz=0; lz<CS; lz++) for (let lx=0; lx<CS; lx++) {
     const wx = ox+lx, wz = oz+lz, h = heightAt(wx,wz); H[lx+lz*CS] = h;
@@ -1275,6 +1316,7 @@ const skyCol = new THREE.Color();
 const smooth = (a,b,x) => { const t = Math.max(0, Math.min(1, (x-a)/(b-a))); return t*t*(3-2*t); };
 let cloudWind = 0, dayF = 1, light = 1, caveF = 0, caveTime = 0;
 const C_CAVE = new THREE.Color('#06060b'), C_SKY1 = new THREE.Color('#e4c4ff'), C_SKY2 = new THREE.Color('#ffc8e6');
+const C_SOUL = new THREE.Color('#1a3a5a');
 function updateSky(dt, underwater){
   const a = worldTime*Math.PI*2, s = Math.sin(a);
   dayF = smooth(-0.15, 0.25, s); const dusk = Math.max(0, 1 - Math.abs(s-0.02)/0.22);
@@ -1283,7 +1325,8 @@ function updateSky(dt, underwater){
   if (offIs('uranium')) light = Math.max(light, 0.85);
   const sky = dim === 1;
   if (sky) { dayF = 1; light = 1; skyCol.copy(C_SKY1).lerp(C_SKY2, 0.5 + 0.5*Math.sin(a)); }
-  sun.visible = moon.visible = !sky;
+  const soulD = dim === 2; if (soulD) { dayF = 0; light = offIs('uranium') ? 0.9 : 0.62; skyCol.setRGB(0.07, 0.04, 0.14).lerp(C_SOUL, 0.3 + 0.2*Math.sin(gameTime*0.3)); }
+  sun.visible = moon.visible = !sky && !soulD;
   if (underwater) { scene.fog.color.copy(C_WATER).multiplyScalar(light); scene.fog.near = 0.5; scene.fog.far = 18; }
   else { scene.fog.color.copy(skyCol).lerp(C_CAVE, caveF); const f = RENDER*CS; scene.fog.near = lerp(f*0.55, 3, caveF); scene.fog.far = lerp(f*0.95, 26, caveF); }
   scene.background = underwater ? scene.fog.color : skyCol;
@@ -1291,9 +1334,9 @@ function updateSky(dt, underwater){
   const cp = camera.position;
   const sd = new THREE.Vector3(Math.cos(a), Math.sin(a), 0.25).normalize();
   sun.position.copy(cp).addScaledVector(sd, 400); moon.position.copy(cp).addScaledVector(sd, -400);
-  stars.position.copy(cp); stars.material.opacity = sky ? 0.5 : 1 - smooth(-0.25, 0.05, s);
+  stars.position.copy(cp); stars.material.opacity = soulD ? 0.8 : sky ? 0.5 : 1 - smooth(-0.25, 0.05, s);
   cloudWind += dt*1.5;
-  clouds.position.set(cp.x, sky ? 4 : 100, cp.z);
+  clouds.position.set(cp.x, sky ? 4 : 100, cp.z); clouds.visible = !soulD;
   cloudMat.uniforms.off.value.set((cp.x + cloudWind)/512, -cp.z/512);
   cloudMat.uniforms.light.value = light;
   // ceu em degrade, luz colorida e vaga-lumes
@@ -1746,7 +1789,7 @@ function updateFloater(m, dt){
     else { tx = dx; ty = dy; tz = dz; spd *= d3 > 8 ? 0.6 : 1;
       if (d3 < 1.4 && m.atkCd <= 0) { damage(3, m.pos, def.name); sfx.zap(); m.atkCd = 1.4; m.flee = 1.1; burst(m.pos.x-0.3, m.pos.y+0.3, m.pos.z-0.3, [1,1,0.5], 10, .6,.6,.6, 3, 2); } }
     if (m.glow) m.glow.color.setScalar(Math.random() < 0.15 ? 2 : 1.1);
-  } else if (def.hostile && mode === 'survival' && !dead && d3 < 30) {
+  } else if (def.hostile && mode === 'survival' && !dead && d3 < 30 && !(def.soul && soulCtrl())) {
     const l = dist || 1; face = true;
     tx = dx/l*(dist-7) - dz/l*2*m.strafe; tz = dz/l*(dist-7) + dx/l*2*m.strafe; ty = player.pos.y + 4.5 - m.pos.y;
     if (Math.random() < dt*0.3) m.strafe *= -1;
@@ -2176,7 +2219,7 @@ function updateMobs(dt){
       if ((m.eggT -= dt) <= 0) { m.eggT = 150 + Math.random()*200; spawnDrop(I.EGG, m.pos.x, m.pos.y+0.3, m.pos.z); sfx.pop(); } }
     let tx = 0, tz = 0, spd = def.speed, faceX = null, faceZ = null;
     const canTarget = mode === 'survival' && !dead;
-    const hostileNow = (def.hostile && (!def.dayNeutral || dayF < 0.35 || m.angry > 0)) || (def.neutral && m.angry > 0);
+    const hostileNow = ((def.hostile && (!def.dayNeutral || dayF < 0.35 || m.angry > 0)) || (def.neutral && m.angry > 0)) && !(def.soul && soulCtrl());
     const w = def.wolf ? wolfAI(m, dt, dx, dy, dz, dist, dist3) : null;
     const lv = (def.hostile || def.wolf) ? null : breedTick(m, dt);
     if (m.ctrl) {
@@ -2725,6 +2768,136 @@ BUILD.cauldron = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const b = '#
   P([[1.3,.6,1.3,b,0,.3,0],[1.34,.1,1.34,s,0,.62,0],[1.0,.06,1.0,o,0,.66,0],[.6,.1,.6,d,0,.0,0]],[0,.5,0]);
   m.glowP = flameMat(); part(g, [[.9,.08,.9,o,0,0,0],[.06,.5,.02,o,-.3,-.3,.66],[.06,.5,.02,o,.3,-.3,.66],[.5,.06,.02,o,0,-.1,.66]],[0,1.2,0], m.glowP);
   m.head = P([[.6,.4,.4,s,0,.1,.2],[.46,.1,.02,'#2a1a12',0,.0,.405],...EYES(.15,.18,.405,.09,'#ffd04a')],[0,.9,.6]); };
+// ================= dimensao das almas: mobs, dragao, garra e guardiao =================
+item(I.SOULSHARD,'Fragmento de Alma'); item(I.SOULCLAW,'Garra das Almas',{stack:1, soulclaw:true});
+{ const setIcon = (id, c) => { ICON_CANVAS[id] = c; ICONS[id] = c.toDataURL(); };
+  setIcon(I.SOULSHARD, pix(P => { for (let y=2;y<14;y++) { const hw = y < 7 ? (y-2)*0.6 : (14-y)*0.45; for (let x=Math.round(7.5-hw); x<=Math.round(7.5+hw); x++) P(x,y, x < 7 ? '#c8fbff' : y > 9 ? '#1a8aa8' : '#3ad8e8'); } P(7,4,'#ffffff'); P(12,3,'#b48cf0'); P(3,11,'#b48cf0'); }));
+  setIcon(I.SOULCLAW, pix(P => { for (let y=9;y<15;y++) for (let x=3;x<9;x++) P(x,y, (x+y)%2 ? '#1e3a6a' : '#2a4a8a'); for (let x=3;x<9;x++) P(x,9,'#3ad8e8');
+    for (const [bx,len] of [[3,6],[5,7],[7,6]]) for (let k=0;k<len;k++) { const x = bx + Math.floor(k*0.9), y = 8 - k; P(x,y, k > len-3 ? '#ffffff' : '#c8fbff'); P(x+1,y,'#3ad8e8'); }
+    P(11,12,'#3ad8e8'); P(12,11,'#c8fbff'); })); }
+SHOT_GEO.soul = mergeGeos([boxGeo(.36,.36,.36,'#3ad8e8'), boxGeo(.2,.2,.5,'#c8fbff')]);
+SHOT_STRAIGHT.soul = 1; SHOT_COL.soul = [0.3,0.95,1]; SHOT_SND.soul = () => sfx.zap();
+const soulCtrl = () => setPow() === 'soul' || (inv[sel] && inv[sel].id === I.SOULCLAW);
+const ghostMat = () => new THREE.MeshBasicMaterial({vertexColors:true, fog:false, transparent:true, opacity:0.72, depthWrite:false});
+
+MOBS.soulghost = {name:'Alma Penada', hostile:true, soul:true, custom:true, update:updateFloater, hp:14, hw:.4, h:1.1, speed:4.5, shot:'soul', shotDmg:4, drops:[[I.SOULSHARD,0,1]]};
+BUILD.soulghost = (m, g, mt) => { m.ph = Math.random()*6; m.glow = ghostMat();
+  m.body = part(g, [[.7,.7,.6,'#7af0ff',0,0,0],[.6,.3,.5,'#3ad8e8',0,-.5,0],[.4,.3,.36,'#3ad8e8',0,-.8,-.05],[.2,.3,.2,'#1a8aa8',0,-1.05,-.1],
+    [.14,.18,.02,'#0e0a24',-.16,.08,.31],[.14,.18,.02,'#0e0a24',.16,.08,.31],[.2,.1,.02,'#0e0a24',0,-.16,.31],[.1,.3,.1,'#c8fbff',-.42,-.1,.1],[.1,.3,.1,'#c8fbff',.42,-.1,.1]],[0,.5,0], m.glow); };
+MOBS.soulskel = {name:'Esqueleto das Almas', hostile:true, soul:true, hp:28, dmg:4, hw:.3, h:2.1, speed:2.8, ranged:true, shot:'soul', shotDmg:4, eye:1.6, melee:false, drops:[[I.BONE,0,2],[I.SOULSHARD,0,1]]};
+BUILD.soulskel = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const bone = '#3a4a7a', dk = '#22305a', c = '#3ad8e8';
+  m.legs = [{mesh:P([[.12,.72,.12,bone,0,-.36,0]],[-.1,.72,0]), ph:0}, {mesh:P([[.12,.72,.12,bone,0,-.36,0]],[.1,.72,0]), ph:Math.PI}];
+  P([[.32,.1,.16,bone,0,.05,0],[.08,.62,.08,dk,0,.36,0],[.36,.06,.2,bone,0,.3,0],[.36,.06,.2,bone,0,.44,0],[.36,.06,.2,bone,0,.58,0],[.46,.08,.18,bone,0,.68,0]],[0,.72,0]);
+  m.head = P([[.44,.44,.44,bone,0,.22,0],[.12,.1,.02,c,-.1,.26,.225],[.12,.1,.02,c,.1,.26,.225],[.26,.04,.02,c,0,.08,.225],[.08,.3,.08,dk,-.2,.52,0],[.08,.3,.08,dk,.2,.52,0],[.08,.12,.08,'#c8fbff',-.24,.7,-.02],[.08,.12,.08,'#c8fbff',.24,.7,-.02]],[0,1.44,0]);
+  m.arms = [P([[.1,.68,.1,bone,0,-.32,0]],[-.3,1.38,0]), P([[.1,.68,.1,bone,0,-.32,0],[.16,.16,.16,c,0,-.7,0]],[.3,1.38,0])]; m.armBase = -1.45; };
+
+// ---- Dragao Alma ----
+MOBS.souldragon = {name:'Dragão Alma', hostile:true, boss:true, custom:true, hp:600, hw:2, h:2.4, speed:9, update:updateSoulDragon, fireproof:true,
+  drops:[[I.SOULCLAW,1,1],[I.SOULSHARD,10,16],[I.DIAMOND,4,8]], onDeath: () => { soulCd = 900; toast('As almas estão livres! O Dragão Alma vai voltar um dia...'); }};
+BUILD.souldragon = (m, g, mt) => { const P = (b,p,par) => part(par || g, b, p, mt); const k = '#34508a', d = '#24386a', b2 = '#5a74b0', c = '#3ad8e8', w = '#c8fbff';
+  m.glow = new THREE.MeshBasicMaterial({vertexColors:true, fog:false}); m.ph = 0;
+  m.body = new THREE.Group(); g.add(m.body);
+  P([[2.4,1.8,4.2,k,0,0,0],[2,.4,3.8,b2,0,-.9,0],[.4,.6,3.6,d,0,1.1,0],...[-1.4,-.4,.6,1.6].map(z => [.3,.5,.3,c,0,1.5,z])],[0,0,0], m.body);
+  part(m.body, [[.6,.2,3.4,c,0,-1.12,0],[.1,.8,.1,c,-1.22,0,1],[.1,.8,.1,c,1.22,0,1],[.1,.8,.1,c,-1.22,0,-1],[.1,.8,.1,c,1.22,0,-1]],[0,0,0], m.glow);
+  m.neck = P([[1,1,2.2,k,0,0,1.1],[.8,.2,2,b2,0,-.5,1.1]],[0,.4,2],m.body);
+  m.head = P([[1.4,1.1,1.8,k,0,0,.9],[1.2,.4,1.3,d,0,-.6,1.2],[1.3,.1,.2,w,0,-.4,1.85],[.2,.9,.2,b2,-.5,.8,.2],[.2,.9,.2,b2,.5,.8,.2],[.2,.6,.2,w,-.6,1.3,-.1],[.2,.6,.2,w,.6,1.3,-.1]],[0,0,2.2],m.neck);
+  part(m.head, [[.3,.2,.04,c,-.4,.2,1.81],[.3,.2,.04,c,.4,.2,1.81],[.5,.1,.04,c,0,-.48,1.85]],[0,0,0], m.glow);
+  m.tailS = []; let par = m.body, z0 = -2.1;
+  for (let i=0;i<6;i++) { const s = 1 - i*0.13; const t = P([[1.3*s,1*s,1.6,k,0,0,-.8],[.2,.4*s,.4,c,0,.6*s,-.8]],[0,0,z0],par); m.tailS.push(t); par = t; z0 = -1.6; }
+  part(m.tailS[5], [[1.2,.1,.8,c,0,0,-1.6]],[0,0,0], m.glow);
+  const wing = s => { const wg = new THREE.Group(); wg.position.set(s*1.2,.7,.6); m.body.add(wg);
+    part(wg, [[3.2,.16,.3,d,s*1.6,0,1.2],[.2,.2,.2,c,s*3.2,0,1.3],[3.4,.08,2.6,'#4a68a8',s*1.8,0,-.2],[2.4,.08,1.4,'#6a8ac8',s*1.4,-.02,-1.6]],[0,0,0], mt);
+    part(wg, [[.08,.1,2.4,c,s*1.2,.06,-.4],[.08,.1,2.4,c,s*2.4,.06,-.4]],[0,0,0], m.glow); return wg; };
+  m.flapW = [wing(-1), wing(1)]; };
+function updateSoulDragon(m, dt){
+  const def = m.def; m.aggro = true;
+  if (m.dying !== undefined) { m.dying += dt; m.pos.y -= dt*3; m.body.rotation.z += dt*1.5; m.group.position.copy(m.pos);
+    if (Math.random() < dt*20) burst(m.pos.x-1+Math.random()*2, m.pos.y+Math.random()*2, m.pos.z-1+Math.random()*2, [0.3,0.95,1], 6, 1.5,1.5,1.5, 4, 0);
+    if (m.dying > 2.5) { burst(m.pos.x-2, m.pos.y, m.pos.z-2, [0.8,1,1], 60, 4,3,4, 6, 2); sfx.thunder(); return 'remove'; } return null; }
+  if (dim !== 2) return 'remove';
+  const dx = player.pos.x-m.pos.x, dy = player.pos.y+1-m.pos.y, dz = player.pos.z-m.pos.z, d3 = Math.hypot(dx,dy,dz);
+  m.hurtT -= dt; m.stateT = (m.stateT ?? 3) - dt; m.atkCd = (m.atkCd || 0) - dt; m.shootCd -= dt;
+  if (!m.state) { m.state = 'circle'; m.ang = 0; }
+  const fight = mode === 'survival' && !dead && d3 < 70;
+  let tx, ty, tz, spd = def.speed;
+  if (m.state === 'circle') { m.ang += dt*0.45; tx = Math.cos(m.ang)*20; tz = Math.sin(m.ang)*20; ty = ALT + 14 + Math.sin(m.ang*2)*3;
+    if (fight && m.shootCd <= 0) { m.shootCd = 1.4; for (let k=0;k<3;k++) shootAt(m, 'soul', 6, 0.5, 18, 0.25); }
+    if (fight && m.stateT <= 0) { const r = Math.random(); m.state = r < 0.4 ? 'dive' : r < 0.65 ? 'summon' : 'rain'; m.stateT = m.state === 'dive' ? 4 : m.state === 'summon' ? 2.5 : 5; if (m.state === 'dive') { sfx.roar(); toast('O Dragão Alma vai mergulhar!'); } } }
+  else if (m.state === 'dive') { tx = player.pos.x; ty = player.pos.y + 1; tz = player.pos.z; spd *= 1.9;
+    if (d3 < 3.2 && m.atkCd <= 0) { damage(10, m.pos, def.name); m.atkCd = 1.5; player.vel.y = 9; player.vel.x += dx/(d3||1)*8; player.vel.z += dz/(d3||1)*8; m.state = 'circle'; m.stateT = 5 + Math.random()*3; }
+    if (m.stateT <= 0) { m.state = 'circle'; m.stateT = 5; } }
+  else if (m.state === 'summon') { tx = m.pos.x; ty = m.pos.y; tz = m.pos.z; spd = 0.5;
+    if (m.stateT <= 0) { sfx.roar(); toast('O Dragão Alma chamou as almas!'); const n = mobs.filter(o => o.def.soul).length;
+      for (let k=0;k<Math.min(4, 10-n);k++) { const a = Math.random()*6.283; spawnMob(Math.random() < 0.6 ? 'soulghost' : 'soulskel', m.pos.x + Math.cos(a)*4, k%2 ? m.pos.y : soulH(Math.floor(m.pos.x), Math.floor(m.pos.z)) + 1, m.pos.z + Math.sin(a)*4); }
+      burst(m.pos.x-2, m.pos.y, m.pos.z-2, [0.3,0.95,1], 40, 4,3,4, 4, 0); m.state = 'circle'; m.stateT = 6 + Math.random()*3; } }
+  else { tx = player.pos.x; ty = player.pos.y + 13; tz = player.pos.z; spd *= 0.8;
+    if (m.shootCd <= 0 && fight) { m.shootCd = 0.25; const p = new THREE.Vector3(player.pos.x + (Math.random()-.5)*10, m.pos.y - 1, player.pos.z + (Math.random()-.5)*10);
+      spawnArrow(p, new THREE.Vector3(0,-16,0), false, 5, 'soul', def.name); }
+    if (m.stateT <= 0) { m.state = 'circle'; m.stateT = 6; } }
+  if (!fight && m.state !== 'circle') m.state = 'circle';
+  const vx = tx - m.pos.x, vy = ty - m.pos.y, vz = tz - m.pos.z, vl = Math.hypot(vx,vy,vz) || 1;
+  m.vel.x += (vx/vl*spd - m.vel.x)*Math.min(1, dt*2); m.vel.y += (vy/vl*spd - m.vel.y)*Math.min(1, dt*2); m.vel.z += (vz/vl*spd - m.vel.z)*Math.min(1, dt*2);
+  m.pos.addScaledVector(m.vel, dt); m.group.position.copy(m.pos);
+  const want = Math.atan2(m.vel.x, m.vel.z); let dyaw = want - m.yaw; while (dyaw > Math.PI) dyaw -= 6.283; while (dyaw < -Math.PI) dyaw += 6.283; m.yaw += dyaw*Math.min(1, dt*3);
+  m.group.rotation.y = m.yaw; m.body.rotation.x = -Math.max(-0.6, Math.min(0.6, m.vel.y/12));
+  const t = gameTime; m.flapW.forEach((w,i) => w.rotation.z = (i ? -1 : 1)*Math.sin(t*4)*0.6); m.tailS.forEach((s,i) => s.rotation.y = Math.sin(t*2 - i*0.6)*0.25);
+  if (m.state === 'circle' || m.state === 'rain') m.neck.rotation.x = 0.3; else m.neck.rotation.x = Math.max(-0.5, Math.min(0.8, -dy/(d3||1)));
+  m.glow.color.setScalar(1 + Math.sin(t*5)*0.25);
+  m.mat.color.setScalar(m.hurtT > 0 ? 2 : Math.max(light, 0.95));
+  return null;
+}
+function soulSpawner(hostile){
+  if (soulCd > 0) soulCd--;
+  if (mode === 'survival' && !dead && soulCd <= 0 && Math.hypot(player.pos.x, player.pos.z) < 45 && !mobs.some(m => m.type === 'souldragon')) {
+    spawnMob('souldragon', 0, ALT + 16, -18); soulCd = 60; sfx.roar(); toast('O Dragão Alma acordou! Ele controla as almas...'); }
+  if (hostile >= 9) return;
+  const a = Math.random()*6.283, d = 16 + Math.random()*22, x = Math.floor(player.pos.x + Math.sin(a)*d), z = Math.floor(player.pos.z + Math.cos(a)*d);
+  if (!loadedAt(x,z) || Math.random() < 0.4) return; const y = surfaceY(x,z); if (y <= 0) return;
+  if (Math.random() < 0.5) { if (spotFree(x,y+3,z,2)) spawnMob('soulghost', x+0.5, y+3, z+0.5); }
+  else if (spotFree(x,y,z,2.3)) spawnMob('soulskel', x+0.5, y, z+0.5);
+}
+
+// ---- Garra das Almas e o guardiao ----
+let CLAW_DMG = 10, soulCharge = 0, guardT = 0, guardHit = 0, guardSwing = 0;
+const guardian = new THREE.Group(); guardian.visible = false; scene.add(guardian);
+const guardMat = new THREE.MeshBasicMaterial({vertexColors:true, fog:false, transparent:true, opacity:0.6, depthWrite:false});
+{ const Q = (b,p) => part(guardian, b, p, guardMat), c = '#7af0ff', d = '#3ad8e8', w = '#e8ffff', k = '#0e2a4a';
+  guardian.userData.legs = [Q([[.24,1.4,.24,c,0,-.7,0]],[-.22,1.4,0]), Q([[.24,1.4,.24,c,0,-.7,0]],[.22,1.4,0])];
+  Q([[.7,.2,.36,c,0,.1,0],[.16,1.1,.16,d,0,.7,0],[.8,.12,.4,c,0,.55,0],[.8,.12,.4,c,0,.85,0],[.8,.12,.4,c,0,1.15,0],[1,.16,.36,c,0,1.35,0],[.4,.4,.06,w,0,.9,.22]],[0,1.4,0]);
+  guardian.userData.head = Q([[.8,.8,.8,c,0,.4,0],[.2,.18,.04,k,-.18,.46,.41],[.2,.18,.04,k,.18,.46,.41],[.5,.08,.04,k,0,.16,.41],
+    [.16,.5,.16,w,-.42,.9,0],[.16,.4,.16,w,-.56,1.2,-.1],[.16,.5,.16,w,.42,.9,0],[.16,.4,.16,w,.56,1.2,-.1],[.12,.3,.12,d,0,.95,.1]],[0,2.8,0]);
+  guardian.userData.arms = [-1,1].map(s => Q([[.22,1.3,.22,c,0,-.6,0],[.36,.36,.36,w,0,-1.3,0],[.06,.3,.06,w,-.1,-1.6,.1],[.06,.3,.06,w,.1,-1.6,.1]],[s*.62,2.7,0])); }
+function soulTargets(r){ return mobs.filter(o => o.dying === undefined && o !== player.riding && !o.tamed && o.def.hostile && !(o.def.soul && soulCtrl() && o.type !== 'souldragon') && o.pos.distanceTo(player.pos) < r); }
+function soulRelease(t){
+  guardT = 8; guardSwing = 1; swing = 1; const fw = new THREE.Vector3(camDir.x, 0, camDir.z).normalize();
+  const base = guardian.position.clone().add(new THREE.Vector3(0, 2.6, 0));
+  if (t < 1) { toast('Garra Fantasma!'); sfx.hit();
+    for (const o of mobs) { if (o.dying !== undefined || o.tamed || o === player.riding) continue; const v = o.pos.clone().sub(player.pos), dd = v.length(); if (dd < 6.5 && v.setY(0).normalize().dot(fw) > 0.35) damageMob(o, Math.round(CLAW_DMG*1.2), fw); }
+    for (let k=0;k<8;k++) burst(player.pos.x + fw.x*(1+k*0.7) - 0.3, player.pos.y + 1 + Math.sin(k)*0.4, player.pos.z + fw.z*(1+k*0.7) - 0.3, [0.5,1,1], 4, .6,.6,.6, 2, 0); }
+  else if (t < 2.2) { toast('Pisão das Almas!'); sfx.thunder();
+    for (const o of mobs) { if (o.dying !== undefined || o.tamed || o === player.riding) continue; if (o.pos.distanceTo(player.pos) < 7.5) { damageMob(o, Math.round(CLAW_DMG*1.5), o.pos.clone().sub(player.pos).setY(0).normalize()); o.vel.y = 9; } }
+    for (let k=0;k<24;k++) { const a = k/24*6.283; burst(player.pos.x + Math.cos(a)*5 - 0.3, player.pos.y + 0.2, player.pos.z + Math.sin(a)*5 - 0.3, [0.3,0.95,1], 4, .6,.4,.6, 5, 10); } }
+  else { toast('Rajada das Almas!'); sfx.roar();
+    for (let k=-4;k<=4;k++) { const v = camDir.clone().applyAxisAngle(new THREE.Vector3(0,1,0), k*0.12).multiplyScalar(26); spawnArrow(base.clone().addScaledVector(camDir, 1), v, true, CLAW_DMG, 'soul'); } }
+}
+function updateSoul(dt){
+  const holding = inv[sel] && inv[sel].id === I.SOULCLAW;
+  if (!holding) soulCharge = 0;
+  if (guardT > 0) guardT -= dt;
+  const on = soulCharge > 0 || guardT > 0; guardian.visible = on && state === 'play';
+  if (!on) return;
+  const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw), bob = Math.sin(gameTime*2)*0.12;
+  guardian.position.set(player.pos.x - fx*0.7 + fz*1.9, player.pos.y + 0.3 + bob, player.pos.z - fz*0.7 - fx*1.9); guardian.rotation.y = player.yaw + Math.PI;
+  const U = guardian.userData, ch = Math.min(1, soulCharge/2.2); guardSwing = Math.max(0, guardSwing - dt*2.5);
+  U.arms[0].rotation.x = -ch*2.2 - Math.sin(guardSwing*Math.PI)*1.6; U.arms[1].rotation.x = -ch*1.6 - Math.sin(guardSwing*Math.PI)*1.2;
+  U.legs[0].rotation.x = Math.sin(gameTime*2)*0.15; U.legs[1].rotation.x = -Math.sin(gameTime*2)*0.15;
+  guardMat.opacity = 0.45 + ch*0.3 + Math.sin(gameTime*6)*0.05;
+  if (soulCharge > 0 && Math.random() < dt*(10 + ch*30)) burst(guardian.position.x - 0.6 + Math.random()*1.2, guardian.position.y + Math.random()*3.6, guardian.position.z - 0.6 + Math.random()*1.2, [0.3,0.95,1], 1, .3,.3,.3, 2, -2);
+  if ((guardHit -= dt) <= 0) { guardHit = 0.8;
+    let best = null, bd = 6.5; for (const o of soulTargets(6.5)) { const dd = o.pos.distanceTo(player.pos); if (dd < bd) { bd = dd; best = o; } }
+    if (best) { damageMob(best, Math.ceil(CLAW_DMG/2), best.pos.clone().sub(player.pos).setY(0).normalize()); guardSwing = 1; sfx.zap();
+      for (let k=1;k<7;k++) { const f = k/7; burst(guardian.position.x + (best.pos.x-guardian.position.x)*f - 0.15, guardian.position.y + 2.4 + (best.pos.y + 0.8 - guardian.position.y - 2.4)*f, guardian.position.z + (best.pos.z-guardian.position.z)*f - 0.15, [0.4,1,1], 2, .3,.3,.3, 0.5, 0); } } }
+}
 // ================= fazenda, luz e filhotes =================
 function cropDrops(id, x, y, z){
   if (id === B.WHEAT+3) { spawnDrop(I.WHEAT, x+0.5, y+0.3, z+0.5); for (let k=0, n=rnd(1,2); k<n; k++) spawnDrop(I.SEEDS, x+0.5, y+0.3, z+0.5); }
@@ -2774,6 +2947,7 @@ function spawner(dt){
   const px = player.pos.x, pz = player.pos.z;
   if (pendingWolves.length && loadedAt(px, pz)) { for (const [c,s] of pendingWolves) { nextWolfCoat = c; const wm = spawnMob('wolf', px + (Math.random()-.5)*2, standY(Math.floor(px), Math.floor(player.pos.y), Math.floor(pz)), pz + (Math.random()-.5)*2); tameWolf(wm, true); wm.sit = !!s; } pendingWolves = []; }
   if (dim === 1) { skySpawner(passive, hostile); return; }
+  if (dim === 2) { soulSpawner(hostile); return; }
   bossSpawner(); structSpawner();
   // animais de dia, cada bioma com os seus
   if (passive < 12 && Math.random() < 0.5) {
@@ -3218,6 +3392,7 @@ function survivalTick(dt){
 function damage(n, from, why, quiet){
   if (n <= 0 || dead || mode === 'creative') return;
   if (offIs('jade') && why !== 'vazio' && (n -= 1) <= 0) { sfx.hit(); return; }
+  if ((soulCharge > 0 || guardT > 0) && from && !["fome","veneno","vazio","queda"].includes(why)) { n = Math.ceil(n*0.6); burst(player.pos.x-0.3, player.pos.y+1, player.pos.z-0.3, [0.4,1,1], 5, .6,.6,.6, 2, 1); }
   if (from && !["fome","veneno","vazio","queda"].includes(why)) {
     if (offIs('zap')) { const a = mobs.find(m => m.pos === from); if (a && a.dying === undefined) { damageMob(a, 4); sfx.zap(); burst(a.pos.x-0.4, a.pos.y+0.5, a.pos.z-0.4, [0.6,1,1], 10, .8,.8,.8, 3, 2); } }
     if (offIs('shield')) { const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw), vx = from.x - player.pos.x, vz = from.z - player.pos.z, d = Math.hypot(vx, vz) || 1;
@@ -3265,6 +3440,7 @@ function mineInfo(id, it){
   return {time: bd.hard/sp, drop:true, proper};
 }
 function weapon(it){
+  if (it && it.soulclaw) return {dmg:CLAW_DMG, cd:0.5, weapon:true};
   if (it && it.wdmg) return {dmg:it.wdmg, cd:it.wcd, weapon:true};
   if (!it || it.kind !== 'tool') return {dmg:1, cd:0.35};
   const t = TIERS[it.tier];
@@ -3317,7 +3493,7 @@ function interact(dt){
     if (mobFirst && mh.m.def.ride && !(it && it.kind === 'block')) { mount(mh.m); return; }
     const shiftBlk = it && it.kind === 'block' && (keys.ShiftLeft||keys.ShiftRight);
     if (hit && !mobFirst && hit.id === B.CHEST && !shiftBlk) { openChest(hit.x,hit.y,hit.z); swing = 1; return; }
-    if (hit && !mobFirst && hit.id === B.PORTAL && !shiftBlk) { usePortal(hit.x,hit.y,hit.z); return; }
+    if (hit && !mobFirst && (hit.id === B.PORTAL || hit.id === B.SOULPORTAL) && !shiftBlk) { usePortal(hit.x,hit.y,hit.z, hit.id === B.SOULPORTAL); return; }
     if (it && it.bomb) { throwBomb(); return; }
     if (hit && !mobFirst && (hit.id === B.TABLE || hit.id === B.FURNACE) && !(it && it.kind === 'block' && (keys.ShiftLeft||keys.ShiftRight))) { openInv(); return; }
     if (it && it.tool === 'hoe' && hit && !mobFirst && (hit.id === B.GRASS || hit.id === B.DIRT) && getBlock(hit.x,hit.y+1,hit.z) === 0) {
@@ -3335,11 +3511,13 @@ function interact(dt){
       if (player.food < 20 || mode === 'creative') { eatProg += dt; ring = eatProg/1.2; if ((eatSndT -= dt) <= 0) { eatSndT = 0.22; sfx.eat(); burst(camera.position.x+camDir.x*0.5-0.1, camera.position.y-0.3, camera.position.z+camDir.z*0.5-0.1, [0.75,0.4,0.3], 2, .2,.2,.2, 1); }
         if (eatProg >= 1.2) { eatProg = 0; player.food = Math.min(20, player.food + it.food); if (mode === 'survival') { const s = inv[sel]; s.count--; if (!s.count) inv[sel] = null; renderHotbar(); }
           if (it.id === I.ROTTEN && Math.random() < 0.6) { player.exh += 3; toast('Eca! Carne podre...'); } drawStats(); sfx.pop(); } }
+    } else if (it && it.soulclaw) { soulCharge = Math.min(3, soulCharge + dt); ring = soulCharge/2.2;
     } else if (it && it.kind === 'bow') {
       if (mode === 'creative' || countItem(I.ARROW) > 0) { bowCharge = Math.min(1, bowCharge + dt); ring = bowCharge; }
     } else if (it && it.kind === 'block' && hit && !mobFirst && placeCd <= 0) { placeBlock(hit); placeCd = 0.25; }
   } else {
     if (bowCharge > 0.15) shootBow(bowCharge);
+    if (soulCharge > 0.15) soulRelease(soulCharge); soulCharge = 0;
     bowCharge = 0; eatProg = 0;
   }
   ringC.setAttribute('stroke-dasharray', `${(Math.min(1,ring)*119.4).toFixed(1)} 200`); ringC.style.opacity = ring > 0 ? 1 : 0;
@@ -3417,7 +3595,7 @@ function placeDoor(hit){
   if (mode === 'survival') { const s = inv[sel]; s.count--; if (!s.count) inv[sel] = null; renderHotbar(); }
 }
 function sleepIn(x,y,z){
-  if (dim === 1) { toast('A cama não funciona no céu'); return; }
+  if (dim !== 0) { toast('A cama não funciona aqui'); return; }
   spawn.set(x+0.5, y+1, z+0.5);
   if (dayF > 0.35) { toast('Ponto de renascer marcado! Só dá pra dormir de noite'); return; }
   if (mode === 'survival' && mobs.some(m => m.def.hostile && !m.def.boss && m.dying === undefined && m.pos.distanceTo(player.pos) < 9)) { toast('Não dá pra dormir: tem monstros por perto!'); return; }
@@ -3473,7 +3651,7 @@ const OFF_AB = {[I.SHIELD]:'shield', [I.FEATHER]:'feather', [I.AMU_RUBY]:'ruby',
   [I.RUBY]:'ruby', [I.SAPPHIRE]:'saph', [I.CRYSTAL]:'crystal', [I.URANIUM]:'uranium', [I.DIAMOND]:'diamond'};
 const OFF_TXT = {feather:'cai devagar, sem dano de queda', zap:'dá choque em quem te bate', light:'ilumina em volta de você', shield:'bloqueia metade do dano que vem da frente', ruby:'+3 de força nos ataques', saph:'anda 30% mais rápido', crystal:'regenera vida aos pouquinhos', uranium:'enxerga no escuro', diamond:'pula bem mais alto'};
 Object.assign(OFF_AB, {[I.AQUA]:'aqua', [I.OPAL]:'opal', [I.JADE]:'jade', [I.AMET]:'amet', [I.AMBER]:'amber'});
-Object.assign(OFF_TXT, {aqua:'nada muito rápido', opal:'não queima na lava nem no magma', jade:'pele de pedra: toma 1 a menos de dano', amet:'gasta a fome pela metade', amber:'puxa os itens do chão de longe'});
+Object.assign(OFF_TXT, {aqua:'nada muito rápido', opal:'não queima na lava nem no magma', jade:'pele de pedra: toma 1 a menos de dano', amet:'gasta a fome pela metade', amber:'puxa os itens do chão de longe', soul:'as almas não te atacam'});
 const setPow = () => { const a0 = armor[0] ? IT[armor[0].id].armat : undefined; if (a0 === undefined || !ARMAT[a0] || !ARMAT[a0].pow) return null; for (let i=1;i<4;i++) if (!armor[i] || IT[armor[i].id].armat !== a0) return null; return ARMAT[a0].pow; };
 const offIs = k => (!!offhand && OFF_AB[offhand.id] === k) || setPow() === k;
 const offLight = () => { let l = 0; for (const s of [offhand, inv[sel]]) if (s && s.id < 100 && LIGHT[s.id]) l = Math.max(l, LIGHT[s.id]/15); return l; };
@@ -3573,7 +3751,10 @@ rec([[I.WHEAT,3]], I.BREAD, 1, 'table');
 rec([[I.WHEAT,9]], B.HAY, 1, 'table');
 rec([[B.HAY,1]], I.WHEAT, 9, 'table');
 [[B.WOOL_R,I.RUBY],[B.WOOL_B,I.SAPPHIRE],[B.WOOL_Y,I.RAW_GOLD],[B.WOOL_G,B.CACTUS],[B.WOOL_K,I.COAL],[B.WOOL_P,B.PINK]].forEach(([w,dye]) => rec([[B.WOOL,4],[dye,1]], w, 4, 'table'));
-ARMAT.forEach((a, mi) => ARPIECE.forEach((p, pi) => rec([[a.mat, p.m]], armorId(mi,pi), 1, 'table')));
+ARMAT.forEach((a, mi) => !a.noRec && ARPIECE.forEach((p, pi) => rec([[a.mat, p.m]], armorId(mi,pi), 1, 'table')));
+ARPIECE.forEach((p, pi) => rec([[armorId(5,pi),1],[I.SOULSHARD,4]], armorId(13,pi), 1, 'table'));
+rec([[B.OBSIDIAN,4],[I.OPAL,4],[I.DIAMOND,1]], B.SOULPORTAL, 1, 'table');
+rec([[B.SOULSTONE,4]], B.SOULBRICK, 4, 'table');
 function stationsNear(){
   const st = {table:false, furnace:false}, p = player.pos;
   for (let x=-4;x<=4;x++) for (let y=-3;y<=4;y++) for (let z=-4;z<=4;z++) { const id = getBlock(Math.floor(p.x)+x, Math.floor(p.y)+y, Math.floor(p.z)+z);
@@ -3581,8 +3762,11 @@ function stationsNear(){
   return st;
 }
 const canCraft = r => r.need.every(([id,n]) => countItem(id) >= n);
+// a Garra sempre bate mais que a melhor arma, e o Dragao Alma sempre tem mais vida que qualquer mob
+{ const best = Math.max(...TIERS.map(t => 5 + t.dmg), ...IT.filter(it => it && it.wdmg).map(it => it.wdmg)); CLAW_DMG = best > 10 ? best + 1 : 10; }
+MOBS.souldragon.hp = Math.max(600, Math.ceil(Math.max(...Object.entries(MOBS).filter(([k]) => k !== 'souldragon').map(([, d]) => d.hp || 0)) * 1.25));
 const CREATIVE_LIST = [1,2,3,15,4,6,8,7,16,14,22,20,21,9,10,11,17,18,12,19,13,23,24,25,35,26,27,34,28,29,30,33,32,31,36,
-  37,44,38,39,40,41,42,43,53,66,64,65,68,69,70,58,59,60,61,62,63,I.DOOR,I.SEEDS,I.WHEAT,I.BREAD,I.FANG,I.SHIELD,I.AMU_RUBY,I.AMU_SAPH,I.AMU_CRYS,I.AMU_URAN,I.AMU_DIAM,71,72,73,74,76,77,78,79,I.FISH,I.FISH_C,I.APPLE,80,81,82,83,84,85,86,87,88,89,I.AQUA,I.OPAL,I.JADE,I.AMET,I.AMBER,I.BERRY,I.PEPPER,I.COCONUT,I.PIE,I.ICECREAM,I.SUSHI,I.STEW,I.CAKE,
+  37,44,38,39,40,41,42,43,53,66,64,65,68,69,70,58,59,60,61,62,63,I.DOOR,I.SEEDS,I.WHEAT,I.BREAD,I.FANG,I.SHIELD,I.AMU_RUBY,I.AMU_SAPH,I.AMU_CRYS,I.AMU_URAN,I.AMU_DIAM,71,72,73,74,76,77,78,79,I.FISH,I.FISH_C,I.APPLE,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,I.SOULSHARD,I.SOULCLAW,I.AQUA,I.OPAL,I.JADE,I.AMET,I.AMBER,I.BERRY,I.PEPPER,I.COCONUT,I.PIE,I.ICECREAM,I.SUSHI,I.STEW,I.CAKE,
   I.CRYSTAL,I.SPORE,I.BOMB,I.JELLY,I.STICK,I.COAL,I.RAW_IRON,I.RAW_GOLD,I.IRON,I.GOLD,I.SAPPHIRE,I.RUBY,I.DIAMOND,I.URANIUM,I.BONE,I.STRING,I.ARROW,I.BOW,I.LEATHER,
   I.BEEF,I.STEAK,I.PORK,I.PORK_C,I.RABBIT,I.RABBIT_C,I.MUTTON,I.MUTTON_C,I.CHICKEN,I.CHICKEN_C,I.EGG,I.FEATHER,I.ROTTEN,I.SCALE,I.SPEAR,I.CLAW];
 TIERS.forEach((t, ti) => TYPES.forEach((ty, ki) => CREATIVE_LIST.push(toolId(ti,ki))));
@@ -3678,7 +3862,7 @@ function toast(t){ const el = $('toast'); el.textContent = t; el.style.opacity =
 function saveGame(){
   if (state !== 'play') return;
   const enc = mp => { const e = {}; for (const [k,m] of mp) { const a = []; for (const [i,id] of m) a.push(i,id); e[k] = a; } return e; };
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ v:3, seed:SEED, seedText, mode, edits:enc(dimEdits[0]), edits1:enc(dimEdits[1]), dim, dimRet, pos:player.pos.toArray(), yaw:player.yaw, pitch:player.pitch,
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ v:3, seed:SEED, seedText, mode, edits:enc(dimEdits[0]), edits1:enc(dimEdits[1]), edits2:enc(dimEdits[2]), soulCd, dim, dimRet, pos:player.pos.toArray(), yaw:player.yaw, pitch:player.pitch,
     inv, armor, offhand, wolves:mobs.filter(m => m.tamed).map(m => [m.coat, m.sit ? 1 : 0]), time:worldTime, hp:player.hp, food:player.food, spawn:spawn.toArray(), fly:player.fly, render:RENDER })); } catch(err) { toast('Não deu pra salvar'); }
 }
 function loadSave(){ try { return JSON.parse(localStorage.getItem(SAVE_KEY)); } catch(e){ return null; } }
@@ -3688,10 +3872,10 @@ function resetWorld(){
   if (player.riding) player.riding = null;
   for (const c of chunks.values()) disposeChunkMesh(c);
   chunks.clear(); urgent.clear(); clearDrops(); clearMobs(); clearArrows(); planCache.clear();
-  dim = 0; dimEdits = [new Map(), new Map()]; edits = dimEdits[0]; dimRet = [null, null];
+  dim = 0; dimEdits = [new Map(), new Map(), new Map()]; edits = dimEdits[0]; dimRet = [null, null, null]; soulCd = 20;
   lurkerEnc = 0; lurkerCd = 20; serpentCd = 30; caveTime = 0; pendingWolves = [];
 }
-let dimEdits = [edits, new Map()], dimRet = [null, null], lastPortal = -10;
+let dimEdits = [edits, new Map(), new Map()], dimRet = [null, null, null], lastPortal = -10, soulCd = 20;
 function loadAround(){
   const pcx = Math.floor(player.pos.x/CS), pcz = Math.floor(player.pos.z/CS);
   for (let dx=-2;dx<=2;dx++) for (let dz=-2;dz<=2;dz++) ensureChunk(pcx+dx,pcz+dz);
@@ -3705,9 +3889,9 @@ function switchDim(to){
 }
 function genNear(x,z){ const cx = Math.floor(x/CS), cz = Math.floor(z/CS); for (let dx=-1;dx<=1;dx++) for (let dz=-1;dz<=1;dz++) ensureChunk(cx+dx,cz+dz); }
 function standY(x,y,z){ while (y < CH-2 && (solid(getBlock(x,y,z)) || solid(getBlock(x,y+1,z)))) y++; return y; }
-function usePortal(px,py,pz){
+function usePortal(px,py,pz,soul){
   if (gameTime - lastPortal < 2) return; lastPortal = gameTime;
-  const to = 1 - dim; dimRet[dim] = [px,py,pz];
+  const to = soul ? (dim === 2 ? 0 : 2) : (dim === 0 ? 1 : 0); dimRet[dim] = [px,py,pz];
   const f = $('flash'); f.style.transition = 'none'; f.style.opacity = 1; requestAnimationFrame(() => { f.style.transition = 'opacity 1.2s'; f.style.opacity = 0; });
   pendingWolves = mobs.filter(m => m.tamed && !m.sit).map(m => [m.coat, 0]); sfx.portal(); switchDim(to);
   let x = px, z = pz, y;
@@ -3724,13 +3908,14 @@ function usePortal(px,py,pz){
         if (skyMask(tx,tz) > 0.12) { best = [tx,tz]; break; } if (!r) break; }
       if (best) { [x,z] = best; genNear(x,z); y = standY(x, skyTop(x,z)+1, z); }
       else { genNear(x,z); y = 35; for (let dx=-2;dx<=2;dx++) for (let dz=-2;dz<=2;dz++) setBlock(x+dx,y-1,z+dz,B.CLOUD); }
+    } else if (to === 2) { x = 34; z = 0; genNear(x,z); y = standY(x, soulH(x,z)+1, z);
     } else { genNear(x,z); y = standY(x, heightAt(x,z)+1, z); }
-    setBlock(x+2,y-1,z, solid(getBlock(x+2,y-1,z)) ? getBlock(x+2,y-1,z) : (to === 1 ? B.CLOUD : B.COBBLE));
-    setBlock(x+2,y,z,B.PORTAL); setBlock(x+2,y+1,z,0); dimRet[to] = [x+2,y,z];
+    setBlock(x+2,y-1,z, solid(getBlock(x+2,y-1,z)) ? getBlock(x+2,y-1,z) : (to === 1 ? B.CLOUD : to === 2 ? B.SOULBRICK : B.COBBLE));
+    setBlock(x+2,y,z, to === 2 || soul ? B.SOULPORTAL : B.PORTAL); setBlock(x+2,y+1,z,0); dimRet[to] = [x+2,y,z];
   }
   player.pos.set(x+0.5, y, z+0.5); player.vel.set(0,0,0); player.fly = false;
   loadAround(); spawnT = 2;
-  toast(to === 1 ? 'Reino das Nuvens' : 'De volta pra casa');
+  toast(to === 1 ? 'Reino das Nuvens' : to === 2 ? 'Dimensão das Almas... o altar fica pertinho daqui' : 'De volta pra casa');
   saveGame();
 }
 function findSpawn(){
@@ -3746,8 +3931,8 @@ function startWorld(save, newMode, seedIn){
   if (save) {
     initNoise(save.seed); seedText = save.seedText || String(save.seed); mode = save.mode; worldTime = save.time ?? 0.08; RENDER = save.render || 6;
     const dec = (src, to) => { for (const k in (src || {})) { const a = src[k], m = new Map(); for (let i=0;i<a.length;i+=2) m.set(a[i], a[i+1]); to.set(k, m); } };
-    dec(save.edits, dimEdits[0]); dec(save.edits1, dimEdits[1]);
-    dim = save.dim || 0; edits = dimEdits[dim]; dimRet = save.dimRet || [null, null];
+    dec(save.edits, dimEdits[0]); dec(save.edits1, dimEdits[1]); dec(save.edits2, dimEdits[2]); soulCd = save.soulCd ?? 20;
+    dim = save.dim || 0; edits = dimEdits[dim]; dimRet = save.dimRet || [null, null, null]; while (dimRet.length < 3) dimRet.push(null);
     inv = (save.inv || new Array(36).fill(null)).map(s => s && IT[s.id] ? s : null);
     armor = (save.armor || [null,null,null,null]).map(s => s && IT[s.id] ? s : null);
     offhand = save.offhand && IT[save.offhand.id] ? save.offhand : null;
@@ -3786,7 +3971,7 @@ function showMenu(){
   clearMobs(); clearArrows();
   const s = loadSave();
   $('menuContinue').classList.toggle('hidden', !s);
-  if (s) $('saveInfo').textContent = (s.mode === 'creative' ? 'Criativo' : 'Sobrevivência') + (s.dim === 1 ? ' · no Reino das Nuvens' : '') + ' · seed ' + (s.seedText || s.seed);
+  if (s) $('saveInfo').textContent = (s.mode === 'creative' ? 'Criativo' : 'Sobrevivência') + (s.dim === 1 ? ' · no Reino das Nuvens' : s.dim === 2 ? ' · na Dimensão das Almas' : '') + ' · seed ' + (s.seedText || s.seed);
   if (!chunks.size) { resetWorld(); initNoise(s ? s.seed : (Math.random()*2**31)|0); const [x,z] = findSpawn(); player.pos.set(x+0.5, heightAt(x,z)+1, z+0.5); }
   menuCenter = player.pos.clone();
 }
@@ -3828,7 +4013,7 @@ function frame(now){
       gameTime += dt;
       physics(dt);
       if (document.pointerLockElement === canvas) interact(dt); else { hl.visible = false; }
-      updateMobs(dt); spawner(dt); updateArrows(dt); survivalTick(dt); torchFx(dt); updateFx(dt);
+      updateMobs(dt); spawner(dt); updateArrows(dt); survivalTick(dt); torchFx(dt); updateFx(dt); updateSoul(dt);
       worldTime = (worldTime + dt/DAY) % 1;
     }
     updateChunks(); updateDrops(dt); updateParts(dt); updateHand(dt);
