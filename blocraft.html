@@ -2826,7 +2826,7 @@ const petBow = (m, mt, y) => { m.bow = part(m.head, [[.18,.09,.06,'#ff5a8a',0,y,
 MOBS.nuvelo      = {name:'Nuvelo',      pet:true, hp:24, hw:.3,  h:.75, speed:2.6, food:I.BERRY,  shot:'snow',  pdmg:4, drops:[]};
 MOBS.lanterninha = {name:'Lanterninha', pet:true, hp:22, hw:.25, h:.8,  speed:2.6, food:I.PEPPER, shot:'fire',  pdmg:5, fireproof:true, drops:[]};
 MOBS.bolhudo     = {name:'Bolhudo',     pet:true, hp:26, hw:.3,  h:.65, speed:2.2, food:I.FISH,   shot:'water', pdmg:4, drops:[]};
-MOBS.musguinho   = {name:'Musguinho',   pet:true, hp:24, hw:.28, h:.7,  speed:2.4, food:I.APPLE,  shot:'leaf',  pdmg:4, drops:[]};
+MOBS.musguinho   = {name:'Gatinho Folha',   pet:true, hp:24, hw:.28, h:.7,  speed:2.4, food:I.APPLE,  shot:'leaf',  pdmg:4, drops:[]};
 MOBS.pedrisco    = {name:'Pedrisco',    pet:true, hp:34, hw:.3,  h:.8,  speed:2.2, food:I.COAL,   shot:'rock',  pdmg:6, drops:[]};
 BUILD.nuvelo = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const w = '#ffffff', c = '#dcebff', b = '#7ab8ff';
   m.legs = LEGS4(P, .12, .12, -.12, .14, [[.11,.14,.11,c,0,-.07,0]]);
@@ -2845,11 +2845,15 @@ BUILD.bolhudo = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const b = '#5
   m.head = P([[.38,.32,.3,b,0,.16,0],[.18,.1,.08,w,0,.08,.16],[.07,.05,.03,'#1a2a4a',0,.12,.2],...EYES(.1,.2,.155,.075)],[0,.28,.16]);
   m.bub = part(m.head, [[.2,.2,.2,'#c8ecff',.1,.46,-.02],[.08,.08,.08,'#ffffff',.06,.5,.06]], [0,0,0], new THREE.MeshBasicMaterial({vertexColors:true, transparent:true, opacity:.6}));
   m.tail = [P([[.3,.05,.18,d,0,0,-.08]],[0,.06,-.46])]; petBow(m, mt, .34); };
-BUILD.musguinho = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const br = '#a8743a', lb = '#f0d4a8', gr = '#4aa83a', lg = '#7ad06a';
-  m.legs = LEGS4(P, .12, .12, -.1, .1, [[.08,.1,.08,'#6a4422',0,-.05,0]]);
-  P([[.44,.28,.46,br,0,.14,0],[.5,.22,.44,gr,0,.3,-.04],[.4,.12,.36,lg,0,.44,-.06],[.12,.12,.12,gr,-.18,.48,-.1],[.12,.12,.12,lg,.16,.5,-.16],[.12,.14,.12,gr,0,.54,.04],[.1,.1,.1,'#ff8ab0',.08,.58,-.18],[.05,.05,.05,'#ffe14a',.08,.64,-.18]],[0,.1,0]);
-  m.head = P([[.34,.28,.26,lb,0,.13,0],[.12,.08,.12,lb,0,.07,.17],[.07,.06,.04,'#3a2a2a',0,.09,.24],[.09,.1,.06,br,-.14,.3,-.04],[.09,.1,.06,br,.14,.3,-.04],...EYES(.08,.16,.135,.07)],[0,.2,.22]);
-  petBow(m, mt, .36); };
+BUILD.musguinho = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const [c, d, l] = pick([['#f0a050','#d07a30','#fff0dc'],['#a8a8b4','#7e7e8c','#f4f4f8'],['#3a3440','#26222c','#f4f0f4'],['#f6f0e6','#e0d4c4','#ffffff'],['#c8a07a','#5a4636','#f6ecdc']]), pk = '#ffb0c4';
+  m.legs = LEGS4(P, .1, .14, -.14, .1, [[.08,.1,.08,l,0,-.05,.01]]);
+  P([[.32,.26,.52,c,0,.13,0],[.33,.04,.1,d,0,.27,.12],[.33,.04,.1,d,0,.27,-.06],[.33,.04,.1,d,0,.27,-.22],[.24,.1,.36,l,0,.0,.04]],[0,.1,0]);
+  const tail = P([[.07,.07,.3,c,0,0,-.15],[.07,.3,.07,c,0,.15,-.3],[.08,.1,.08,d,0,.32,-.3]],[0,.32,-.24]); tail.rotation.x = -0.2;
+  m.head = P([[.38,.3,.3,c,0,.12,0],[.38,.04,.31,d,0,.25,0],[.2,.1,.08,l,0,.02,.15],[.06,.04,.03,pk,0,.07,.165],[.03,.05,.02,'#3a2a2a',0,.03,.185],
+    [.1,.12,.08,c,-.13,.32,-.02],[.1,.12,.08,c,.13,.32,-.02],[.06,.07,.02,pk,-.13,.3,.025],[.06,.07,.02,pk,.13,.3,.025],[.04,.05,.08,c,-.13,.4,-.02],[.04,.05,.08,c,.13,.4,-.02],
+    [.14,.015,.015,'#ffffff',-.18,.05,.17],[.14,.015,.015,'#ffffff',.18,.05,.17],[.14,.015,.015,'#ffffff',-.18,.02,.17],[.14,.015,.015,'#ffffff',.18,.02,.17],
+    [.03,.06,.03,'#6a8a3a',.04,.3,.02],[.12,.03,.07,'#6ac05a',.09,.33,.02],...EYES(.085,.14,.152,.07)],[0,.26,.26]);
+  petBow(m, mt, .4); };
 BUILD.pedrisco = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const s = '#a8a4b6', d = '#76728a', c = '#b48cf0', cl = '#e6d0ff';
   m.legs = LEGS4(P, .13, .13, -.13, .14, [[.12,.14,.12,d,0,-.07,0]]);
   P([[.44,.3,.5,s,0,.16,0],[.46,.08,.46,d,0,.02,0],[.14,.1,.14,d,-.12,.32,.1]],[0,.12,0]);
