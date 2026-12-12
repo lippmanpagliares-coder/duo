@@ -381,7 +381,7 @@ blk(88,'Bloco de Ametista',89,4,{tool:'pick',lvl:1});
 blk(89,'Bloco de Âmbar',90,4,{tool:'pick',lvl:1,light:6});
 // ---- dimensao das almas: blocos e itens ----
 Object.assign(B, {SOULSTONE:90, SOULSAND:91, SOULBRICK:92, SOULORE:93, SOULLAMP:94, SOULPORTAL:95, SOULSKULL:96});
-Object.assign(B, {ENCHTABLE:97});
+Object.assign(B, {ENCHTABLE:97, ANVIL:98});
 Object.assign(I, {SOULSHARD:162, SOULCLAW:163, SOULHEART:164});
 blk(90,'Pedra das Almas',91,1.8,{tool:'pick',lvl:0});
 blk(91,'Areia das Almas',92,0.8,{tool:'shovel'});
@@ -391,6 +391,7 @@ blk(94,'Lanterna das Almas',95,1,{tool:'pick',lvl:0,light:15});
 blk(95,'Portal das Almas',96,3,{tool:'pick',lvl:0,light:12});
 blk(96,'Crânio do Dragão Alma',[98,97,98],3,{tool:'pick',lvl:0,light:10});
 blk(97,'Mesa de Encantamento',[99,100,101],5,{tool:'pick',lvl:0,light:7});
+blk(98,'Bigorna',[102,103,104],5,{tool:'pick',lvl:0});
 const BIO_ORE = {ice:80, lava:81, mount:82, desert:83, plains:84};
 const BL = IT;
 function item(id, name, o) { IT[id] = Object.assign({id, name, kind:'item', stack:64}, o || {}); }
@@ -502,7 +503,7 @@ const hexRgb = h => { const n = parseInt(h.slice(1),16); return [n>>16&255, n>>8
 const BEVEL = new Set([3,9,10,11,12,13,17,19,20,21,22,23,24,26,27,28,29,30,31,32,33,34,38,39,43,44,49,50,51,55,73,74,75,79,80]);
 const pick2 = (r, a) => a[Math.floor(r()*a.length)];
 function drawTiles(){
-  for (let t = 0; t < 102; t++) {
+  for (let t = 0; t < 105; t++) {
     const ox = (t%8)*16, oy = Math.floor(t/8)*16, r = mulberry(1000 + t*77);
     const P = (x,y,c,k=0) => { if(x<0||y<0||x>15||y>15) return; const [R,G,Bc]=hexRgb(c); const f=1+k;
       ax.fillStyle=`rgb(${Math.min(255,R*f)|0},${Math.min(255,G*f)|0},${Math.min(255,Bc*f)|0})`; ax.fillRect(ox+x,oy+y,1,1); };
@@ -621,6 +622,9 @@ function drawTiles(){
       case 99: fill('#2a1c48',.1); for (let i=2;i<14;i++) { P(i,2,'#8a4ad0'); P(i,13,'#8a4ad0'); P(2,i,'#8a4ad0'); P(13,i,'#8a4ad0'); } for (let y=5;y<11;y++) for (let x=4;x<12;x++) P(x,y, x < 8 ? '#f4ecd8' : '#e8dcc0'); for (let y=6;y<10;y+=2) { P(5,y,'#8a6a4a'); P(6,y,'#8a6a4a'); P(9,y,'#8a6a4a'); P(10,y,'#8a6a4a'); } for (let y=5;y<11;y++) P(8,y,'#6a4a2e'); for (const [x,y] of [[1,1],[14,1],[1,14],[14,14]]) P(x,y,'#7af0ff'); P(8,3,'#e0b0ff'); P(8,12,'#e0b0ff'); break;
       case 100: fill('#1c1430',.1); dots(10,'#2a1e44'); for (let x=0;x<16;x++) { P(x,0,'#8a4ad0'); P(x,1,'#5a2e8a'); P(x,15,'#0e0a1c'); } for (const x of [2,6,10,14]) { P(x,6,'#c58cff'); P(x-1,7,'#c58cff'); P(x+1,7,'#c58cff'); P(x,8,'#c58cff'); P(x,10,'#8a4ad0'); } for (let x=1;x<15;x+=3) P(x,12,'#e0b0ff'); break;
       case 101: fill('#1c1430',.1); dots(12,'#2a1e44'); dots(4,'#5a2e8a'); break;
+      case 102: fill('#5a5a66',.12); for (let x=0;x<16;x++) { P(x,0,'#8a8a96'); P(x,15,'#3a3a44'); } for (let y=3;y<13;y++) for (let x=3;x<13;x++) P(x,y, y < 5 ? '#9a9aa8' : '#6e6e7a'); for (let x=4;x<12;x++) P(x,8,'#4a4a56'); break;
+      case 103: fill('#2a2a32',.1); for (let y=0;y<4;y++) for (let x=0;x<16;x++) P(x,y, y === 0 ? '#9a9aa8' : '#5a5a66'); for (let y=4;y<10;y++) for (let x=5;x<11;x++) P(x,y,'#4a4a56'); for (let y=10;y<16;y++) for (let x=2;x<14;x++) P(x,y, y === 10 ? '#6e6e7a' : '#4a4a56'); for (let x=0;x<3;x++) { P(x,1,'#6e6e7a'); P(15-x,2,'#6e6e7a'); } break;
+      case 104: fill('#3a3a44',.12); dots(8,'#4a4a56'); break;
     }
     if (BEVEL.has(t)) { const id = ax.getImageData(ox,oy,16,16), px = id.data;
       for (let y=0;y<16;y++) for (let x=0;x<16;x++) { const k = (y*16+x)*4;
@@ -895,7 +899,7 @@ function makeVillage(x, z, gx, gz){
   for (let i=0;i<n;i++){ const a = a0 + i/n*6.283 + (R(2+i)-0.5)*0.4, d = 10 + R(10+i)*3;
     const hx = Math.round(x + Math.cos(a)*d), hz = Math.round(z + Math.sin(a)*d), ddx = x-hx, ddz = z-hz;
     const side = Math.abs(ddx) > Math.abs(ddz) ? (ddx > 0 ? 0 : 1) : (ddz > 0 ? 2 : 3);
-    houses.push({x:hx, z:hz, y:heightAt(hx,hz), side, r: R(20+i) < 0.35 ? 3 : 2, chest: i === 0 || R(30+i) < 0.25, table: R(40+i) < 0.4});
+    houses.push({x:hx, z:hz, y:heightAt(hx,hz), side, r: i === 1 || R(20+i) < 0.35 ? 3 : 2, chest: i === 0 || R(30+i) < 0.25, table: R(40+i) < 0.4, smith: i === 1});
   }
   return {x, z, y:heightAt(x,z), houses};
 }
@@ -954,6 +958,7 @@ function buildVillage(V, S){
   for (const h of V.houses) buildHouse(h, S);
 }
 function buildHouse(h, S){
+  if (h.smith) return buildSmithy(h, S);
   const {x,z,y,r} = h;
   for (let dx=-r-1;dx<=r+1;dx++) for (let dz=-r-1;dz<=r+1;dz++) for (let yy=y+1; yy<=y+r+7; yy++) S(x+dx,yy,z+dz,0);
   for (let dx=-r;dx<=r;dx++) for (let dz=-r;dz<=r;dz++) {
@@ -968,6 +973,35 @@ function buildHouse(h, S){
   S(x+sx*r,y+1,z+sz*r,B.DOOR+(sx ? 4 : 0)); S(x+sx*r,y+2,z+sz*r,B.DOOR+(sx ? 5 : 1)); S(x+sx*(r-1)+sz*(r-1), y+1, z+sz*(r-1)+sx*(r-1), B.TORCH);
   if (h.chest) S(x-sx*(r-1)+sz*(r-1), y+1, z-sz*(r-1)+sx*(r-1), B.CHEST);
   if (h.table) S(x-sx*(r-1)-sz*(r-1), y+1, z-sz*(r-1)-sx*(r-1), r === 3 ? B.FURNACE : B.TABLE);
+}
+function buildSmithy(h, S){
+  const {x,z,y} = h, r = 3, [sx,sz] = DOOR[h.side];
+  const W = (f, l, yy, id) => S(x + sx*f + sz*l, yy, z + sz*f + sx*l, id);
+  for (let dx=-r-1;dx<=r+1;dx++) for (let dz=-r-1;dz<=r+1;dz++) for (let yy=y+1; yy<=y+r+9; yy++) S(x+dx,yy,z+dz,0);
+  for (let f=-r; f<=r; f++) for (let l=-r; l<=r; l++) {
+    for (let yy=y-3; yy<=y; yy++) W(f,l,yy, yy === y && (f+l)%2 ? B.MOSSY : B.COBBLE);
+    const ef = Math.abs(f) === r, el = Math.abs(l) === r;
+    if (ef || el) for (let yy=y+1; yy<=y+3; yy++) { const open = f === r && Math.abs(l) <= 1 && yy <= y+2;
+      W(f,l,yy, open ? 0 : (ef && el) ? B.LOG : yy === y+2 && el && f === 0 ? B.GLASS : B.COBBLE); }
+  }
+  for (let L=0; L<=r+1; L++) { const rr = r+1-L;
+    for (let dx=-rr;dx<=rr;dx++) for (let dz=-rr;dz<=rr;dz++) if (Math.abs(dx) === rr || Math.abs(dz) === rr) S(x+dx,y+4+L,z+dz, L === 0 ? B.LOG : L % 2 ? B.COBBLE : B.PLANKS); }
+  for (let yy=y+1; yy<=y+10; yy++) W(-r, -2, yy, B.COBBLE);
+  W(-(r-1), -2, y+1, B.FURNACE); W(-(r-1), -1, y+1, B.FURNACE); W(-(r-1), -2, y+2, B.FURNACE);
+  W(-(r-1), 1, y, B.LAVA); W(-(r-1), 2, y, B.LAVA); W(-(r-2), 2, y, B.LAVA);
+  W(-(r-2), 1, y+1, B.COBBLE); W(-(r-3), 2, y+1, B.COBBLE);
+  W(0, -1, y+1, B.ANVIL); W(1, -2, y+1, B.TABLE); W(-(r-1), 0, y+1, B.CHEST);
+  W(r-1, -(r-1), y+1, B.TORCH); W(r-1, r-1, y+1, B.TORCH);
+  W(r+1, -2, y+1, B.ANVIL);
+}
+function useAnvil(){
+  const s = inv[sel], it = s && IT[s.id];
+  if (!it || s.dur === undefined || !it.dur) { toast('Segure na mão uma ferramenta, arma ou armadura gasta pra consertar'); return; }
+  if (s.dur >= it.dur) { toast('Esse item já está novinho!'); return; }
+  if (mode === 'survival') { if (countItem(I.IRON) < 2) { toast('A bigorna precisa de 2 ferros pra consertar'); return; } removeItem(I.IRON, 2); }
+  s.dur = it.dur; sfx.hit(); swing = 1; toast('🔨 ' + it.name + ' consertado!');
+  for (let k=0;k<3;k++) burst(player.pos.x-0.3 + camDir.x*1.5, player.pos.y+1 + camDir.y*1.5, player.pos.z-0.3 + camDir.z*1.5, [1,0.6,0.2], 8, .6,.4,.6, 4, 6);
+  renderHotbar();
 }
 function buildShrine(P, S){
   const {x,z,y} = P;
@@ -2235,8 +2269,8 @@ function updateMobs(dt){
     let tx = 0, tz = 0, spd = def.speed, faceX = null, faceZ = null;
     const canTarget = mode === 'survival' && !dead;
     const hostileNow = ((def.hostile && (!def.dayNeutral || dayF < 0.35 || m.angry > 0)) || (def.neutral && m.angry > 0)) && !(def.soul && soulCtrl());
-    const w = def.wolf ? wolfAI(m, dt, dx, dy, dz, dist, dist3) : null;
-    const lv = (def.hostile || def.wolf) ? null : breedTick(m, dt);
+    const w = def.wolf ? wolfAI(m, dt, dx, dy, dz, dist, dist3) : def.pet ? petAI(m, dt, dx, dy, dz, dist, dist3) : null;
+    const lv = (def.hostile || def.wolf || def.pet) ? null : breedTick(m, dt);
     if (m.ctrl) {
       tx = m.ctrl.wx; tz = m.ctrl.wz; spd = def.rideSpeed;
       if (m.ctrl.jump && m.onGround) m.vel.y = def.rideJump;
@@ -2497,7 +2531,10 @@ function updateBigBoss(m, dt){
   return null;
 }
 // ---- ajudantes de modelo ----
-const EYES = (x, y, z, s=.07, c='#1a1a2a') => [[s,s*1.2,.02,'#ffffff',-x,y,z],[s,s*1.2,.02,'#ffffff',x,y,z],[s*.55,s*.8,.02,c,-x,y-.008,z+.006],[s*.55,s*.8,.02,c,x,y-.008,z+.006]];
+const EYES = (x, y, z, s=.07, c='#1a1a2a', blush=true) => { s *= 1.3; const r = [];
+  for (const sx of [-1,1]) { const X = sx*x; r.push([s,s*1.25,.02,'#ffffff',X,y,z], [s*.72,s*.98,.02,c,X+sx*.004,y-.012,z+.006], [s*.3,s*.3,.02,'#ffffff',X-sx*s*.13,y+s*.24,z+.012]);
+    if (blush) r.push([s*.8,s*.34,.02,'#ff9ab8',X+sx*s*.7,y-s*.98,z+.003]); }
+  return r; };
 const LEGS4 = (P, xs, zf, zb, y, box) => [[-xs,zf,0],[xs,zf,Math.PI],[-xs,zb,Math.PI],[xs,zb,0]].map(([x,z,ph]) => ({mesh:P(box,[x,y,z]), ph}));
 const LEGS2 = (P, xs, y, box) => [[-xs,0],[xs,Math.PI]].map(([x,ph]) => ({mesh:P(box,[x,y,0]), ph}));
 const TAILS = (m, P, n, box, y, z, spread, tilt) => { m.wag = []; for (let i=0;i<n;i++) { const t = P(box,[(i-(n-1)/2)*.06, y, z]); t.rotation.x = tilt - (i%3)*0.12; t.rotation.y = (i-(n-1)/2)*spread; t.userData.by = t.rotation.y; m.wag.push(t); } };
@@ -2783,6 +2820,78 @@ BUILD.cauldron = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const b = '#
   P([[1.3,.6,1.3,b,0,.3,0],[1.34,.1,1.34,s,0,.62,0],[1.0,.06,1.0,o,0,.66,0],[.6,.1,.6,d,0,.0,0]],[0,.5,0]);
   m.glowP = flameMat(); part(g, [[.9,.08,.9,o,0,0,0],[.06,.5,.02,o,-.3,-.3,.66],[.06,.5,.02,o,.3,-.3,.66],[.5,.06,.02,o,0,-.1,.66]],[0,1.2,0], m.glowP);
   m.head = P([[.6,.4,.4,s,0,.1,.2],[.46,.1,.02,'#2a1a12',0,.0,.405],...EYES(.15,.18,.405,.09,'#ffd04a')],[0,.9,.6]); };
+// ================= pets fofos pra domar =================
+let pendingPets = [];
+const petBow = (m, mt, y) => { m.bow = part(m.head, [[.18,.09,.06,'#ff5a8a',0,y,0],[.07,.07,.08,'#ffd24a',0,y,0],[.07,.12,.05,'#ff5a8a',-.12,y-.02,0],[.07,.12,.05,'#ff5a8a',.12,y-.02,0]], [0,0,0], mt); m.bow.visible = false; };
+MOBS.nuvelo      = {name:'Nuvelo',      pet:true, hp:24, hw:.3,  h:.75, speed:2.6, food:I.BERRY,  shot:'snow',  pdmg:4, drops:[]};
+MOBS.lanterninha = {name:'Lanterninha', pet:true, hp:22, hw:.25, h:.8,  speed:2.6, food:I.PEPPER, shot:'fire',  pdmg:5, fireproof:true, drops:[]};
+MOBS.bolhudo     = {name:'Bolhudo',     pet:true, hp:26, hw:.3,  h:.65, speed:2.2, food:I.FISH,   shot:'water', pdmg:4, drops:[]};
+MOBS.musguinho   = {name:'Musguinho',   pet:true, hp:24, hw:.28, h:.7,  speed:2.4, food:I.APPLE,  shot:'leaf',  pdmg:4, drops:[]};
+MOBS.pedrisco    = {name:'Pedrisco',    pet:true, hp:34, hw:.3,  h:.8,  speed:2.2, food:I.COAL,   shot:'rock',  pdmg:6, drops:[]};
+BUILD.nuvelo = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const w = '#ffffff', c = '#dcebff', b = '#7ab8ff';
+  m.legs = LEGS4(P, .12, .12, -.12, .14, [[.11,.14,.11,c,0,-.07,0]]);
+  P([[.42,.3,.46,w,0,.16,0],[.48,.18,.36,c,0,.12,0],[.32,.12,.3,w,0,.34,-.04],[.2,.1,.2,w,-.12,.34,.1],[.2,.1,.2,w,.12,.34,-.14]],[0,.12,0]);
+  m.head = P([[.44,.36,.36,w,0,.18,0],[.48,.12,.3,c,0,.05,-.02],[.13,.2,.08,b,-.18,.4,-.04],[.13,.2,.08,b,.18,.4,-.04],[.07,.1,.05,'#ffd0e0',-.18,.38,.0],[.07,.1,.05,'#ffd0e0',.18,.38,.0],[.08,.06,.04,'#ffb3c8',0,.1,.19],...EYES(.1,.21,.185,.075,'#2a4a8a')],[0,.36,.16]);
+  m.tail = [P([[.2,.2,.2,w,0,.06,-.06],[.14,.14,.14,c,0,.18,-.14]],[0,.36,-.24])]; petBow(m, mt, .44); };
+BUILD.lanterninha = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const o = '#ff8a3a', d = '#c85a1a', y = '#ffe14a'; m.ph = Math.random()*6;
+  m.legs = LEGS2(P, .09, .12, [[.06,.12,.06,'#7a3a1a',0,-.06,0],[.1,.03,.12,'#7a3a1a',0,-.11,.03]]);
+  P([[.38,.32,.34,o,0,.16,0],[.3,.06,.28,d,0,.01,0]],[0,.12,0]);
+  m.glow = new THREE.MeshBasicMaterial({vertexColors:true}); part(g, [[.26,.22,.04,y,0,.15,.175],[.16,.16,.16,y,0,.14,-.2]], [0,.12,0], m.glow);
+  m.head = P([[.34,.3,.3,'#ff9a4a',0,.14,0],[.12,.06,.08,'#ffcf3a',0,.06,.17],[.04,.2,.04,'#5a2a1a',-.09,.38,-.04],[.04,.2,.04,'#5a2a1a',.09,.38,-.04],...EYES(.08,.17,.155,.07)],[0,.44,.04]);
+  part(m.head, [[.1,.1,.1,y,-.09,.5,-.04],[.1,.1,.1,y,.09,.5,-.04]], [0,0,0], m.glow);
+  m.flapP = [-1,1].map(s => P([[.26,.03,.2,'#fff2c0',s*.13,0,0]],[s*.18,.42,-.05])); petBow(m, mt, .32); };
+BUILD.bolhudo = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const b = '#5ab4f0', d = '#3a8ad0', w = '#e8f6ff'; m.legs = [];
+  P([[.44,.32,.5,b,0,.16,0],[.3,.22,.04,w,0,.14,.255],[.36,.08,.22,d,0,.05,-.34],[.18,.06,.16,d,-.22,.03,.12],[.18,.06,.16,d,.22,.03,.12],[.14,.14,.14,'#bfe6ff',.12,.34,-.1]],[0,0,0]);
+  m.head = P([[.38,.32,.3,b,0,.16,0],[.18,.1,.08,w,0,.08,.16],[.07,.05,.03,'#1a2a4a',0,.12,.2],...EYES(.1,.2,.155,.075)],[0,.28,.16]);
+  m.bub = part(m.head, [[.2,.2,.2,'#c8ecff',.1,.46,-.02],[.08,.08,.08,'#ffffff',.06,.5,.06]], [0,0,0], new THREE.MeshBasicMaterial({vertexColors:true, transparent:true, opacity:.6}));
+  m.tail = [P([[.3,.05,.18,d,0,0,-.08]],[0,.06,-.46])]; petBow(m, mt, .34); };
+BUILD.musguinho = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const br = '#a8743a', lb = '#f0d4a8', gr = '#4aa83a', lg = '#7ad06a';
+  m.legs = LEGS4(P, .12, .12, -.1, .1, [[.08,.1,.08,'#6a4422',0,-.05,0]]);
+  P([[.44,.28,.46,br,0,.14,0],[.5,.22,.44,gr,0,.3,-.04],[.4,.12,.36,lg,0,.44,-.06],[.12,.12,.12,gr,-.18,.48,-.1],[.12,.12,.12,lg,.16,.5,-.16],[.12,.14,.12,gr,0,.54,.04],[.1,.1,.1,'#ff8ab0',.08,.58,-.18],[.05,.05,.05,'#ffe14a',.08,.64,-.18]],[0,.1,0]);
+  m.head = P([[.34,.28,.26,lb,0,.13,0],[.12,.08,.12,lb,0,.07,.17],[.07,.06,.04,'#3a2a2a',0,.09,.24],[.09,.1,.06,br,-.14,.3,-.04],[.09,.1,.06,br,.14,.3,-.04],...EYES(.08,.16,.135,.07)],[0,.2,.22]);
+  petBow(m, mt, .36); };
+BUILD.pedrisco = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const s = '#a8a4b6', d = '#76728a', c = '#b48cf0', cl = '#e6d0ff';
+  m.legs = LEGS4(P, .13, .13, -.13, .14, [[.12,.14,.12,d,0,-.07,0]]);
+  P([[.44,.3,.5,s,0,.16,0],[.46,.08,.46,d,0,.02,0],[.14,.1,.14,d,-.12,.32,.1]],[0,.12,0]);
+  m.glow = new THREE.MeshBasicMaterial({vertexColors:true}); part(g, [[.1,.22,.1,c,-.08,.42,-.04],[.08,.16,.08,cl,.1,.4,.08],[.1,.28,.1,c,.06,.44,-.17]], [0,.12,0], m.glow);
+  m.head = P([[.38,.3,.3,s,0,.14,0],[.18,.1,.1,d,0,.06,.18],[.07,.05,.03,'#2a2a3a',0,.1,.235],[.1,.12,.06,d,-.15,.32,-.04],[.1,.12,.06,d,.15,.32,-.04],...EYES(.09,.18,.155,.075,'#4a2a8a')],[0,.34,.2]);
+  m.tail = [part(g, [[.08,.08,.22,c,0,.04,-.1]], [0,.36,-.25], m.glow)]; petBow(m, mt, .34); };
+function tamePet(m, quiet){
+  m.tamed = true; m.flee = 0; m.hp = m.def.hp; if (m.bow) m.bow.visible = true;
+  if (!quiet) { for (let k=0;k<3;k++) burst(m.pos.x-0.4, m.pos.y+0.6+k*0.3, m.pos.z-0.4, [1,0.45,0.65], 10, .8,.6,.8, 3, 4); sfx.pop(); toast('Você domou o ' + m.def.name + '! Ele luta com você · clique direito pra ele sentar'); }
+}
+function petClick(m){
+  const s = inv[sel], def = m.def, take = () => { if (mode === 'survival') { s.count--; if (!s.count) inv[sel] = null; renderHotbar(); } swing = 1; };
+  if (!m.tamed) {
+    if (!s || s.id !== def.food) { toast(def.name + ' adora ' + IT[def.food].name + '! Dê pra ele pra tentar domar'); return true; }
+    take(); if (Math.random() < 0.4 || mode === 'creative') tamePet(m); else burst(m.pos.x-0.4, m.pos.y+0.6, m.pos.z-0.4, [0.6,0.6,0.6], 10, .8,.6,.8, 2, 4);
+    return true;
+  }
+  if (s && (s.id === def.food || IT[s.id].food) && m.hp < def.hp) { take(); m.hp = Math.min(def.hp, m.hp + 8); burst(m.pos.x-0.4, m.pos.y+0.6, m.pos.z-0.4, [1,0.45,0.65], 8, .8,.6,.8, 3, 4); return true; }
+  m.sit = !m.sit; m.target = null; sfx.pop(); toast(m.def.name + (m.sit ? ' sentado' : ' te seguindo')); return true;
+}
+function petAI(m, dt, dx, dy, dz, dist, dist3){
+  const def = m.def, t0 = gameTime + (m.ph || 0);
+  if (m.glow) m.glow.color.setScalar(1 + Math.sin(t0*4)*0.25);
+  if (m.flapP) m.flapP.forEach((w,i) => w.rotation.z = (i ? -1 : 1)*(0.3 + Math.sin(t0*18)*0.45));
+  if (m.tail) m.tail[0].rotation.y = Math.sin(t0*(m.tamed ? 12 : 4))*0.45;
+  if (m.bub) m.bub.position.y = Math.sin(t0*3)*0.04;
+  if (!m.tamed) return null;
+  if (m.sit) { m.group.scale.y = 0.88; return [0, 0, 1, null]; } m.group.scale.y = 1;
+  if (m.target && (m.target.dying !== undefined || !mobs.includes(m.target) || m.target.pos.distanceTo(player.pos) > 20)) m.target = null;
+  if (!m.target && ((m.scanT = (m.scanT || 0) - dt) <= 0)) { m.scanT = 0.4; let bd = 13;
+    for (const o of mobs) if (o.def.hostile && !o.def.boss && !o.tamed && o.dying === undefined && !(o.def.soul && soulCtrl())) { const d = o.pos.distanceTo(player.pos); if (d < bd) { bd = d; m.target = o; } } }
+  if (m.target) { const t = m.target, ex = t.pos.x-m.pos.x, ez = t.pos.z-m.pos.z, ed = Math.hypot(ex, ez) || 1;
+    if (m.atkCd <= 0 && ed < 11) { m.atkCd = 1.1;
+      const from = new THREE.Vector3(m.pos.x, m.pos.y + def.h*0.7, m.pos.z), v = new THREE.Vector3(t.pos.x, t.pos.y + (t.def.h || 1)*0.5, t.pos.z).sub(from), L = v.length();
+      v.normalize().multiplyScalar(16); if (!SHOT_STRAIGHT[def.shot]) v.y += 10*L/16;
+      spawnArrow(from.addScaledVector(v.clone().normalize(), 0.5), v, true, def.pdmg, def.shot); (SHOT_SND[def.shot] || sfx.pop)(); if (m.onGround) m.vel.y = 3; }
+    return ed > 6 ? [ex, ez, 1.4, [ex, ez]] : [0, 0, 1, [ex, ez]]; }
+  if (dist3 > 22 && player.onGround) { m.pos.set(player.pos.x + (Math.random()-.5)*2, player.pos.y, player.pos.z + (Math.random()-.5)*2); m.vel.set(0,0,0); return [0,0,1,null]; }
+  if (dist > 3) return [dx, dz, dist > 8 ? 1.7 : 1, null];
+  if (m.onGround && Math.random() < dt*0.4) m.vel.y = 4;
+  return [0, 0, 1, [dx, dz]];
+}
 // ================= dimensao das almas: mobs, dragao, garra e guardiao =================
 item(I.SOULSHARD,'Fragmento de Alma'); item(I.SOULCLAW,'Garra das Almas',{stack:1, soulclaw:true});
 // o capacete das almas e o Cranio do Dragao Alma: nao da pra craftar, so cai do dragao
@@ -2985,6 +3094,7 @@ function spawner(dt){
   let passive = 0, hostile = 0, swim = 0; for (const m of mobs) { if (m.def.boss) continue; if (m.def.update === updateSwimmer && !m.def.hostile) { swim++; continue; } m.def.hostile ? hostile++ : passive++; }
   const px = player.pos.x, pz = player.pos.z;
   if (pendingWolves.length && loadedAt(px, pz)) { for (const [c,s] of pendingWolves) { nextWolfCoat = c; const wm = spawnMob('wolf', px + (Math.random()-.5)*2, standY(Math.floor(px), Math.floor(player.pos.y), Math.floor(pz)), pz + (Math.random()-.5)*2); tameWolf(wm, true); wm.sit = !!s; } pendingWolves = []; }
+  if (pendingPets.length && loadedAt(px, pz)) { for (const [t,s] of pendingPets) { if (!MOBS[t]) continue; const pm = spawnMob(t, px + (Math.random()-.5)*2, standY(Math.floor(px), Math.floor(player.pos.y), Math.floor(pz)), pz + (Math.random()-.5)*2); tamePet(pm, true); pm.sit = !!s; } pendingPets = []; }
   if (dim === 1) { skySpawner(passive, hostile); return; }
   if (dim === 2) { soulSpawner(hostile); return; }
   bossSpawner(); structSpawner();
@@ -3025,10 +3135,10 @@ function spawner(dt){
   }
 }
 const BIO_PASSIVE = {
-  plains: [['cow',18],['pig',16],['sheep',16],['chicken',15],['rabbit',11],['wolf',8],['horse',8],['donkey',5],['applet',7],['syrupapple',3],['sproutfrog',6],['palmwalk',2]],
-  ice: [['snowfox',22],['penguin',24],['penguin2',10],['mammoth',8],['auralynx',3],['aurodino',3],['rabbit',6]],
-  lava: [['ember',30],['firefox',22],['ninefox',5]],
-  mount: [['rexkid',14],['armadillo',16],['menhir',6],['moonbear',8],['kangaroo',10],['aurajackal',4],['sheep',10],['horse',6]],
+  plains: [['musguinho',4],['bolhudo',3],['cow',18],['pig',16],['sheep',16],['chicken',15],['rabbit',11],['wolf',8],['horse',8],['donkey',5],['applet',7],['syrupapple',3],['sproutfrog',6],['palmwalk',2]],
+  ice: [['nuvelo',5],['snowfox',22],['penguin',24],['penguin2',10],['mammoth',8],['auralynx',3],['aurodino',3],['rabbit',6]],
+  lava: [['lanterninha',6],['ember',30],['firefox',22],['ninefox',5]],
+  mount: [['pedrisco',5],['rexkid',14],['armadillo',16],['menhir',6],['moonbear',8],['kangaroo',10],['aurajackal',4],['sheep',10],['horse',6]],
 };
 const BIO_GROUND = {plains:[B.GRASS], ice:[B.SNOW, B.ICE], lava:[B.ASH, B.BASALT, B.MAGMA], mount:[B.GRASS, B.STONE, B.GRAVEL, B.SNOW]};
 const BIO_HOSTILE = {
@@ -3074,7 +3184,7 @@ function structSpawner(){
     if (V && Math.hypot(V.x-player.pos.x, V.z-player.pos.z) < 56 && Math.random() < 0.35) {
       let n = 0; for (const m of mobs) if (m.home === V) n++;
       if (n < 4) { const h = pick(V.houses), [x,z] = doorOut(h), y = surfaceY(x,z);
-        if (y > 0 && loadedAt(x,z) && spotFree(x,y,z,2)) { const m = spawnMob('villager', x+0.5, y, z+0.5); m.home = V; m.trade = pick(TRADES); } }
+        if (y > 0 && loadedAt(x,z) && spotFree(x,y,z,2)) { const sm = h.smith && !mobs.some(o => o.home === V && o.type === 'smith'); const m = spawnMob(sm ? 'smith' : 'villager', x+0.5, y, z+0.5); m.home = V; m.trade = pick(sm ? SMITH_TRADES : TRADES); } }
     }
   }
 }
@@ -3090,6 +3200,19 @@ function skySpawner(passive, hostile){
   if (mode === 'survival' && hostile < 5 && Math.random() < 0.08) { const s = ground(); if (s) spawnMob('golem', s[0]+0.5, s[1], s[2]+0.5); }
   weaverSpawner();
 }
+// ---- ferreiro da vila ----
+MOBS.smith = {name:'Ferreiro', hp:24, hw:.32, h:2.0, speed:1.2, drops:[], sound:'hmm'};
+BUILD.smith = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const sh = '#6a4a3a', ap = '#5a3a22', skin = '#c88a62', dk = '#3a2a1e', br = '#8a5a3a';
+  m.legs = [{mesh:P([[.22,.7,.24,'#4a4a5a',0,-.35,0],[.24,.12,.28,dk,0,-.66,.02]],[-.12,.7,0]), ph:0}, {mesh:P([[.22,.7,.24,'#4a4a5a',0,-.35,0],[.24,.12,.28,dk,0,-.66,.02]],[.12,.7,0]), ph:Math.PI}];
+  P([[.56,.64,.32,sh,0,.32,0],[.48,.6,.04,ap,0,.26,.17],[.5,.06,.36,dk,0,.12,0],[.1,.1,.02,'#c8c8d0',.12,.36,.195],[.08,.14,.02,'#9a9aa8',-.12,.3,.195]],[0,.7,0]);
+  m.arms = [P([[.18,.6,.18,skin,0,-.26,0],[.2,.2,.2,sh,0,-.04,0],[.17,.12,.17,dk,0,-.58,0]],[-.37,1.28,0]),
+            P([[.18,.6,.18,skin,0,-.26,0],[.2,.2,.2,sh,0,-.04,0],[.17,.12,.17,dk,0,-.58,0],[.06,.06,.5,br,0,-.62,.2],[.16,.16,.22,'#8a8a96',0,-.62,.46]],[.37,1.28,0])]; m.armBase = 0;
+  m.head = P([[.42,.4,.4,skin,0,.2,0],...EYES(.1,.24,.205,.07,'#2a1a10',false),[.16,.05,.03,'#e8a070',0,.13,.21],
+    [.36,.16,.06,'#8a4a2a',0,.04,.2],[.2,.1,.06,'#8a4a2a',0,-.06,.2],[.44,.08,.42,'#5a3a22',0,.37,0],[.46,.12,.06,'#5a3a22',0,.32,-.2],[.2,.1,.02,'#3a3a44',0,.33,.21]],[0,1.32,0]); };
+const SMITH_TRADES = [
+  {give:[I.IRON,6], get:[armorId(1,1),1]}, {give:[I.IRON,4], get:[toolId(2,3),1]}, {give:[I.COAL,12], get:[I.IRON,3]},
+  {give:[I.DIAMOND,2], get:[toolId(4,0),1]}, {give:[I.IRON,8], get:[B.ANVIL,1]}, {give:[I.GOLD,6], get:[I.DIAMOND,1]}, {give:[I.IRON,5], get:[armorId(1,0),1]},
+];
 const TRADES = [
   {give:[I.COAL,10], get:[I.STEAK,3]}, {give:[I.IRON,5], get:[I.DIAMOND,1]}, {give:[I.GOLD,3], get:[I.BOMB,3]},
   {give:[I.LEATHER,4], get:[I.BOW,1]}, {give:[I.STRING,4], get:[I.ARROW,12]}, {give:[I.BONE,6], get:[I.SAPPHIRE,1]},
@@ -3102,7 +3225,7 @@ function tradeWith(m){
     if (mode === 'survival') removeItem(gi, gn);
     const left = addItem(ti, tn); if (left) spawnDrop(ti, player.pos.x, player.pos.y+1, player.pos.z, null, 1, left);
     sfx.chest(); toast('Troca feita! +' + tn + ' ' + IT[ti].name); burst(m.pos.x-0.3, m.pos.y+1.6, m.pos.z-0.3, [0.4,1,0.5], 12, .6,.6,.6, 2);
-  } else { sfx.hmm(); toast('Aldeão: me dá ' + gn + ' ' + IT[gi].name + ' que eu te dou ' + tn + ' ' + IT[ti].name); }
+  } else { sfx.hmm(); toast((m.type === 'smith' ? 'Ferreiro' : 'Aldeão') + ': me dá ' + gn + ' ' + IT[gi].name + ' que eu te dou ' + tn + ' ' + IT[ti].name); }
 }
 // baus
 const LOOT = [[I.IRON,1,4,.5],[I.GOLD,1,3,.35],[I.COAL,2,8,.5],[I.DIAMOND,1,2,.2],[I.SAPPHIRE,1,2,.18],[I.RUBY,1,2,.18],[I.URANIUM,1,1,.06],
@@ -3167,7 +3290,7 @@ function updateArrows(dt){
         if (a.ball === 'bomb') { a.pos.addScaledVector(a.vel, -dt/steps); explode(a.pos.x, a.pos.y, a.pos.z, 2.6, 'bomb'); gone = true; break; }
         if (a.ball) { burst(a.pos.x-0.3, a.pos.y-0.3, a.pos.z-0.3, bcol, 10, .6,.6,.6, 3); gone = true; break; }
         a.stuck = true; a.age = 0; break; }
-      if (a.fromPlayer) { for (const m of mobs) { if (m.dying !== undefined || m === player.riding) continue;
+      if (a.fromPlayer) { for (const m of mobs) { if (m.dying !== undefined || m === player.riding || m.tamed) continue;
           if (pointInMob(m, a.pos, 0.1)) { if (a.ball === 'bomb') explode(a.pos.x, a.pos.y, a.pos.z, 2.6, 'bomb'); else damageMob(m, a.dmg, tmpV.copy(a.vel).setY(0).normalize()); gone = true; break; } } }
       else if (Math.abs(a.pos.x-player.pos.x) < HW+0.1+(a.ball?0.2:0) && Math.abs(a.pos.z-player.pos.z) < HW+0.1+(a.ball?0.2:0) && a.pos.y > player.pos.y && a.pos.y < player.pos.y+PH) {
         if (a.ball === 'web') { player.webbed = 2.5; toast('Você ficou preso na teia!'); }
@@ -3549,13 +3672,15 @@ function interact(dt){
   } else { breakProg = 0; breakKey = ''; }
   // botao direito (clique)
   if (rightPressed) { rightPressed = false;
-    if (mobFirst && mh.m.type === 'villager') { tradeWith(mh.m); return; }
+    if (mobFirst && (mh.m.type === 'villager' || mh.m.type === 'smith')) { tradeWith(mh.m); return; }
     if (mobFirst && mh.m.type === 'sheep' && it && it.tool === 'scythe') { shearSheep(mh.m); return; }
     if (mobFirst && mh.m.def.wolf && wolfClick(mh.m)) return;
+    if (mobFirst && mh.m.def.pet && petClick(mh.m)) return;
     if (mobFirst && mh.m.def.ride && !(it && it.kind === 'block')) { mount(mh.m); return; }
     const shiftBlk = it && it.kind === 'block' && (keys.ShiftLeft||keys.ShiftRight);
     if (hit && !mobFirst && hit.id === B.CHEST && !shiftBlk) { openChest(hit.x,hit.y,hit.z); swing = 1; return; }
     if (hit && !mobFirst && (hit.id === B.PORTAL || hit.id === B.SOULPORTAL) && !shiftBlk) { usePortal(hit.x,hit.y,hit.z, hit.id === B.SOULPORTAL); return; }
+    if (hit && !mobFirst && hit.id === B.ANVIL && !shiftBlk) { useAnvil(); return; }
     if (it && it.bomb) { throwBomb(); return; }
     if (it && it.soulheart) { useSoulHeart(); return; }
     if (hit && !mobFirst && (hit.id === B.TABLE || hit.id === B.FURNACE || hit.id === B.ENCHTABLE) && !(it && it.kind === 'block' && (keys.ShiftLeft||keys.ShiftRight))) { openInv(); return; }
@@ -3819,6 +3944,7 @@ ARPIECE.forEach((p, pi) => pi && rec([[armorId(5,pi),1],[I.SOULSHARD,4]], armorI
 rec([[B.OBSIDIAN,4],[I.OPAL,4],[I.DIAMOND,1]], B.SOULPORTAL, 1, 'table');
 rec([[B.SOULSTONE,4]], B.SOULBRICK, 4, 'table');
 rec([[B.OBSIDIAN,4],[I.DIAMOND,2],[I.SAPPHIRE,4]], B.ENCHTABLE, 1, 'table');
+rec([[I.IRON,8]], B.ANVIL, 1, 'table');
 rec([[I.SOULSHARD,8],[I.DIAMOND,2],[I.BONE,4]], I.SOULHEART, 1, 'table');
 function stationsNear(){
   const st = {table:false, furnace:false, ench:false}, p = player.pos;
@@ -3831,7 +3957,7 @@ const canCraft = r => r.need.every(([id,n]) => countItem(id) >= n);
 { const best = Math.max(...TIERS.map(t => 5 + t.dmg), ...IT.filter(it => it && it.wdmg).map(it => it.wdmg)); CLAW_DMG = best > 10 ? best + 1 : 10; }
 MOBS.souldragon.hp = Math.max(600, Math.ceil(Math.max(...Object.entries(MOBS).filter(([k]) => k !== 'souldragon').map(([, d]) => d.hp || 0)) * 1.25));
 const CREATIVE_LIST = [1,2,3,15,4,6,8,7,16,14,22,20,21,9,10,11,17,18,12,19,13,23,24,25,35,26,27,34,28,29,30,33,32,31,36,
-  37,44,38,39,40,41,42,43,53,66,64,65,68,69,70,58,59,60,61,62,63,I.DOOR,I.SEEDS,I.WHEAT,I.BREAD,I.FANG,I.SHIELD,I.AMU_RUBY,I.AMU_SAPH,I.AMU_CRYS,I.AMU_URAN,I.AMU_DIAM,71,72,73,74,76,77,78,79,I.FISH,I.FISH_C,I.APPLE,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,97,I.SOULSHARD,I.SOULCLAW,I.SOULHEART,I.AQUA,I.OPAL,I.JADE,I.AMET,I.AMBER,I.BERRY,I.PEPPER,I.COCONUT,I.PIE,I.ICECREAM,I.SUSHI,I.STEW,I.CAKE,
+  37,44,38,39,40,41,42,43,53,66,64,65,68,69,70,58,59,60,61,62,63,I.DOOR,I.SEEDS,I.WHEAT,I.BREAD,I.FANG,I.SHIELD,I.AMU_RUBY,I.AMU_SAPH,I.AMU_CRYS,I.AMU_URAN,I.AMU_DIAM,71,72,73,74,76,77,78,79,I.FISH,I.FISH_C,I.APPLE,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,97,98,I.SOULSHARD,I.SOULCLAW,I.SOULHEART,I.AQUA,I.OPAL,I.JADE,I.AMET,I.AMBER,I.BERRY,I.PEPPER,I.COCONUT,I.PIE,I.ICECREAM,I.SUSHI,I.STEW,I.CAKE,
   I.CRYSTAL,I.SPORE,I.BOMB,I.JELLY,I.STICK,I.COAL,I.RAW_IRON,I.RAW_GOLD,I.IRON,I.GOLD,I.SAPPHIRE,I.RUBY,I.DIAMOND,I.URANIUM,I.BONE,I.STRING,I.ARROW,I.BOW,I.LEATHER,
   I.BEEF,I.STEAK,I.PORK,I.PORK_C,I.RABBIT,I.RABBIT_C,I.MUTTON,I.MUTTON_C,I.CHICKEN,I.CHICKEN_C,I.EGG,I.FEATHER,I.ROTTEN,I.SCALE,I.SPEAR,I.CLAW];
 TIERS.forEach((t, ti) => TYPES.forEach((ty, ki) => CREATIVE_LIST.push(toolId(ti,ki))));
@@ -3967,7 +4093,7 @@ function saveGame(){
   if (state !== 'play') return;
   const enc = mp => { const e = {}; for (const [k,m] of mp) { const a = []; for (const [i,id] of m) a.push(i,id); e[k] = a; } return e; };
   try { localStorage.setItem(SAVE_KEY, JSON.stringify({ v:3, seed:SEED, seedText, mode, edits:enc(dimEdits[0]), edits1:enc(dimEdits[1]), edits2:enc(dimEdits[2]), soulCd, dim, dimRet, pos:player.pos.toArray(), yaw:player.yaw, pitch:player.pitch,
-    inv, armor, offhand, wolves:mobs.filter(m => m.tamed).map(m => [m.coat, m.sit ? 1 : 0]), time:worldTime, hp:player.hp, food:player.food, spawn:spawn.toArray(), fly:player.fly, render:RENDER })); } catch(err) { toast('Não deu pra salvar'); }
+    inv, armor, offhand, wolves:mobs.filter(m => m.tamed && m.def.wolf).map(m => [m.coat, m.sit ? 1 : 0]), pets:mobs.filter(m => m.tamed && m.def.pet).map(m => [m.type, m.sit ? 1 : 0]), time:worldTime, hp:player.hp, food:player.food, spawn:spawn.toArray(), fly:player.fly, render:RENDER })); } catch(err) { toast('Não deu pra salvar'); }
 }
 function loadSave(){ try { return JSON.parse(localStorage.getItem(SAVE_KEY)); } catch(e){ return null; } }
 setInterval(saveGame, 15000);
@@ -3977,7 +4103,7 @@ function resetWorld(){
   for (const c of chunks.values()) disposeChunkMesh(c);
   chunks.clear(); urgent.clear(); clearDrops(); clearMobs(); clearArrows(); planCache.clear();
   dim = 0; dimEdits = [new Map(), new Map(), new Map()]; edits = dimEdits[0]; dimRet = [null, null, null]; soulCd = 20;
-  lurkerEnc = 0; lurkerCd = 20; serpentCd = 30; caveTime = 0; pendingWolves = [];
+  lurkerEnc = 0; lurkerCd = 20; serpentCd = 30; caveTime = 0; pendingWolves = []; pendingPets = [];
 }
 let dimEdits = [edits, new Map(), new Map()], dimRet = [null, null, null], lastPortal = -10, soulCd = 20;
 function loadAround(){
@@ -3997,7 +4123,7 @@ function usePortal(px,py,pz,soul){
   if (gameTime - lastPortal < 2) return; lastPortal = gameTime;
   const to = soul ? (dim === 2 ? 0 : 2) : (dim === 0 ? 1 : 0); dimRet[dim] = [px,py,pz];
   const f = $('flash'); f.style.transition = 'none'; f.style.opacity = 1; requestAnimationFrame(() => { f.style.transition = 'opacity 1.2s'; f.style.opacity = 0; });
-  pendingWolves = mobs.filter(m => m.tamed && !m.sit).map(m => [m.coat, 0]); sfx.portal(); switchDim(to);
+  pendingWolves = mobs.filter(m => m.tamed && m.def.wolf && !m.sit).map(m => [m.coat, 0]); pendingPets = mobs.filter(m => m.tamed && m.def.pet && !m.sit).map(m => [m.type, 0]); sfx.portal(); switchDim(to);
   let x = px, z = pz, y;
   const ret = dimRet[to];
   if (ret) {
@@ -4040,7 +4166,7 @@ function startWorld(save, newMode, seedIn){
     inv = (save.inv || new Array(36).fill(null)).map(s => s && IT[s.id] ? s : null);
     armor = (save.armor || [null,null,null,null]).map(s => s && IT[s.id] ? s : null);
     offhand = save.offhand && IT[save.offhand.id] ? save.offhand : null;
-    player.hp = save.hp ?? 20; player.food = save.food ?? 20; player.fly = !!save.fly; pendingWolves = save.wolves || [];
+    player.hp = save.hp ?? 20; player.food = save.food ?? 20; player.fly = !!save.fly; pendingWolves = save.wolves || []; pendingPets = save.pets || [];
     spawn.fromArray(save.spawn); player.pos.fromArray(save.pos); player.yaw = save.yaw || 0; player.pitch = save.pitch || 0;
   } else {
     const sd = seedFrom(seedIn ?? ''); const seed = sd === null ? (Math.random()*2**31)|0 : sd; seedText = sd === null ? String(seed) : String(seedIn).trim();
