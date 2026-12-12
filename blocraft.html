@@ -1726,7 +1726,7 @@ BUILD.wolf = (m, g, mt) => {
 };
 function tameWolf(m, quiet){
   m.tamed = true; m.angry = 0; m.flee = 0; m.hp = MOBS.wolf.hp; m.collar.visible = true;
-  if (!quiet) { burst(m.pos.x-0.4, m.pos.y+0.6, m.pos.z-0.4, [1,0.45,0.6], 18, .8,.6,.8, 3, 4); sfx.bark(); toast('Você domou um lobo! Clique direito pra ele sentar'); }
+  if (!quiet) { burst(m.pos.x-0.4, m.pos.y+0.6, m.pos.z-0.4, [1,0.45,0.6], 18, .8,.6,.8, 3, 4); sfx.bark(); toast('Você domou uma Raposa Lunar! Clique direito pra ela sentar'); }
 }
 function wolfClick(m){
   const s = inv[sel];
@@ -1739,7 +1739,7 @@ function wolfClick(m){
   }
   if (s && IT[s.id].food && m.hp < MOBS.wolf.hp) { m.hp = Math.min(MOBS.wolf.hp, m.hp + IT[s.id].food*2); if (mode === 'survival') { s.count--; if (!s.count) inv[sel] = null; renderHotbar(); }
     burst(m.pos.x-0.4, m.pos.y+0.6, m.pos.z-0.4, [1,0.45,0.6], 8, .8,.6,.8, 3, 4); return true; }
-  m.sit = !m.sit; m.target = null; sfx.bark(); toast(m.sit ? 'Lobo sentado' : 'Lobo te seguindo'); return true;
+  m.sit = !m.sit; m.target = null; sfx.bark(); toast(m.sit ? 'Raposa sentada' : 'Raposa te seguindo'); return true;
 }
 function wolfAI(m, dt, dx, dy, dz, dist, dist3){
   const sitT = m.sit ? 1 : 0; m.sitK = (m.sitK || 0) + (sitT - (m.sitK || 0))*Math.min(1, dt*8);
@@ -1759,7 +1759,7 @@ function wolfAI(m, dt, dx, dy, dz, dist, dist3){
     return [0, 0, 1, [dx, dz]];
   }
   if (m.angry > 0 && mode === 'survival' && !dead && dist3 < 20) {
-    if (dist3 < 1.3 + m.hw && Math.abs(dy) < 1.6 && m.atkCd <= 0) { damage(3, m.pos, 'Lobo'); m.atkCd = 1; m.swing = 1; }
+    if (dist3 < 1.3 + m.hw && Math.abs(dy) < 1.6 && m.atkCd <= 0) { damage(3, m.pos, 'Raposa Lunar'); m.atkCd = 1; m.swing = 1; }
     if (m.onGround && dist < 3.2 && dist > 1.6 && Math.random() < dt*1.5) { m.vel.y = 5.5; }
     return [dx, dz, 1.35, [dx, dz]];
   }
@@ -2892,6 +2892,60 @@ function petAI(m, dt, dx, dy, dz, dist, dist3){
   if (m.onGround && Math.random() < dt*0.4) m.vel.y = 4;
   return [0, 0, 1, [dx, dz]];
 }
+// ================= bichos de fantasia no lugar dos animais de verdade =================
+Object.assign(MOBS.cow, {name:'Dragão Leiteiro'}); Object.assign(MOBS.sheep, {name:'Algodinho'}); Object.assign(MOBS.chicken, {name:'Pipedra'});
+Object.assign(MOBS.horse, {name:'Cervo de Cristal'}); Object.assign(MOBS.wolf, {name:'Raposa Lunar'});
+WOLF_COATS.splice(0, WOLF_COATS.length, ['#e8ecff','#b8c0e8','#9ad8ff'], ['#f0e0ff','#c8b0e8','#ff9ad8'], ['#d8f0ff','#a8c8e0','#7af0ff'], ['#3a3a5a','#26263e','#b48cf0'], ['#fff4e0','#e8d0b0','#ffd24a']);
+BUILD.cow = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const [c, d] = pick([['#8ad4a0','#5aa878'],['#8ac4f0','#5a94c8'],['#f0b0d0','#d088b0'],['#f0d08a','#c8a85a']]), be = '#fff4d8', hn = '#f2e6b0';
+  m.legs = [[-.25,.36,0],[.25,.36,Math.PI],[-.25,-.36,Math.PI],[.25,-.36,0]].map(([x,z,ph]) => ({mesh:P([[.24,.5,.24,c,0,-.25,0],[.26,.1,.28,d,0,-.46,.02]],[x,.5,z]), ph}));
+  P([[.8,.62,1.1,c,0,.31,0],[.62,.48,.04,be,0,.28,.56],[.64,.1,.9,be,0,0,0],[.12,.16,.14,d,0,.68,.3],[.12,.2,.14,d,0,.7,0],[.12,.16,.14,d,0,.68,-.3],[.06,.26,.5,'#d8f6e0',-.42,.5,0],[.06,.26,.5,'#d8f6e0',.42,.5,0],[.06,.1,.36,d,-.44,.66,0],[.06,.1,.36,d,.44,.66,0]],[0,.5,0]);
+  const tail = P([[.18,.18,.5,c,0,0,-.25],[.12,.12,.3,d,0,.04,-.6],[.22,.06,.16,d,0,.1,-.78]],[0,.72,-.55]); tail.rotation.x = -0.2;
+  m.head = P([[.52,.46,.44,c,0,0,.12],[.38,.22,.2,be,0,-.1,.42],[.05,.05,.02,'#3a5a4a',-.09,-.05,.525],[.05,.05,.02,'#3a5a4a',.09,-.05,.525],[.08,.22,.08,hn,-.16,.32,0],[.08,.22,.08,hn,.16,.32,0],
+    [.16,.06,.1,d,-.32,.12,.05],[.16,.06,.1,d,.32,.12,.05],...EYES(.13,.1,.345,.085)],[0,1.0,.6]); };
+BUILD.sheep = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt);
+  const [w, w2] = pick([['#ffffff','#eef2ff'],['#ffffff','#eef2ff'],['#ffd6ea','#ffc0dc'],['#e2d4ff','#d0bcff'],['#d4f6e6','#bcecd6'],['#d4ecff','#bcdcff']]), face = '#f6e6d6', leg = '#c8b8a8';
+  m.legs = [[-.17,.22,0],[.17,.22,Math.PI],[-.17,-.22,Math.PI],[.17,-.22,0]].map(([x,z,ph]) => ({mesh:P([[.12,.3,.12,leg,0,-.15,0]],[x,.3,z]), ph}));
+  P([[.46,.34,.6,face,0,.18,0]],[0,.3,0]);
+  m.wool = P([[.9,.62,1.0,w,0,.36,0],[.7,.2,.8,w,0,.74,0],[.32,.24,.3,w2,-.28,.8,.2],[.32,.26,.3,w2,.26,.82,-.22],[.36,.3,.34,w,0,.92,0],[1.0,.3,.7,w2,0,.3,0],[.24,.22,.2,w,-.36,.62,-.42],[.22,.22,.22,w,.36,.64,.36],[.2,.2,.2,w2,0,.5,-.56]],[0,.3,0]);
+  m.head = P([[.36,.34,.3,face,0,0,.14],[.44,.16,.3,w,0,.2,.1],[.14,.1,.12,w2,-.25,.08,.1],[.14,.1,.12,w2,.25,.08,.1],...EYES(.09,.02,.295,.07),[.08,.04,.02,'#e890a0',0,-.1,.295],[.04,.14,.04,'#6ac06a',0,.34,.1],[.12,.04,.08,'#7ad06a',.05,.42,.1]],[0,.8,.5]); };
+BUILD.chicken = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const [s, s2] = pick([['#c8c4d0','#9e9aaa'],['#d8b89a','#b09478'],['#9ac4d8','#7aa4b8']]), leg = '#e0a040';
+  m.legs = [[-.08,0],[.08,Math.PI]].map(([x,ph]) => ({mesh:P([[.05,.26,.05,leg,0,-.13,0],[.14,.03,.16,leg,0,-.255,.03]],[x,.26,0]), ph}));
+  P([[.38,.34,.42,s,0,.17,0],[.3,.14,.12,s2,0,.24,-.25],[.22,.06,.22,'#7ac06a',0,.35,-.06],[.12,.12,.02,'#e6d8ff',0,.16,.215],[.06,.06,.06,'#b48cf0',.1,.37,-.1]],[0,.26,0]);
+  m.wings = [-1,1].map(s3 => P([[.06,.22,.3,s2,s3*.03,-.1,0]],[s3*.21,.5,0]));
+  m.head = P([[.26,.26,.24,s,0,.12,0],[.1,.06,.12,'#f2b432',0,.08,.16],[.06,.14,.06,'#b48cf0',0,.3,0],[.05,.1,.05,'#e0c8ff',-.06,.28,-.05],[.05,.08,.05,'#e0c8ff',.06,.27,.04],...EYES(.07,.16,.125,.06)],[0,.62,.16]);
+  m.eggT = 120 + Math.random()*180; };
+BUILD.horse = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const [c, l, cr] = pick([['#d8a878','#f6e6d0','#7af0ff'],['#b88a5a','#f0dcc0','#b48cf0'],['#e8e0f0','#ffffff','#ff9ad8'],['#8a6a4a','#e0c8a8','#8affc8']]);
+  m.legs = [[-.2,.48,0],[.2,.48,Math.PI],[-.2,-.48,Math.PI],[.2,-.48,0]].map(([x,z,ph]) => ({mesh:P([[.15,.85,.15,c,0,-.42,0],[.17,.12,.17,'#4a3a2a',0,-.8,0]],[x,.85,z]), ph}));
+  P([[.56,.56,1.24,c,0,.3,0],[.5,.1,1.0,l,0,.02,0],[.12,.12,.04,l,-.29,.42,.3],[.1,.1,.04,l,.29,.46,-.1],[.12,.12,.04,l,-.29,.44,-.4],[.1,.1,.04,l,.29,.4,.32]],[0,.85,0]);
+  const neck = P([[.26,.7,.3,c,0,.32,0],[.28,.28,.5,c,0,.72,.18],[.2,.18,.18,l,0,.66,.42],[.06,.05,.03,'#2a1a10',0,.7,.52],[.06,.14,.1,c,-.16,.92,.06],[.06,.14,.1,c,.16,.92,.06],...EYES(.09,.8,.432,.06)],[0,1.2,.55]);
+  m.glow = new THREE.MeshBasicMaterial({vertexColors:true});
+  part(neck, [[.05,.34,.05,cr,-.1,1.04,.06],[.05,.34,.05,cr,.1,1.04,.06],[.2,.05,.05,cr,-.18,1.14,.06],[.2,.05,.05,cr,.18,1.14,.06],[.05,.16,.05,cr,-.27,1.22,.06],[.05,.16,.05,cr,.27,1.22,.06],[.05,.14,.05,cr,-.1,1.28,.06],[.05,.14,.05,cr,.1,1.28,.06]],[0,0,0], m.glow);
+  neck.rotation.x = 0.5; m.head = neck; m.headBase = 0.5;
+  P([[.16,.22,.1,'#ffffff',0,-.06,0]],[0,1.36,-.64]); };
+BUILD.wolf = (m, g, mt) => {
+  m.coat = nextWolfCoat ?? Math.floor(Math.random()*WOLF_COATS.length); nextWolfCoat = null;
+  const [c, d, l] = WOLF_COATS[m.coat] || WOLF_COATS[0], P = (b,p) => part(g,b,p,mt), wh = '#ffffff';
+  m.glow = new THREE.MeshBasicMaterial({vertexColors:true});
+  m.legs = [[-.12,.28,0],[.12,.28,Math.PI],[-.12,-.26,Math.PI],[.12,-.26,0]].map(([x,z,ph]) => ({mesh:P([[.1,.38,.1,c,0,-.19,0],[.11,.06,.13,d,0,-.36,.01]],[x,.38,z]), ph}));
+  m.body = P([[.34,.3,.72,c,0,.15,0],[.3,.08,.6,wh,0,.0,.04],[.4,.36,.3,c,0,.18,.22],[.32,.18,.2,wh,0,.08,.34]],[0,.38,0]);
+  const root = new THREE.Group(); root.position.set(0,.6,-.36); g.add(root);
+  for (let i=0;i<5;i++) { const t = part(root, [[.12,.12,.5,c,0,0,-.25],[.13,.13,.12,wh,0,0,-.5]], [0,0,0], mt); part(t, [[.15,.15,.14,l,0,0,-.6]], [0,0,0], m.glow); t.rotation.y = (i-2)*0.36; t.rotation.x = 0.75 - Math.abs(i-2)*0.12; }
+  m.tail = [root];
+  m.head = P([[.34,.28,.28,c,0,0,0],[.16,.12,.2,wh,0,-.06,.2],[.07,.05,.03,'#2a2a3a',0,-.02,.31],[.1,.18,.06,c,-.11,.22,-.04],[.1,.18,.06,c,.11,.22,-.04],[.05,.11,.03,l,-.11,.2,-.005],[.05,.11,.03,l,.11,.2,-.005],[.3,.1,.12,wh,0,-.1,.1],...EYES(.08,.04,.142,.07,'#2a2a5a')],[0,.8,.4]);
+  part(m.head, [[.06,.06,.03,l,0,.12,.145]], [0,0,0], m.glow);
+  m.collar = P([[.38,.08,.3,'#e83a4a',0,-.12,-.02],[.08,.08,.04,'#ffd24a',0,-.16,.15]],[0,.8,.4]); m.collar.visible = false;
+  m.group.rotation.order = 'YXZ';
+};
+// pet das cavernas
+MOBS.cogumelim = {name:'Cogumelim', pet:true, hp:22, hw:.25, h:.75, speed:2.3, food:I.SPORE, shot:'green', pdmg:5, drops:[]};
+BUILD.cogumelim = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const st = '#f6ead8', cap = '#3ac8b0', sp = '#e8fff8'; m.ph = Math.random()*6;
+  m.legs = LEGS2(P, .08, .1, [[.08,.1,.1,'#c8b49a',0,-.05,.02]]);
+  P([[.3,.3,.26,st,0,.15,0],[.12,.06,.02,'#ffb3c8',0,.08,.135]],[0,.1,0]);
+  m.flapP = [-1,1].map(s => P([[.06,.18,.06,st,0,-.08,0]],[s*.18,.36,0]));
+  m.head = P([[.28,.2,.24,st,0,.08,0],...EYES(.07,.1,.125,.065)],[0,.4,.02]);
+  m.glow = new THREE.MeshBasicMaterial({vertexColors:true});
+  part(m.head, [[.56,.16,.5,cap,0,.26,0],[.42,.1,.38,cap,0,.38,0],[.24,.06,.2,cap,0,.45,0],[.08,.06,.08,sp,-.16,.35,.12],[.08,.06,.08,sp,.18,.36,-.06],[.06,.06,.06,sp,0,.48,.02],[.06,.05,.06,sp,-.04,.42,-.16]], [0,0,0], m.glow);
+  petBow(m, mt, .52); };
 // ================= dimensao das almas: mobs, dragao, garra e guardiao =================
 item(I.SOULSHARD,'Fragmento de Alma'); item(I.SOULCLAW,'Garra das Almas',{stack:1, soulclaw:true});
 // o capacete das almas e o Cranio do Dragao Alma: nao da pra craftar, so cai do dragao
@@ -3108,6 +3162,9 @@ function spawner(dt){
           if (yy > 0 && grd.includes(getBlock(xx,yy-1,zz)) && spotFree(xx,yy,zz,MOBS[type].h+0.5)) spawnMob(type, xx+0.5, yy, zz+0.5); }
       } }
   }
+  // pet das cavernas
+  if (Math.random() < 0.05 && !mobs.some(m => m.type === 'cogumelim' && !m.tamed)) { const a = Math.random()*6.283, d = 6 + Math.random()*14, x = Math.floor(px + Math.sin(a)*d), z = Math.floor(pz + Math.cos(a)*d), y0 = Math.floor(player.pos.y);
+    if (loadedAt(x,z)) for (let y = y0+4; y > Math.max(2, y0-6); y--) if (y < heightAt(x,z)-4 && solid(getBlock(x,y-1,z)) && spotFree(x,y,z,1)) { spawnMob('cogumelim', x+0.5, y, z+0.5); break; } }
   // bichos do mar
   if (swim < 10 && Math.random() < 0.35) {
     const a = Math.random()*6.283, d = 14 + Math.random()*22, x = Math.floor(px + Math.sin(a)*d), z = Math.floor(pz + Math.cos(a)*d);
