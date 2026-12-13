@@ -69,8 +69,29 @@ const EXTRA={cmd:{id:'cmd',name:'Comandante',suit:'#5b6573',trim:'#e5e7eb'},pil:
 const crewById=id=>CREW.find(c=>c.id===id)||EXTRA[id];
 
 // ================== MAPA (a "Casa") ==================
-let grid;
-const ROOMS=[
+let grid,stage=1;
+// a nave de resgate por dentro (fase final): chegar na Cabine = zona segura
+const SHIP_ROOMS=[
+ {n:'Rampa da Nave',x:2,y:18,w:10,h:10},
+ {n:'Carga',x:16,y:14,w:18,h:18},
+ {n:'Refeitório da Nave',x:38,y:4,w:12,h:9},
+ {n:'Motores',x:38,y:33,w:12,h:9},
+ {n:'CABINE (zona segura)',x:56,y:18,w:12,h:10}
+];
+const S_RAMP=0,S_CARGO=1,S_MESS=2,S_ENG=3,S_COCK=4;
+function buildShipMap(){
+ grid=new Uint8Array(MW*MH);ROOMS=SHIP_ROOMS;stage=2;
+ ROOMS.forEach(r=>carve(r.x,r.y,r.w,r.h));
+ carve(12,22,4,2);carve(34,22,22,2);
+ carve(43,13,2,9);carve(43,24,2,9);
+ carve(25,10,13,2);carve(25,12,2,2);carve(25,34,13,2);carve(25,32,2,2);
+ carve(24,20,2,6,3); // caixas de carga no meio
+ lockers=[];
+ [S_CARGO,S_MESS,S_ENG].forEach(i=>{const r=ROOMS[i];[r.x+1,r.x+r.w-2].forEach(lx=>{grid[r.y*MW+lx]=2;lockers.push({tx:lx,ty:r.y,x:lx*T+8,y:r.y*T+8,room:i})})});
+ build3D();sockets=[];
+}
+let ROOMS;
+const BASE_ROOMS=[
  {n:'Sala de Controle',x:2,y:2,w:14,h:9},
  {n:'Dormitórios',x:20,y:2,w:14,h:9},
  {n:'Cozinha',x:38,y:2,w:14,h:9},
@@ -90,7 +111,7 @@ const G=(x,y)=>(x<0||y<0||x>=MW||y>=MH)?0:grid[y*MW+x];
 const solidPx=(px,py)=>G(Math.floor(px/T),Math.floor(py/T))!==1;
 let lockers=[];
 function buildMap(){
- grid=new Uint8Array(MW*MH);
+ grid=new Uint8Array(MW*MH);ROOMS=BASE_ROOMS;stage=1;
  ROOMS.forEach(r=>carve(r.x,r.y,r.w,r.h));
  carve(4,13,62,3);carve(4,30,62,3);
  carve(19,13,3,20);carve(48,13,3,20);
@@ -112,6 +133,15 @@ function buildMap(){
  // armários extras nos corredores
  [[12,13],[40,13],[58,13],[30,30],[52,30]].forEach(([x,y])=>{grid[(y-1)*MW+x]=2;lockers.push({tx:x,ty:y-1,x:x*T+8,y:(y-1)*T+8,room:-1})});
  build3D();
+ // tomadas na parede (de cima) de algumas salas: desligar deixa os ventiladores lentos
+ sockets=[];
+ [2,3,4,6,9].forEach(ri=>{const r=ROOMS[ri],y=r.y-1;for(let x=r.x+3;x<r.x+r.w-3;x++){if(G(x,y)===0&&G(x,y+1)===1&&G(x-1,y+1)===1&&G(x+1,y+1)===1){wTex[y*MW+x]=9;sockets.push({tx:x,ty:y,x:x*T+8,y:y*T+8,on:true,room:ri});break}}});
+}
+let sockets=[],slowT=0,seenSinceRescue=false,alhoTalkT=20,bossSeen=false;
+function socketInFront(){
+ let best=null,bd=28;
+ for(const s of sockets){if(!s.on)continue;const d=dist(P.x,P.y,s.x,s.y);if(d>=bd)continue;const a=Math.atan2(s.y-P.y,s.x-P.x);if(Math.abs(angDiff(a,P.ang))<.8){bd=d;best=s}}
+ return best;
 }
 function roomAt(px,py){const tx=Math.floor(px/T),ty=Math.floor(py/T);for(let i=0;i<ROOMS.length;i++){const r=ROOMS[i];if(tx>=r.x&&tx<r.x+r.w&&ty>=r.y&&ty<r.y+r.h)return i}return -1}
 function randFloorIn(ri,margin=1){const r=ROOMS[ri];for(let k=0;k<200;k++){const tx=RI(r.x+margin,r.x+r.w-1-margin),ty=RI(r.y+margin+1,r.y+r.h-1-margin);if(G(tx,ty)===1)return{x:tx*T+8,y:ty*T+8}}return{x:(r.x+r.w/2)*T,y:(r.y+r.h/2)*T}}
@@ -140,8 +170,30 @@ function newGame(who){
  flares=[];for(let k=0;k<3;k++){let p;do{p=randFloorIn(R_OUT,1)}while(p.x<82*T);flares.push({x:p.x,y:p.y,taken:false})}
  msgs=[];timeT=0;shake=0;curRoom=-1;rescueT=RESCUE_TIME;rescued=false;rescuedAt=0;alho={phase:0,t:0};eventSafe=false;lookAt=null;lookT=0;
  endText=[];deathReason='';mapOpen=false;chantCd=0;
+ slowT=0;seenSinceRescue=false;alhoTalkT=R(18,26);bossSeen=false;
  state='intro';sceneI=0;sceneT=0;
 }
+// FASE FINAL: os ventiladores entraram na nave! Chegue na Cabine (zona segura)
+function enterShip(){
+ buildShipMap();
+ const sp=roomCenter(S_RAMP);P.x=sp.x-16;P.y=sp.y;P.ang=0;P.hidden=null;P.flash=false;
+ trail=[];for(let i=0;i<80;i++)trail.push({x:P.x-30+i*.3,y:P.y});
+ crew.forEach((c,i)=>{if(c.state==='follow'){c.x=P.x-10-i*8;c.y=P.y}});
+ MONS=[];flares=[];
+ [[S_CARGO,0],[S_CARGO,1],[S_MESS,0],[S_ENG,1],[S_MESS,1]].forEach(([ri,type],k)=>{const f=mkFan(randFloorIn(ri,2),1.5+k*.6,type,0);MONS.push(f)});
+ const c2=mkFan({x:40*T,y:22*T+16},3,0,0);MONS.push(c2);
+ curRoom=-1;mapOpen=false;shake=.6;sfx.ship();sfx.growl(0);
+ msg('OS VENTILADORES ENTRARAM NA NAVE!','#fca5a5',6);
+ msg('Chegue na CABINE (luz verde): lá é a zona segura!','#86efac',7);
+ setTimeout(()=>chant(1),600);
+}
+function socketOff(s){
+ s.on=false;wTex[s.ty*MW+s.tx]=10;slowT=25;sfx.poof();beep(220,.4,'sawtooth',.05,-150);
+ MONS.forEach(m=>{if(m.state==='chase')m.stun=1.2});
+ msg('Tomada desligada! Os ventiladores ficaram sem bateria infinita (25s lentos).','#fde047',5);
+ if(crew.some(c=>c.id==='marcos'&&c.state==='follow'))setTimeout(()=>{msg('Marcos o Alho: "Agora eles tão sem bateria! Igual meu celular."','#ede9fe',4)},1300);
+}
+const ALHO_LINES=['Eu existo sim!','Alguém viu meu lanche?','Eu não tô com medo... tô com fome.','Por que sempre eu?','Ventilador bom é ventilador desligado.','Fans fans... para de falar isso!','Se eu sumir, guardem meu lanche.','Eu juro que eu existo, pergunta pro Leo!','Tá ventando muito aqui... ah não.','Quando a gente voltar eu vou comprar um ar-condicionado.','Eu tô andando ou flutuando? Ah, é a gravidade.','Fica calmo, Alho. Fica calmo, Alho.'];
 function beginPlay(){
  state='play';
  msg('Sobrevivam até o socorro chegar. Fiquem juntos!','#c7e6ff');
@@ -183,8 +235,10 @@ function lockerInFront(){
 function interact(){
  if(state!=='play'||lookT>0)return;
  if(P.hidden){const L=P.hidden;P.hidden=null;P.x=L.x;P.y=L.y+18;P.ang=Math.PI/2;sfx.locker();msg('Você saiu do armário.');return}
+ const so=socketInFront();if(so){socketOff(so);return}
  const best=lockerInFront();
  if(best){
+  if(Math.random()<.35&&crew.some(c=>c.id==='marcos'&&c.state==='follow'))setTimeout(()=>msg('Marcos o Alho: "Cabe mais um aí? ...Não? Tá, eu me viro."','#ede9fe',4),900);
   const seen=!eventSafe&&MONS.some(m=>m.state==='chase'&&los(m.x,m.y,P.x,P.y)&&dist(m.x,m.y,P.x,P.y)<200);
   P.hidden=best;P.sawHide=seen;P.ang=Math.PI/2;sfx.locker();
   msg(seen?'Ele te viu entrando no armário!':'Escondido. Os amigos se esconderam também. (E para sair)',seen?'#fca5a5':'#a5b4fc');
@@ -195,6 +249,10 @@ function update(dt){
  if(state==='scare'){scareT+=dt;if(scareT>.9)state='dead';return}
  if(state!=='play')return;
  timeT+=dt;if(chantCd>0)chantCd-=dt;
+ if(slowT>0){slowT-=dt;if(slowT<=0)msg('Os ventiladores recarregaram a bateria infinita...','#fca5a5')}
+ // o Alho fala umas coisas de vez em quando
+ const al=crew.find(c=>c.id==='marcos'&&c.state==='follow');
+ if(al&&!eventSafe){alhoTalkT-=dt;if(alhoTalkT<=0){alhoTalkT=R(22,34);const l=pick(ALHO_LINES);msg('Marcos o Alho: "'+l+'"','#ede9fe',4.5);if(!P.hidden&&nearestMon().d>150)say(l,{pitch:1.4,rate:1.1,vol:.7})}}
  // virar a câmera
  let turn=lookDX*.0028;lookDX=0;
  if(keys.ArrowLeft||keys.KeyQ)turn-=2.3*dt;if(keys.ArrowRight)turn+=2.3*dt;
@@ -241,21 +299,33 @@ function update(dt){
  // ventiladores que acordam com o tempo
  for(const m of MONS)if(m.grace>1e6&&m.wakeAt&&timeT>=m.wakeAt){m.grace=1.5;const r=roomAt(m.x,m.y);msg('Um ventilador ligou sozinho'+(r>=0?' em: '+ROOMS[r].n:'')+'...','#fca5a5');sfx.growl(panOf(m.x,m.y))}
  // socorro
- if(!rescued){rescueT-=dt;if(rescueT<=0){rescued=true;rescuedAt=timeT;sfx.ship();shake=.6;msg('O SOCORRO CHEGOU! Corram para a Pista de Pouso!','#86efac',6);say('O socorro chegou! Corram para a pista de pouso!',{rate:1.1});MONS.forEach(m=>{if(m.grace>0)m.grace=.5;m.frenzy=R(.5,4)})}}
+ if(!rescued){rescueT-=dt;if(rescueT<=0){rescued=true;rescuedAt=timeT;sfx.ship();shake=.6;msg('O SOCORRO CHEGOU! Corram para a Pista de Pouso!','#86efac',6);say('O socorro chegou! Corram para a pista de pouso!',{rate:1.1});MONS.forEach(m=>{if(m.grace>0)m.grace=.5;m.frenzy=R(.5,4)});
+  // o CHEFÃO aparece: ventilador de teto gigante
+  const b=mkFan(roomCenter(R_SHOP),3,2,0);b.boss=true;MONS.push(b);
+  setTimeout(()=>{if(state!=='play')return;msg('Um VENTILADOR DE TETO GIGANTE desceu na Oficina!','#f87171',6);sfx.growl(0);shake=.5;if(crew.some(c=>c.id==='marcos'&&c.state==='follow'))setTimeout(()=>msg('Marcos o Alho: "Isso aí é um ventilador DE TETO?!"','#ede9fe',4),1500)},2500)}}
  // a cena do Alho
  updateAlho(dt);
  if(state!=='play')return;
  for(const m of MONS){updateMonster(m,dt);if(state!=='play')return}
  const md=nearestMon().d;
  if(md<170){heartT-=dt;if(heartT<=0){heartT=.4+md/170*1.1;sfx.heart(1-md/190)}}
- if(rescued&&alho.phase===2&&!P.hidden&&dist(P.x,P.y,shipX,shipY)<34)win();
+ if(stage===1&&rescued&&alho.phase>=2&&!P.hidden&&dist(P.x,P.y,shipX,shipY)<34){enterShip();return}
+ if(stage===2&&!P.hidden&&roomAt(P.x,P.y)===S_COCK&&P.x>ROOMS[S_COCK].x*T+24)win();
  if(shake>0)shake-=dt;
  for(const m of msgs)m.life-=dt;msgs=msgs.filter(m=>m.life>0);
 }
 function updateAlho(dt){
  const a=crew.find(c=>c.id==='marcos');if(!a)return;
  if(alho.phase===0){
-  if(rescued&&a.state==='follow'&&!P.hidden&&(dist(P.x,P.y,shipX,shipY)<15*T||timeT-rescuedAt>30)){
+  if(rescued&&stage===1&&a.state==='follow'&&!P.hidden&&dist(P.x,P.y,shipX,shipY)<15*T){
+   if(!seenSinceRescue){
+    // FINAL SECRETO: nenhum ventilador viu vocês desde que o socorro chegou
+    alho.phase=2;alho.saved=true;sfx.win();
+    msg('Marcos o Alho quase tropeçou... mas segurou em '+crewById(P.who).name.split(' ')[0]+'!','#ede9fe',5);
+    msg('Marcos o Alho: "HOJE NÃO, VENTILADORES! Eu existo e vou embora vivo!"','#c4b5fd',6);
+    say('Hoje não, ventiladores!',{pitch:1.4,rate:1.1,cut:true});
+    return;
+   }
    alho.phase=1;alho.t=0;a.state='trip';eventSafe=true;lookAt=a;lookT=2.2;sfx.fall();shake=.3;
    msg('Marcos o Alho tropeçou!','#ede9fe');
    // os ventiladores cercam o Alho
@@ -276,7 +346,7 @@ function updateAlho(dt){
 function updateMonster(M,dt){
  M.anim+=dt;
  const hunting=M.state==='chase'||M.state==='hunt';
- M.spin+=dt*(M.grace>1e6?0:hunting?32:M.state==='investigate'?16:8);
+ const sl=slowT>0?.45:1;M.spin+=dt*sl*(M.grace>1e6?0:hunting?32:M.state==='investigate'?16:8);
  if(M.state==='alho')return;
  const mvd=dist(M.x,M.y,M.px??M.x,M.py??M.y);M.px=M.x;M.py=M.y;M.moving=mvd>.05;
  M.frame+=dt*(M.grace>0?0:hunting?26:M.moving?12:3);
@@ -284,15 +354,16 @@ function updateMonster(M,dt){
  if(M.moving){M.mt-=dt;if(M.mt<=0){M.mt=hunting?.3:.55;const d=dist(M.x,M.y,P.x,P.y);if(d<300)sfx.whirr(Math.pow(1-d/300,1.6),panOf(M.x,M.y))}}
  if(eventSafe){if(!M.moving&&M.state!=='patrol'){M.state='patrol';M.wait=1}if(M.state==='patrol'){if(M.wait>0)M.wait-=dt;else followPath(M,25,dt)}return}
  if(M.stun>0){M.stun-=dt;return}
+ if(M.boss){updateBoss(M,dt,sl);return}
  const big=M.type===1,pd=dist(M.x,M.y,P.x,P.y),pOut=P.x>=68*T;
  if(M.out&&!pOut&&M.state!=='patrol'){M.state='patrol';M.wait=.5;M.path=[]}
  const vr=(P.flash?190:(P.running?140:90))*(big?1.2:1)*(M.out?1.35:1);
  const sees=!P.hidden&&(!M.out||pOut)&&pd<vr&&los(M.x,M.y,P.x,P.y);
  const lvl=Math.min(4,timeT/60)|0,bk=(big?.85:1)*(M.out?1.5:1);
- if(sees){if(M.state!=='chase'){sfx.growl(panOf(M.x,M.y));shake=.15;chant(clamp(1-pd/250,.3,1));msg('Um ventilador te viu! Corre ou se esconde!','#fca5a5')}M.state='chase';M.lkx=P.x;M.lky=P.y;M.lost=0}
+ if(sees){if(rescued&&stage===1)seenSinceRescue=true;if(M.state!=='chase'){sfx.growl(panOf(M.x,M.y));shake=.15;chant(clamp(1-pd/250,.3,1));msg('Um ventilador te viu! Corre ou se esconde!','#fca5a5')}M.state='chase';M.lkx=P.x;M.lky=P.y;M.lost=0}
  else if(!P.hidden&&(!M.out||pOut)&&P.running&&P.moving&&pd<(P.who==='miguel'?95:165)&&M.state!=='chase'){M.state='investigate';setPath(M,P.x,P.y)}
  if(rescued&&!M.out){M.frenzy-=dt;if(M.frenzy<=0&&M.state!=='chase'&&!P.hidden){M.frenzy=7;M.state='investigate';setPath(M,P.x,P.y)}}
- const spd=({patrol:30+lvl*2,investigate:44+lvl*2,chase:56+lvl*3+(rescued?6:0),hunt:56}[M.state]||30)*bk;
+ const spd=({patrol:30+lvl*2,investigate:44+lvl*2,chase:56+lvl*3+(rescued?6:0),hunt:56}[M.state]||30)*bk*sl;
  if(M.state==='chase'){
   if(P.hidden){
    if(P.sawHide){M.state='hunt';M.targetLocker=P.hidden;setPath(M,P.hidden.x,P.hidden.y+16)}
@@ -310,19 +381,38 @@ function updateMonster(M,dt){
  }else if(M.state==='investigate'){
   if(followPath(M,spd,dt)){M.state='patrol';M.wait=R(1.5,3)}
  }else if(M.state==='patrol'){
-  if(M.wait>0){M.wait-=dt;if(M.wait<=0){const opts=ROOMS.map((_,i)=>i).filter(i=>i!==R_OUT&&i!==roomAt(M.x,M.y));const pr=roomAt(P.x,P.y);const ri=M.out?R_OUT:(Math.random()<.3&&pr>=0&&pr!==R_OUT?pr:pick(opts));const p=randFloorIn(ri,1);setPath(M,p.x,p.y)}}
+  if(M.wait>0){M.wait-=dt;if(M.wait<=0){const opts=ROOMS.map((_,i)=>i).filter(i=>i!==R_OUT&&!(stage===2&&i===S_COCK)&&i!==roomAt(M.x,M.y));const pr=roomAt(P.x,P.y);const ri=M.out?R_OUT:(Math.random()<.3&&pr>=0&&pr!==R_OUT&&!(stage===2&&pr===S_COCK)?pr:pick(opts));const p=randFloorIn(ri,1);setPath(M,p.x,p.y)}}
   else if(followPath(M,spd,dt))M.wait=R(1,2.5);
  }
  if(!P.hidden&&pd<12)die('Os ventiladores te pegaram!');
+}
+// chefão: sente o vento e sempre sabe onde você está; gira as hélices e te PUXA quando te vê
+function updateBoss(M,dt,sl){
+ const pd=dist(M.x,M.y,P.x,P.y),pOut=P.x>=68*T;
+ const sees=!P.hidden&&!pOut&&pd<170&&los(M.x,M.y,P.x,P.y);
+ M.state=sees?'chase':'patrol';
+ if(sees){
+  if(stage===1&&rescued)seenSinceRescue=true;
+  if(!bossSeen){bossSeen=true;msg('O ventilador de teto está te PUXANDO! Corre pro outro lado!','#f87171',5);chant(1)}
+  const pull=(18+40*(1-pd/170))*sl,k=pull*dt/Math.max(1,pd);
+  moveEnt(P,(M.x-P.x)*k,(M.y-P.y)*k,5);
+  M.wt=(M.wt||0)-dt;if(M.wt<=0){M.wt=.25;sfx.whirr(clamp(1-pd/220,.3,1),panOf(M.x,M.y))}
+  const k2=26*sl*dt/Math.max(1,pd);moveEnt(M,(P.x-M.x)*k2,(P.y-M.y)*k2,6);
+ }else{
+  M.repath-=dt;
+  if(M.repath<=0){M.repath=1.5;if(!P.hidden&&!pOut)setPath(M,P.x,P.y);else{const p=randFloorIn(pick([R_PAD,R_SHOP,R_GEN,9]),1);setPath(M,p.x,p.y)}}
+  followPath(M,28*sl,dt);
+ }
+ if(!P.hidden&&pd<16)die('O ventilador de teto te puxou pras hélices!');
 }
 function die(reason){deathReason=reason;state='scare';scareT=0;sfx.jump();shake=.6;try{speechSynthesis.cancel()}catch(e){}}
 function win(){
  state='win';sfx.win();
  const friends=crew.filter(c=>c.state==='follow').map(c=>crewById(c.id).name);
- endText=[crewById(P.who).name+' entrou na nave de resgate!'];
+ endText=[crewById(P.who).name+' chegou na Cabine e a nave decolou!'];
  if(friends.length)endText.push('Junto com: '+friends.join(', '));
- endText.push('Marcos o Alho tropeçou no caminho e os ventiladores levaram ele.');
- endText.push('(até hoje ninguém sabe se ele existia mesmo)');
+ if(alho.saved){endText.push('FINAL SECRETO: o Marcos o Alho se salvou!');endText.push('(e agora ninguém pode dizer que ele não existe)')}
+ else{endText.push('Marcos o Alho tropeçou no caminho e os ventiladores levaram ele.');endText.push('(até hoje ninguém sabe se ele existia mesmo)')}
  endText.push('Tempo na Casa: '+fmtT(timeT));
 }
 
@@ -413,6 +503,46 @@ function drawFanArt(g,t,spin,type,hunt,em,walk){
  g.fillStyle='#14181e';g.font='bold 3px monospace';g.textAlign='center';g.fillText('∞',-.4,-15.4);
  g.restore();
 }
+// CHEFÃO: ventilador de TETO gigante, ciclope com dentes, lâmpada embaixo e as correntinhas de puxar.
+function drawBossArt(g,t,spin,hunt,em){
+ // g já está com origem no topo-centro do sprite (128x96)
+ const by=40,L=60;
+ const blade=(a,front)=>{const s=Math.sin(a);if((s>=0)!==front)return;const c=Math.cos(a),x=c*L,y=by+s*9,w=5+Math.abs(s)*2;
+  const nx=-s*w*.5,ny=c*w*.18;
+  g.fillStyle=front?'#8a5a2b':'#6e4520';g.beginPath();g.moveTo(c*10-nx,by+s*1.5-ny);g.lineTo(x-nx,y-ny);g.lineTo(x+nx,y+ny);g.lineTo(c*10+nx,by+s*1.5+ny);g.fill();
+  g.strokeStyle='rgba(255,220,170,.35)';g.lineWidth=.8;g.beginPath();g.moveTo(c*12,by+s*1.5);g.lineTo(x*.95,y);g.stroke()};
+ if(!em){
+  // haste presa no teto
+  g.fillStyle='#c9cdd2';g.beginPath();g.ellipse(0,2,10,3,0,0,7);g.fill();
+  g.fillStyle='#9aa0a8';g.fillRect(-2,2,4,by-20);
+  for(let i=0;i<4;i++)blade(spin+i*Math.PI/2,false);
+ }
+ if(!em){
+  // corpo do motor
+  const mg=g.createLinearGradient(-22,0,22,0);mg.addColorStop(0,'#6a7078');mg.addColorStop(.4,'#e4e8ec');mg.addColorStop(1,'#5a6068');
+  g.fillStyle=mg;g.beginPath();g.ellipse(0,by,22,15,0,0,7);g.fill();
+  g.fillStyle='#b87333';g.fillRect(-22,by-2,44,3);
+ }
+ if(!em)for(let i=0;i<4;i++)blade(spin+i*Math.PI/2,true);
+ if(!em){
+  // boca com dentes
+  const bite=hunt?(Math.sin(t*16)+1)*.5:.2,my=by+8,mw=13,mh=1.5+bite*3.5;
+  g.fillStyle='#3a0a0e';g.beginPath();g.ellipse(0,my,mw,mh,0,0,7);g.fill();
+  g.fillStyle='#f8f4ea';for(let i=0;i<8;i++){const x=-mw+mw*2*(i+.5)/8,tw=1.5;g.beginPath();g.moveTo(x-tw,my-mh);g.lineTo(x+tw,my-mh);g.lineTo(x,my-mh+2.4);g.fill();g.beginPath();g.moveTo(x-tw,my+mh);g.lineTo(x+tw,my+mh);g.lineTo(x,my+mh-2.4);g.fill()}
+  // olho
+  g.fillStyle='#fdfdf8';g.beginPath();g.arc(0,by-4,7,0,7);g.fill();g.strokeStyle='#111';g.lineWidth=.8;g.stroke();
+  g.fillStyle='#111';g.beginPath();g.moveTo(-9,by-12+(hunt?1:-1));g.lineTo(9,by-12+(hunt?1:-1));g.lineTo(9,by-14);g.lineTo(-9,by-13);g.fill();
+  // correntinhas (braços)
+  g.strokeStyle='#c9a227';g.lineWidth=1;g.setLineDash([1.5,1]);
+  const sw=Math.sin(t*5)*3;g.beginPath();g.moveTo(-12,by+12);g.lineTo(-14+sw,by+40);g.stroke();g.beginPath();g.moveTo(12,by+12);g.lineTo(14-sw,by+40);g.stroke();g.setLineDash([]);
+  g.fillStyle='#c9a227';g.beginPath();g.arc(-14+sw,by+41,2,0,7);g.fill();g.beginPath();g.arc(14-sw,by+41,2,0,7);g.fill();
+  g.fillStyle='#9aa0a8';g.fillRect(-9,by+14,18,4);
+ }
+ // lâmpada e íris (brilham)
+ g.fillStyle=em?'rgba(255,240,190,.9)':'#fff3c4';g.beginPath();g.arc(0,by+19,9,0,Math.PI);g.fill();
+ g.fillStyle=hunt?'#ff2a2a':'#36d6ff';g.beginPath();g.arc(0,by-3.6,4,0,7);g.fill();
+ if(!em){g.fillStyle='#050505';g.beginPath();g.ellipse(0,by-3.6,1.3,3.4,0,0,7);g.fill();g.fillStyle='#fff';g.fillRect(-2.5,by-6,1.2,1.2)}
+}
 function drawShip(g,em,on){
  // nave de resgate (vista de frente)
  if(!em){
@@ -458,7 +588,9 @@ const WT=[
  bake(TS,TS,(g,e)=>{if(!e){panel(g);g.fillStyle='#0a1a14';g.fillRect(3,6,26,13);g.fillStyle='#3a4048';g.fillRect(3,21,26,4)}else{g.fillStyle='rgba(80,255,160,.85)';for(let i=0;i<4;i++)g.fillRect(5,8+i*3,RI(6,22),1);g.fillStyle='rgba(255,80,80,.9)';g.fillRect(6,22,2,2);g.fillStyle='rgba(255,210,70,.9)';g.fillRect(11,22,2,2)}}), //5 painel
  bake(TS,TS,(g,e)=>{if(e)return;panel(g);for(let i=-2;i<8;i++){g.fillStyle=i%2?'#e0b020':'#1d1d1d';g.beginPath();g.moveTo(i*6,28);g.lineTo(i*6+6,28);g.lineTo(i*6+14,18);g.lineTo(i*6+8,18);g.fill()}}), //6 listras
  bake(TS,TS,(g,e)=>{if(!e){panel(g);g.fillStyle='#0f1838';g.fillRect(6,4,20,20);g.fillStyle='#d6b77a';g.beginPath();g.arc(16,13,5,0,7);g.fill();g.strokeStyle='#efe0b8';g.beginPath();g.ellipse(16,13,9,2,-.3,0,7);g.stroke();g.fillStyle='#fff';g.font='bold 4px monospace';g.fillText('2017',10,22)}}), //7 pôster
- bake(TS,TS,(g,e)=>{if(e)return;g.fillStyle='#6e6a66';g.fillRect(0,0,32,32);for(let i=0;i<9;i++){g.fillStyle=pick(['#7e7a74','#5e5a56','#66625e','#8a857e']);g.beginPath();g.ellipse(R(0,32),R(0,32),R(4,10),R(3,7),R(0,3),0,7);g.fill()}speck(g,200,.15);g.fillStyle='rgba(0,0,0,.25)';g.fillRect(0,26,32,6)}) //8 rocha
+ bake(TS,TS,(g,e)=>{if(e)return;g.fillStyle='#6e6a66';g.fillRect(0,0,32,32);for(let i=0;i<9;i++){g.fillStyle=pick(['#7e7a74','#5e5a56','#66625e','#8a857e']);g.beginPath();g.ellipse(R(0,32),R(0,32),R(4,10),R(3,7),R(0,3),0,7);g.fill()}speck(g,200,.15);g.fillStyle='rgba(0,0,0,.25)';g.fillRect(0,26,32,6)}), //8 rocha
+ bake(TS,TS,(g,e)=>{if(!e){panel(g);g.fillStyle='#f1f1ee';g.fillRect(9,7,14,16);g.fillStyle='#c9c9c4';g.fillRect(9,22,14,1);g.fillStyle='#222';g.fillRect(12,11,2,4);g.fillRect(18,11,2,4);g.fillStyle='#1d1d1d';g.fillRect(11,15,10,5);g.fillRect(15,20,2,8);g.fillStyle='#e8ecef';g.fillRect(13,16,6,3);g.fillStyle='#fff';g.font='bold 5px monospace';g.textAlign='center';g.fillText('∞',16,5)}g.fillStyle=e?'rgba(80,255,120,1)':'#4ade80';g.fillRect(20,8,2,2)}), //9 tomada ligada
+ bake(TS,TS,(g,e)=>{if(!e){panel(g);g.fillStyle='#f1f1ee';g.fillRect(9,7,14,16);g.fillStyle='#c9c9c4';g.fillRect(9,22,14,1);g.fillStyle='#222';g.fillRect(12,11,2,4);g.fillRect(18,11,2,4);g.fillStyle='#1d1d1d';g.fillRect(4,24,10,5);g.fillRect(14,26,8,2)}g.fillStyle=e?'rgba(255,60,60,1)':'#ef4444';g.fillRect(20,8,2,2)}) //10 tomada desligada
 ];
 const FT=[
  bake(TS,TS,(g,e)=>{if(e)return;g.fillStyle='#4a5058';g.fillRect(0,0,32,32);speck(g,120,.08);g.fillStyle='rgba(0,0,0,.3)';for(let i=0;i<32;i+=8){g.fillRect(i,0,1,32);g.fillRect(0,i,32,1)}g.fillStyle='rgba(255,255,255,.07)';g.fillRect(1,1,30,1)}),
@@ -478,7 +610,8 @@ function buildSprites(){
  const crew={},down={};CREW.forEach(c=>{crew[c.id]=bake(32,64,(g,e)=>{if(e)return;g.translate(16,62);g.scale(2,2);drawCrew(g,0,0,c,0,false,1,1)});
   down[c.id]=bake(64,32,(g,e)=>{if(e)return;g.translate(32,28);g.rotate(-Math.PI/2);g.scale(2,2);g.translate(-1,8);drawCrew(g,0,0,c,0,false,1,1)})});
  const flare=bake(16,32,(g,e)=>{if(!e){g.fillStyle='#b91c1c';g.fillRect(6,10,4,20);g.fillStyle='#fff';g.fillRect(6,16,4,2)}g.fillStyle=e?'rgba(255,90,90,1)':'#ff6060';g.beginPath();g.arc(8,8,4+Math.random(),0,7);g.fill();g.fillStyle=e?'rgba(255,230,180,1)':'#ffe0c0';g.beginPath();g.arc(8,8,2,0,7);g.fill()});
- SPR={fan,crew,down,flare,ship:bake(128,80,(g,e)=>drawShip(g,e,true))};
+ const boss=[[],[]];for(let hu=0;hu<2;hu++)for(let k=0;k<8;k++)boss[hu].push(bake(128,96,(g,e)=>{g.translate(64,0);drawBossArt(g,k*.1,k*Math.PI/16,!!hu,e)}));
+ SPR={fan,crew,down,flare,boss,ship:bake(128,80,(g,e)=>drawShip(g,e,true))};
 }
 let wTex,fTex,cTex,outC,LAMPS=[],lampK;
 // céu de Saturno (panorama) para a Superfície
@@ -488,16 +621,18 @@ function build3D(){
  outC=new Uint8Array(MW*MH);wTex=new Uint8Array(MW*MH);fTex=new Uint8Array(MW*MH);cTex=new Uint8Array(MW*MH);lampK=new Float32Array(MW*MH);
  for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){
   const i=y*MW+x,v=grid[i];
-  if(v===1){const ri=roomAt(x*T+8,y*T+8);if(ri===R_OUT){fTex[i]=3;outC[i]=1;continue}fTex[i]=ri===R_PAD&&(x+y)%5===0?2:ri<0?1:0;continue}
-  if(v===2){wTex[i]=2;continue}if(v===3){wTex[i]=3;continue}if(v===4){wTex[i]=8;outC[i]=1;continue}
+  if(v===1){const ri=roomAt(x*T+8,y*T+8);if(ri===R_OUT){fTex[i]=3;outC[i]=1;continue}fTex[i]=stage===2?(ri===S_COCK?2:ri<0?1:0):ri===R_PAD&&(x+y)%5===0?2:ri<0?1:0;continue}
+  if(v===2){wTex[i]=2;continue}if(v===3){wTex[i]=stage===2?6:3;continue}if(v===4){wTex[i]=8;outC[i]=1;continue}
   let ri=-1;for(const[dx,dy]of[[0,1],[0,-1],[1,0],[-1,0]])if(G(x+dx,y+dy)===1){ri=roomAt((x+dx)*T+8,(y+dy)*T+8);break}
   const h=Math.random();
+  if(stage===2){wTex[i]=ri===S_COCK?(h<.5?4:5):ri===S_ENG?1:ri===S_RAMP?6:(h<.12?5:0);continue}
   if(ri===R_OUT||x>=73){wTex[i]=8;outC[i]=1;continue}
   wTex[i]=ri===9?(h<.7?4:0):ri===R_PAD?6:(ri===0||ri===10||ri===3)?(h<.45?5:0):ri===R_SHOP?(h<.6?1:0):ri===R_GEN?1:(h<.06?4:h<.16?1:h<.21?7:0);
  }
  LAMPS=[];
  const addLamp=(x,y,o)=>{const i=y*MW+x;if(grid[i]!==1)return;cTex[i]=1;LAMPS.push(Object.assign({x:x+.5,y:y+.5,cell:i,id:LAMPS.length},o))};
- ROOMS.forEach((r,i)=>{if(i===R_GEN)return;addLamp(r.x+(r.w>>2),r.y+(r.h>>1),{r:.85,g:.88,b:.95,rad:6});addLamp(r.x+r.w-1-(r.w>>2),r.y+(r.h>>1),{r:.85,g:.88,b:.95,rad:6})});
+ ROOMS.forEach((r,i)=>{if(stage===1&&i===R_GEN)return;const sc=stage===2&&i===S_COCK,col=sc?{r:.35,g:1.1,b:.5,rad:7}:{r:.85,g:.88,b:.95,rad:6};addLamp(r.x+(r.w>>2),r.y+(r.h>>1),Object.assign({},col));addLamp(r.x+r.w-1-(r.w>>2),r.y+(r.h>>1),Object.assign({},col))});
+ if(stage===2)for(let x=36;x<56;x+=5)addLamp(x,22,{r:.8,g:.78,b:.7,rad:4.5});
  for(let x=6;x<66;x+=6){addLamp(x,14,{r:.8,g:.78,b:.7,rad:4.5});addLamp(x+3,31,{r:.8,g:.78,b:.7,rad:4.5})}
  for(let y=18;y<30;y+=5){addLamp(20,y,{r:.8,g:.78,b:.7,rad:4.5});addLamp(49,y,{r:.8,g:.78,b:.7,rad:4.5})}
 }
@@ -508,8 +643,8 @@ function frameLights(t,cx,cy){
  const c=[];
  for(const L of LAMPS){const k=flick(L.id);lampK[L.cell]=k;c.push({x:L.x,y:L.y,r:L.r*k,g:L.g*k,b:L.b*k,rad:L.rad})}
  const pulse=.9+Math.sin(t*3)*.1;
- c.push({x:35,y:23,r:1.2*pulse,g:.6*pulse,b:.2,rad:7.5});
- if(rescued)c.push({x:shipX/T,y:shipY/T,r:.6,g:1,b:.7,rad:6});
+ if(stage===1)c.push({x:35,y:23,r:1.2*pulse,g:.6*pulse,b:.2,rad:7.5});else c.push({x:25,y:23,r:.9*pulse,g:.5*pulse,b:.2,rad:5});
+ if(rescued&&stage===1)c.push({x:shipX/T,y:shipY/T,r:.6,g:1,b:.7,rad:6});
  for(const fl of flares)if(!fl.taken)c.push({x:fl.x/T,y:fl.y/T,r:1,g:.25,b:.2,rad:2.2});
  for(const m of MONS)if(m.grace<=0){const h=m.state==='chase'||m.state==='hunt'||m.state==='alho';c.push({x:m.x/T,y:m.y/T,r:h?.7:.15,g:h?.08:.5,b:h?.06:.7,rad:h?2:1.3})}
  for(const L of c)L.d=(L.x-cx)**2+(L.y-cy)**2;
@@ -582,9 +717,9 @@ function render3D(t){
  }
  const list=[];
  for(const c of crew){if(c.state==='follow'&&!hid)list.push({x:c.x,y:c.y,img:SPR.crew[c.id],h:.82,lift:0});else if(c.state==='trip')list.push({x:c.x,y:c.y,img:SPR.down[c.id],h:.42,lift:0})}
- for(const m of MONS){const awake=m.grace<=0,hunt=m.state==='chase'||m.state==='hunt'||m.state==='alho';list.push({x:m.x,y:m.y,img:SPR.fan[m.type][hunt?1:0][awake?(m.frame|0)%8:0],h:m.type?1.4:1.25,lift:0,em:awake?(hunt?1.5:.9):0})}
+ for(const m of MONS){const awake=m.grace<=0,hunt=m.state==='chase'||m.state==='hunt'||m.state==='alho';if(m.boss){list.push({x:m.x,y:m.y,img:SPR.boss[hunt?1:0][(m.frame|0)%8],h:1.25,lift:-.05,em:1.2});continue}list.push({x:m.x,y:m.y,img:SPR.fan[m.type][hunt?1:0][awake?(m.frame|0)%8:0],h:m.type?1.4:1.25,lift:0,em:awake?(hunt?1.5:.9):0})}
  for(const fl of flares)if(!fl.taken)list.push({x:fl.x,y:fl.y,img:SPR.flare,h:.3,lift:0,em:1});
- if(rescued)list.push({x:shipX,y:shipY,img:SPR.ship,h:1.3,lift:Math.max(0,.6-(timeT-rescuedAt)*.3),em:1});
+ if(rescued&&stage===1)list.push({x:shipX,y:shipY,img:SPR.ship,h:1.3,lift:Math.max(0,.6-(timeT-rescuedAt)*.3),em:1});
  const invDet=1/(plX*dirY-dirX*plY);
  for(const s of list){const dx=s.x/T-cxw,dy=s.y/T-cyw;s.tX=invDet*(dirY*dx-dirX*dy);s.tY=invDet*(-plY*dx+plX*dy)}
  list.sort((a,b)=>b.tY-a.tY);
@@ -643,15 +778,19 @@ function drawHUD(t){
  if(alho.phase!==1){
   txt(me.name.toUpperCase(),8,13,me.trim,7);
   if(!rescued){const urg=rescueT<30&&Math.sin(t*8)>0;txt('SOCORRO EM '+fmtT(rescueT),8,26,urg?'#fde047':'#c7e6ff',9)}
+  else if(stage===2)txt('CHEGUE NA CABINE!',8,26,Math.sin(t*6)>0?'#86efac':'#4ade80',9);
   else txt('NAVE NA PISTA DE POUSO!',8,26,Math.sin(t*6)>0?'#86efac':'#4ade80',9);
   txt('FÔLEGO',8,38,'#94a3b8',6);bar(42,34,50,3,P.stam/100,'#60a5fa');
   const fr=crew.filter(c=>c.state==='follow'||c.state==='trip');
   txt('AMIGOS: '+(fr.length?fr.map(c=>crewById(c.id).name.split(' ')[0]).join(', '):'nenhum'),8,49,'#fde68a',6);
   txt('LANTERNA '+(P.flash?'LIGADA':'desligada')+' [F]',8,59,'#6b7280',6);
+  if(slowT>0)txt('VENTILADORES LENTOS '+Math.ceil(slowT)+'s',8,70,'#fde047',7);
   drawMap(t,false);
   // seta de objetivo (para a nave)
-  if(rescued&&!P.hidden&&dist(P.x,P.y,shipX,shipY)>40){const a=Math.atan2(shipY-P.y,shipX-P.x)-P.ang;ctx.save();ctx.translate(W/2,30);ctx.rotate(a);ctx.fillStyle='#4ade80';ctx.globalAlpha=.6+Math.sin(t*6)*.3;ctx.beginPath();ctx.moveTo(0,-8);ctx.lineTo(-5,4);ctx.lineTo(5,4);ctx.fill();ctx.restore()}
-  if(!P.hidden&&state==='play'&&lockerInFront())txt(isTouch?'[E] esconder':'[E] entrar no armário',W/2,H/2+24,'#dbeafe',8,'center');
+  const gx=stage===2?(ROOMS[S_COCK].x+6)*T:shipX,gy=stage===2?(ROOMS[S_COCK].y+5)*T:shipY;
+  if(rescued&&!P.hidden&&dist(P.x,P.y,gx,gy)>40){const a=Math.atan2(gy-P.y,gx-P.x)-P.ang;ctx.save();ctx.translate(W/2,30);ctx.rotate(a);ctx.fillStyle='#4ade80';ctx.globalAlpha=.6+Math.sin(t*6)*.3;ctx.beginPath();ctx.moveTo(0,-8);ctx.lineTo(-5,4);ctx.lineTo(5,4);ctx.fill();ctx.restore()}
+  if(!P.hidden&&state==='play'&&socketInFront())txt(isTouch?'[E] desligar tomada':'[E] desligar a tomada',W/2,H/2+24,'#fde047',8,'center');
+  else if(!P.hidden&&state==='play'&&lockerInFront())txt(isTouch?'[E] esconder':'[E] entrar no armário',W/2,H/2+24,'#dbeafe',8,'center');
   if(P.hidden)txt('dentro do armário — [E] para sair',W/2,H-62,'#cbd5e1',7,'center');
  }
  msgs.forEach((m,i)=>{ctx.globalAlpha=Math.min(1,m.life);wrap(m.t,W/2,H-34-(msgs.length-1-i)*11,440,10,m.c,8);ctx.globalAlpha=1});
@@ -661,12 +800,13 @@ function drawHUD(t){
 function drawMap(t,big){
  const s=big?4.4:.85,w=MW*s,h=MH*s,ox=big?(W-w)/2:W-w-6,oy=big?(H-h)/2+4:6;
  ctx.fillStyle=big?'rgba(5,10,20,.92)':'rgba(5,10,20,.6)';ctx.fillRect(ox-4,oy-(big?16:4),w+8,h+(big?22:8));
- if(big)txt('MAPA DA CASA  —  [M] fecha',W/2,oy-5,'#c7e6ff',8,'center');
- for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const v=grid[y*MW+x];if(!v)continue;ctx.fillStyle=v===2?'#3d6ea8':v===3?'#ff9a3a':roomAt(x*T+8,y*T+8)===R_PAD?'#4b5a3a':'#3a4350';ctx.fillRect(ox+x*s,oy+y*s,Math.ceil(s),Math.ceil(s))}
+ if(big)txt(stage===2?'MAPA DA NAVE  —  [M] fecha':'MAPA DA CASA  —  [M] fecha',W/2,oy-5,'#c7e6ff',8,'center');
+ for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const v=grid[y*MW+x];if(!v)continue;ctx.fillStyle=v===2?'#3d6ea8':v===3?'#ff9a3a':(stage===1?roomAt(x*T+8,y*T+8)===R_PAD:roomAt(x*T+8,y*T+8)===S_COCK)?'#3f7a4a':'#3a4350';ctx.fillRect(ox+x*s,oy+y*s,Math.ceil(s),Math.ceil(s))}
  if(big)ROOMS.forEach(r=>txt(r.n,ox+(r.x+r.w/2)*s,oy+(r.y+r.h/2)*s+3,'#94a3b8',6,'center'));
- if(rescued&&Math.sin(t*8)>0){ctx.fillStyle='#4ade80';ctx.fillRect(ox+shipX/T*s-3,oy+shipY/T*s-3,6,6)}
+ for(const so of sockets){ctx.fillStyle=so.on?'#fde047':'#6b7280';ctx.fillRect(ox+so.tx*s,oy+so.ty*s,Math.max(2,s),Math.max(2,s))}
+ if(stage===1&&rescued&&Math.sin(t*8)>0){ctx.fillStyle='#4ade80';ctx.fillRect(ox+shipX/T*s-3,oy+shipY/T*s-3,6,6)}
  for(const c of crew)if(c.state==='follow'||c.state==='trip'){ctx.fillStyle='#fde68a';ctx.fillRect(ox+c.x/T*s-1,oy+c.y/T*s-1,big?3:2,big?3:2)}
- if(P.who==='leo')for(const m of MONS)if(m.grace<=0){ctx.fillStyle='#ef4444';ctx.beginPath();ctx.arc(ox+m.x/T*s,oy+m.y/T*s,big?3:1.6,0,7);ctx.fill()}
+ for(const m of MONS)if(m.grace<=0&&(P.who==='leo'||m.boss)){ctx.fillStyle=m.boss?'#f0abfc':'#ef4444';ctx.beginPath();ctx.arc(ox+m.x/T*s,oy+m.y/T*s,(big?3:1.6)*(m.boss?1.8:1),0,7);ctx.fill()}
  const px=ox+P.x/T*s,py=oy+P.y/T*s,a=P.ang,k=big?7:4;
  ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(px+Math.cos(a)*k,py+Math.sin(a)*k);ctx.lineTo(px+Math.cos(a+2.5)*k*.6,py+Math.sin(a+2.5)*k*.6);ctx.lineTo(px+Math.cos(a-2.5)*k*.6,py+Math.sin(a-2.5)*k*.6);ctx.fill();
  if(big&&P.who==='leo')txt('pontos vermelhos = ventiladores',W/2,oy+h+12,'#fca5a5',6,'center');
@@ -679,9 +819,9 @@ function drawScare(t){
 }
 function drawEnd(t,won){
  ctx.fillStyle=won?'rgba(4,16,12,.93)':'rgba(10,12,20,.94)';ctx.fillRect(0,0,W,H);
- txt(won?'VOCÊS ESCAPARAM!':'OS VENTILADORES TE PEGARAM',W/2,66,won?'#86efac':'#fca5a5',won?20:15,'center');
+ txt(won?(alho.saved?'FINAL SECRETO!':'VOCÊS ESCAPARAM!'):'OS VENTILADORES TE PEGARAM',W/2,66,won?(alho.saved?'#c4b5fd':'#86efac'):'#fca5a5',won?20:15,'center');
  if(won)endText.forEach((s,i)=>txt(s,W/2,100+i*15,i===0?'#fde68a':i===2?'#c4b5fd':'#e5e7eb',8,'center'));
- else{wrap(deathReason,W/2,104,360,14,'#e5e7eb',9);txt(rescued?'O socorro já estava na pista...':'Faltava '+fmtT(rescueT)+' para o socorro chegar.',W/2,130,'#94a3b8',8,'center')}
+ else{wrap(deathReason,W/2,104,360,14,'#e5e7eb',9);txt(stage===2?'Você estava quase na Cabine...':rescued?'O socorro já estava na pista...':'Faltava '+fmtT(rescueT)+' para o socorro chegar.',W/2,130,'#94a3b8',8,'center')}
  if(Math.sin(t*4)>-.3)txt(isTouch?'toque para jogar de novo':'ENTER / clique para jogar de novo',W/2,224,'#fff',9,'center');
 }
 
