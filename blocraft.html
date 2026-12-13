@@ -40,6 +40,7 @@ img{image-rendering:pixelated}
 #bossFill{height:100%;background:linear-gradient(#ff5a7a,#c2224a);transition:width .2s}
 #info{position:absolute;left:12px;top:10px;color:#fff;font-weight:800;font-size:14px;text-shadow:0 1px 2px #0008}
 .cn{display:inline-block;width:13px;height:13px;border-radius:50%;background:#ffd24a;border:2px solid #c8901a;box-shadow:inset -2px -2px 0 #e8a820;vertical-align:-2px}
+#dvhud{position:absolute;top:52px;left:50%;transform:translateX(-50%);background:#2a2c3aee;color:#fff;padding:7px 16px;border-radius:14px;font-size:16px;border:3px solid #ffd24a;box-shadow:4px 4px 0 #0004;white-space:nowrap}#dvhud b{color:#ffe066}
 #wshud{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:#3a4a7aee;color:#fff;padding:8px 16px;border-radius:14px;font-size:17px;border:3px solid #a8d8ff;box-shadow:4px 4px 0 #0004;white-space:nowrap;display:flex;align-items:center;gap:10px}#wshud.hidden{display:none}#wshud small{color:#ffd24a}.wbar{display:inline-block;width:140px;height:14px;background:#1a2440;border:2px solid #fff;border-radius:7px;overflow:hidden}.wbar i{display:block;height:100%;transition:width .3s}
 #frost{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 45%,#cfe8ffcc 85%,#ffffff 100%);transition:opacity .5s}
 #zhud{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:#3a3f6aee;color:#fff;padding:8px 18px;border-radius:14px;font-size:18px;border:3px solid #ff8fb3;box-shadow:4px 4px 0 #0004;white-space:nowrap}#zhud span{background:#fff;color:#3a3f6a;border-radius:6px;padding:0 6px}
@@ -61,7 +62,7 @@ body.fast #vig{display:none}
 #menuCard{width:min(520px,90vw);box-sizing:border-box;background:#fffffff2}
 .btn.big{font-size:21px;padding:14px 30px}
 #saveInfo{font-size:13px;font-weight:800;color:#8a8fb0;margin-top:2px}
-.modePick{display:flex;gap:10px;justify-content:center}
+.modePick{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.modePick .mode{min-width:150px}
 .mode{font:inherit;flex:1;max-width:210px;border:3px solid #e3e5f5;background:#f6f7ff;border-radius:16px;padding:10px 6px;cursor:pointer;font-size:26px;display:flex;flex-direction:column;align-items:center;color:#5a5f9a;transition:transform .1s}
 .mode b{font-size:16px}.mode small{font-size:12px;font-weight:700;color:#9a9ebf}
 .mode:hover{transform:translateY(-2px)}.mode.on{border-color:#ff8fb3;background:#fff0f6;color:#e85a87}
@@ -182,6 +183,7 @@ img,.pi{image-rendering:pixelated}
   <div id="boss" class="hidden"><div id="bossName"></div><div id="bossBar"><div id="bossFill"></div></div></div>
   <div id="zhud" class="hidden"></div>
   <div id="wshud" class="hidden"></div>
+  <div id="dvhud" class="hidden"></div>
   <div id="frost"></div>
   <div id="toast"></div>
   <div id="itemName"></div>
@@ -205,6 +207,7 @@ img,.pi{image-rendering:pixelated}
         <button class="mode on" data-mode="survival"><img class="pi" data-pi="pick"><b>Sobrevivência</b><small>vida, fome e monstros</small></button>
         <button class="mode" data-mode="creative"><img class="pi" data-pi="crystal"><b>Criativo</b><small>todos os blocos e voar</small></button>
         <button class="mode" data-mode="winter"><img class="pi" data-pi="snow"><b>Tempestade de Inverno</b><small>frio, nevasca e 10 noites</small></button>
+        <button class="mode" data-mode="devour"><img class="pi" data-pi="eye"><b>Devorador do Céu</b><small>derrote a nuvem gigante</small></button>
         <button class="mode" data-mode="zombie"><img class="pi" data-pi="sword"><b>Apocalipse Zumbi</b><small>ondas de zumbis e loja</small></button>
       </div>
       <div id="seedRow"><label for="seedIn"><img class="pi" data-pi="sapling">Seed</label><input id="seedIn" maxlength="24" placeholder="deixe vazio pra sortear" autocomplete="off" spellcheck="false"><button class="btn blue small" id="bDice" title="Sortear seed"><img class="pi" data-pi="dice" style="margin:0"></button></div>
@@ -798,7 +801,7 @@ const PI = {
   play: bitmap(['a....','aaa..','aaaaa','aaa..','a....'].map(r => r), {a:'#ffffff'}, '#0005'),
   dice: bitmap(['wwwwwww','wkwwwkw','wwwwwww','wwwkwww','wwwwwww','wkwwwkw','wwwwwww'], {w:'#ffffff', k:'#3a3f6a'}, '#3a3f6a'),
   sapling: bitmap(['..ll...','.llgl..','..lgll.','...g...','...g...','.ddddd.'], {l:'#7cc887', g:'#4f9c5a', d:'#a8784e'}, '#2a4a2a'),
-  pick: ICONS[toolId(6,0)], crystal: ICONS[I.CRYSTAL], grass: ICONS[B.GRASS], bow: ICONS[I.BOW], chest: ICONS[B.CHEST], snow: ICONS[B.SNOW], sword: ICONS[toolId(2,3)],
+  pick: ICONS[toolId(6,0)], crystal: ICONS[I.CRYSTAL], grass: ICONS[B.GRASS], bow: ICONS[I.BOW], chest: ICONS[B.CHEST], snow: ICONS[B.SNOW], eye: ICONS[I.SAPPHIRE], sword: ICONS[toolId(2,3)],
 };
 document.querySelectorAll('img.pi').forEach(im => im.src = PI[im.dataset.pi]);
 
@@ -2250,6 +2253,7 @@ function mobBoxes(m){ return m.boxes ? m.boxes() : [[m.pos.x-m.hw, m.pos.y, m.po
 function pointInMob(m, p, pad){ return mobBoxes(m).some(b => p.x > b[0]-pad && p.x < b[3]+pad && p.y > b[1] && p.y < b[4] && p.z > b[2]-pad && p.z < b[5]+pad); }
 function damageMob(m, n, kb){
   if (m.dying !== undefined) return;
+  if (m.def.shield && m.def.shield(m)) { sfx.hit(); burst(m.pos.x-1, m.pos.y+2, m.pos.z-1, [0.5,1,1], 8, 2,2,2, 3, 0); if (gameTime - (m.shTo || -9) > 3) { m.shTo = gameTime; toast('O escudo protege o Devorador! Quebre os cristais'); } return; }
   if (m.armorPts) n = Math.max(1, Math.round(n*(1 - Math.min(0.6, m.armorPts*0.03))));
   m.hp -= n; m.hurtT = 0.35; sfx.hit();
   if (kb && !m.def.boss) { m.vel.x += kb.x*7; m.vel.z += kb.z*7; m.vel.y = Math.max(m.vel.y, 5); }
@@ -2983,6 +2987,98 @@ BUILD.cogumelim = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const st = 
   m.glow = new THREE.MeshBasicMaterial({vertexColors:true});
   part(m.head, [[.56,.16,.5,cap,0,.26,0],[.42,.1,.38,cap,0,.38,0],[.24,.06,.2,cap,0,.45,0],[.08,.06,.08,sp,-.16,.35,.12],[.08,.06,.08,sp,.18,.36,-.06],[.06,.06,.06,sp,0,.48,.02],[.06,.05,.06,sp,-.04,.42,-.16]], [0,0,0], m.glow);
   petBow(m, mt, .52); };
+// ================= modo Devorador do Céu: nuvem gigante de um olho, cristais de escudo =================
+let dv = null;
+const dvNew = () => ({t:150, spawned:false, won:false, respT:0});
+MOBS.devorador = {name:'Devorador do Céu', hostile:true, boss:true, custom:true, hp:900, hw:3, h:4.5, speed:5, fireproof:true, update:updateDevorador,
+  shield: m => mobs.some(o => o.type === 'stormcrystal' && o.dying === undefined),
+  drops:[[I.DIAMOND,6,10],[I.SAPPHIRE,4,8],[I.GOLD,6,12]],
+  onDeath: () => { if (dv) { dv.won = true; localStorage.setItem('blocraft_dvwin', (+(localStorage.getItem('blocraft_dvwin') || 0)) + 1); }
+    toast('Você derrotou o Devorador do Céu! O céu está limpo de novo!'); } };
+MOBS.stormcrystal = {name:'Cristal da Tempestade', hostile:true, custom:true, hp:30, hw:.55, h:1.5, speed:0, fireproof:true, update:updateStormCrystal, drops:[[I.SAPPHIRE,0,1]],
+  onDeath: m => { const n = mobs.filter(o => o.type === 'stormcrystal' && o.dying === undefined && o !== m).length; sfx.thunder();
+    toast(n ? 'Cristal quebrado! Faltam ' + n : 'O escudo caiu! Ataque o olho do Devorador!'); } };
+BUILD.devorador = (m, g, mt) => { const P = (b,p,par) => part(par || g, b, p, mt), d = '#4a4e5e', c = '#5e6374', l = '#767c8e', k = '#3a3d4a';
+  m.size = 1; m.body = new THREE.Group(); g.add(m.body);
+  P([[6,3,5,c,0,2.2,0],[4.6,1.4,4,l,0,4,0],[2.4,1,2.4,l,-1.1,4.8,.4],[2,.9,2,l,1.4,4.6,-.6],[5,1,4.4,k,0,.6,0],[1.6,2.2,3.2,c,-3.6,2.2,0],[1.6,2.2,3.2,c,3.6,2.2,0],
+    [1.2,1.4,2,l,-4.4,2.8,.4],[1.2,1.4,2,l,4.4,2.6,-.4],[4,2.6,1.4,d,0,2.4,-3],[1.4,1,1.4,k,-2,.1,1],[1.2,.9,1.2,k,1.8,0,-1],
+    [2.8,2.2,.3,k,0,2.3,2.55],[2.4,1.8,.12,'#f4f4f8',0,2.3,2.72],[2.6,.35,.25,d,0,3.3,2.7],[2.6,.3,.25,d,0,1.3,2.7]],[0,0,0], m.body);
+  m.glow = new THREE.MeshBasicMaterial({vertexColors:true, fog:false});
+  part(m.body, [[1.2,1.2,.08,'#ffd24a',0,2.3,2.8],[.8,.8,.04,'#ffe98a',0,2.3,2.79],[.08,1.6,.08,'#fff0a0',-2.2,1.6,2.3],[.08,1.2,.08,'#fff0a0',2.4,2.8,2.1],[.08,1.4,.08,'#fff0a0',-1.4,.4,1.8],[.08,1.1,.08,'#fff0a0',3.6,1.4,1.2]],[0,0,0], m.glow);
+  m.pupil = P([[.5,.75,.06,'#14141e',0,0,0],[.22,.22,.05,'#ffffff',-.28,.32,.02]],[0,2.3,2.88], m.body);
+  m.ring = new THREE.Group(); m.ring.position.y = 2.2; m.body.add(m.ring);
+  for (let i=0;i<10;i++) { const a = i/10*6.283, r = 5.6; P([[1.1,.6,.8,i%2 ? l : c, Math.cos(a)*r, Math.sin(i*1.7)*.4, Math.sin(a)*r]],[0,0,0], m.ring); }
+  m.shieldM = new THREE.Mesh(new THREE.SphereGeometry(5.4, 18, 12), new THREE.MeshBasicMaterial({color:'#7af0ff', transparent:true, opacity:.16, depthWrite:false, fog:false}));
+  m.shieldM.position.y = 2.3; g.add(m.shieldM);
+  m.boxes = () => { const s = m.size; return [[m.pos.x-3*s, m.pos.y, m.pos.z-3*s, m.pos.x+3*s, m.pos.y+4.6*s, m.pos.z+3*s]]; };
+  m.strikes = []; };
+BUILD.stormcrystal = (m, g, mt) => { m.glow = new THREE.MeshBasicMaterial({vertexColors:true, fog:false}); m.ang = 0;
+  m.core = part(g, [[.6,1,.6,'#7af0ff',0,0,0],[.36,1.4,.36,'#c8fbff',0,0,0],[.9,.2,.9,'#3ab8d8',0,0,0]], [0,.75,0], m.glow); };
+function dvGround(x, z){ return Math.max(SEA, surfaceY(Math.floor(x), Math.floor(z))); }
+function updateStormCrystal(m, dt){
+  if (m.dying !== undefined) { m.dying += dt; m.group.scale.setScalar(Math.max(0.05, 1 - m.dying*2)); if (m.dying > 0.5) { burst(m.pos.x-0.5, m.pos.y+0.5, m.pos.z-0.5, [0.5,1,1], 30, 1,1.4,1, 6, 4); return 'remove'; } return null; }
+  const b = mobs.find(o => o.type === 'devorador' && o.dying === undefined); if (!b) return 'remove';
+  m.hurtT = (m.hurtT || 0) - dt; m.ang += dt*0.5;
+  const r = 7.5, x = b.pos.x + Math.cos(m.ang)*r, z = b.pos.z + Math.sin(m.ang)*r; m.pos.set(x, dvGround(x,z) + 2.2 + Math.sin(gameTime*2 + m.ang)*0.3, z);
+  m.group.position.copy(m.pos); m.core.rotation.y += dt*2; m.glow.color.setScalar(m.hurtT > 0 ? 2.5 : 1 + Math.sin(gameTime*4 + m.ang)*0.2);
+  if (Math.random() < dt*3) burst(m.pos.x-0.2, m.pos.y+0.6, m.pos.z-0.2, [0.5,1,1], 2, .4,.6,.4, 2, -1);
+  return null; }
+function dvCrystals(b){ for (let k=0;k<3;k++) { const c = spawnMob('stormcrystal', b.pos.x, b.pos.y, b.pos.z); c.ang = k/3*6.283; } }
+function updateDevorador(m, dt){
+  const def = m.def; m.aggro = true;
+  if (m.dying !== undefined) { m.dying += dt; m.pos.y -= dt*2; m.body.rotation.z += dt*0.8; m.group.position.copy(m.pos); m.group.scale.setScalar(Math.max(0.05, m.size*(1 - m.dying/3)));
+    if (Math.random() < dt*25) burst(m.pos.x-3+Math.random()*6, m.pos.y+Math.random()*4, m.pos.z-3+Math.random()*6, [1,0.9,0.4], 6, 1.5,1.5,1.5, 5, 0);
+    if (m.dying > 3) { burst(m.pos.x-3, m.pos.y, m.pos.z-3, [0.9,0.95,1], 90, 6,4,6, 8, 3); sfx.thunder(); return 'remove'; } return null; }
+  if (dim !== 0) return null;
+  if (!m.init) { m.init = true; dvCrystals(m); m.stateT = 6; m.state = 'float'; m.shootCd = 2; m.hurtT = 0; m.suckT = 0; m.boltT = 4; }
+  const dx = player.pos.x-m.pos.x, dz = player.pos.z-m.pos.z, dh = Math.hypot(dx,dz), cy = m.pos.y + 2.3*m.size, dy = player.pos.y + 1.4 - cy, d3 = Math.hypot(dh, dy);
+  m.hurtT -= dt; m.stateT -= dt; m.shootCd -= dt; m.boltT -= dt;
+  const fight = mode === 'survival' && !dead && d3 < 80, shielded = def.shield(m);
+  if (!m.phase2 && m.hp < def.hp*0.5) { m.phase2 = true; dvCrystals(m); sfx.roar(); toast('O Devorador ficou furioso e criou novos cristais!'); }
+  let tx = player.pos.x - dx/(dh||1)*12, tz = player.pos.z - dz/(dh||1)*12, ty = dvGround(m.pos.x, m.pos.z) + 13, spd = def.speed;
+  if (m.state === 'tired') { tx = m.pos.x; tz = m.pos.z; ty = player.pos.y - 0.5; spd = 3;
+    if (m.stateT <= 0) { m.state = 'float'; m.stateT = 8 + Math.random()*4; toast('O Devorador voltou pro céu!'); } }
+  else if (m.state === 'rain') { spd *= 0.6;
+    if (fight && m.shootCd <= 0) { m.shootCd = 0.18; const p = new THREE.Vector3(player.pos.x + (Math.random()-.5)*12, player.pos.y + 16, player.pos.z + (Math.random()-.5)*12); spawnArrow(p, new THREE.Vector3(0,-18,0), false, 4, 'rock', def.name); }
+    if (m.stateT <= 0) { m.state = 'float'; m.stateT = 7 + Math.random()*4; } }
+  else { // flutuando: suga blocos, atira raios do olho
+    if (fight && m.shootCd <= 0 && d3 < 40) { m.shootCd = 2.2; for (let k=0;k<(m.phase2 ? 3 : 1);k++) shootAt(m, 'aura', 5, 2.3*m.size + 0.3, 20, k ? 0.3 : 0); }
+    if (fight && m.stateT <= 0) { if (!shielded && Math.random() < 0.55) { m.state = 'tired'; m.stateT = 7; sfx.roar(); toast('O Devorador desceu cansado! Ataque o olho!'); }
+      else { m.state = 'rain'; m.stateT = 4; sfx.thunder(); toast('Chuva de pedras!'); } } }
+  // raios caindo perto do jogador
+  if (fight && m.boltT <= 0) { m.boltT = m.phase2 ? 2.2 : 3.5; for (let k=0;k<2;k++) { const x = player.pos.x + (Math.random()-.5)*(k ? 8 : 2), z = player.pos.z + (Math.random()-.5)*(k ? 8 : 2); m.strikes.push({x, z, t:1.1}); } }
+  for (let i = m.strikes.length-1; i >= 0; i--) { const s = m.strikes[i]; s.t -= dt; const y = dvGround(s.x, s.z);
+    if (Math.random() < dt*30) burst(s.x-0.4, y, s.z-0.4, [1,0.95,0.4], 1, .8,.1,.8, 1.5, 0);
+    if (s.t <= 0) { lightningAt(s.x, y, s.z); if (!dead && Math.hypot(player.pos.x-s.x, player.pos.z-s.z) < 2 && Math.abs(player.pos.y-y) < 3) damage(5, null, def.name); m.strikes.splice(i, 1); } }
+  // suga blocos do chao e cresce
+  if ((m.suckT -= dt) <= 0) { m.suckT = 0.12; const a = Math.random()*6.283, r = Math.random()*6*m.size, x = Math.floor(m.pos.x + Math.cos(a)*r), z = Math.floor(m.pos.z + Math.sin(a)*r);
+    if (loadedAt(x,z)) { const y = surfaceY(x,z) - 1, id = getBlock(x,y,z);
+      if (id && id !== B.BEDROCK && id !== B.WATER && id !== B.CHEST && id !== B.PORTAL && id !== B.SOULPORTAL && y > 2) { setBlock(x,y,z,0); burst(x, y+0.5, z, [0.6,0.6,0.65], 4, 1,1,1, 14, -6); m.size = Math.min(1.7, m.size + 0.0025); } } }
+  // vento puxa o jogador
+  if (fight && dh < 26 && !player.fly) { const k = (1 - dh/26)*dt*5; player.vel.x -= dx/(dh||1)*k; player.vel.z -= dz/(dh||1)*k; }
+  const vx = tx - m.pos.x, vy = ty - m.pos.y, vz = tz - m.pos.z, vl = Math.hypot(vx,vy,vz) || 1, sp = Math.min(spd, vl*1.5);
+  m.vel.x += (vx/vl*sp - m.vel.x)*Math.min(1, dt*1.5); m.vel.y += (vy/vl*sp - m.vel.y)*Math.min(1, dt*1.5); m.vel.z += (vz/vl*sp - m.vel.z)*Math.min(1, dt*1.5);
+  m.pos.addScaledVector(m.vel, dt); m.group.position.copy(m.pos); m.group.scale.setScalar(m.size);
+  let dyaw = Math.atan2(dx, dz) - m.yaw; while (dyaw > Math.PI) dyaw -= 6.283; while (dyaw < -Math.PI) dyaw += 6.283; m.yaw += dyaw*Math.min(1, dt*2); m.group.rotation.y = m.yaw;
+  m.body.rotation.x = Math.max(-0.35, Math.min(0.35, -dy/(d3||1)*0.6)); m.body.position.y = Math.sin(gameTime*1.3)*0.25;
+  m.pupil.position.x = Math.max(-0.4, Math.min(0.4, Math.sin(dyaw)*0.8)); m.pupil.position.y = 2.3 + Math.max(-0.4, Math.min(0.4, dy/(d3||1)));
+  m.pupil.scale.y = m.state === 'tired' ? 0.4 : 1;
+  m.ring.rotation.y += dt*(m.phase2 ? 1.6 : 0.8); m.shieldM.visible = shielded; m.shieldM.material.opacity = 0.12 + Math.sin(gameTime*3)*0.05;
+  m.glow.color.setScalar(Math.random() < 0.06 ? 2.2 : 1);
+  m.mat.color.setScalar(m.hurtT > 0 ? 2 : Math.max(light, 0.85));
+  return null; }
+function dvKit(){ inv = new Array(36).fill(null); armor = [null,null,null,null]; offhand = null;
+  for (const [id,n] of [[toolId(1,3),1],[toolId(1,0),1],[I.BOW,1],[I.ARROW,48],[B.COBBLE,32],[I.STEAK,8],[B.TORCH,8]]) addItem(id, n);
+  sel = 0; renderHotbar(); }
+function dvTick(dt){
+  const e = $('dvhud'); e.classList.remove('hidden');
+  const b = mobs.find(o => o.type === 'devorador' && o.dying === undefined);
+  if (dv.won) e.innerHTML = '<b>Você venceu o Devorador do Céu!</b>';
+  else if (!dv.spawned) { dv.t -= dt; const s = Math.max(0, Math.ceil(dv.t)); e.innerHTML = `O <b>Devorador do Céu</b> chega em ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')} · se prepare!`;
+    if (dv.t <= 0 && dim === 0) { dv.spawned = true; const a = Math.random()*6.283, x = player.pos.x + Math.cos(a)*40, z = player.pos.z + Math.sin(a)*40; spawnMob('devorador', x, dvGround(x,z) + 16, z); sfx.roar(); sfx.thunder(); toast('O Devorador do Céu chegou! Quebre os 3 cristais pra tirar o escudo!'); } }
+  else if (!b && dim === 0) { if ((dv.respT += dt) > 5) { dv.respT = 0; const a = Math.random()*6.283, x = player.pos.x + Math.cos(a)*35, z = player.pos.z + Math.sin(a)*35; spawnMob('devorador', x, dvGround(x,z) + 16, z); toast('O Devorador do Céu voltou!'); } }
+  else if (b) { const n = mobs.filter(o => o.type === 'stormcrystal' && o.dying === undefined).length; e.innerHTML = n ? `Cristais do escudo: <b>${n}</b> · quebre todos!` : b.state === 'tired' ? '<b>Ele está cansado! Ataque o olho!</b>' : 'Escudo quebrado! Espere ele descer ou use o arco'; } }
+function dvDeath(){ $('deadWhy').textContent = 'O Devorador do Céu te pegou! Renasça e volte pra luta, ele continua lá.'; }
 // ================= modo Tempestade de Inverno: nevasca, frio e 10 noites =================
 const WS_HEAT = new Set([B.TORCH, B.FURNACE, B.LAVA, B.MAGMA, B.LAMP]);
 const wsNew = () => ({night:1, warmth:100, lastWT:0.08, heatT:0, near:false, dmgT:0});
@@ -3792,7 +3888,7 @@ function damage(n, from, why, quiet){
   if (from && !player.riding) { tmpV.set(player.pos.x-from.x, 0, player.pos.z-from.z).normalize(); player.vel.x += tmpV.x*7; player.vel.z += tmpV.z*7; player.vel.y = Math.max(player.vel.y, 5); }
   if (player.hp <= 0) { dead = true; if (player.riding) dismount();
     $('deadWhy').textContent = (why === 'queda' ? 'Caiu de muito alto.' : why === 'vazio' ? 'Caiu no vazio do céu.' : why === 'fome' ? 'Morreu de fome.' : why === 'veneno' ? 'O veneno do escorpião pegou.' : why === 'lava' ? 'Queimou na lava.' : why ? 'Derrotado por: ' + why + '.' : '') + ' Seus itens continuam com você.';
-    if (zm) zmDeath(); if (ws) wsDeath(why);     document.exitPointerLock(); $('dead').classList.remove('hidden'); }
+    if (zm) zmDeath(); if (ws) wsDeath(why); if (dv) dvDeath();     document.exitPointerLock(); $('dead').classList.remove('hidden'); }
 }
 
 // ================= mira / quebrar / colocar / atacar =================
@@ -4298,7 +4394,7 @@ function saveGame(){
   if (state !== 'play') return;
   const enc = mp => { const e = {}; for (const [k,m] of mp) { const a = []; for (const [i,id] of m) a.push(i,id); e[k] = a; } return e; };
   try { localStorage.setItem(SAVE_KEY, JSON.stringify({ v:3, seed:SEED, seedText, mode, edits:enc(dimEdits[0]), edits1:enc(dimEdits[1]), edits2:enc(dimEdits[2]), soulCd, dim, dimRet, pos:player.pos.toArray(), yaw:player.yaw, pitch:player.pitch,
-    inv, armor, offhand, wolves:mobs.filter(m => m.tamed && m.def.wolf).map(m => [m.coat, m.sit ? 1 : 0]), pets:mobs.filter(m => m.tamed && m.def.pet).map(m => [m.type, m.sit ? 1 : 0]), time:worldTime, hp:player.hp, food:player.food, spawn:spawn.toArray(), fly:player.fly, render:RENDER, zm, ws })); } catch(err) { toast('Não deu pra salvar'); }
+    inv, armor, offhand, wolves:mobs.filter(m => m.tamed && m.def.wolf).map(m => [m.coat, m.sit ? 1 : 0]), pets:mobs.filter(m => m.tamed && m.def.pet).map(m => [m.type, m.sit ? 1 : 0]), time:worldTime, hp:player.hp, food:player.food, spawn:spawn.toArray(), fly:player.fly, render:RENDER, zm, ws, dv })); } catch(err) { toast('Não deu pra salvar'); }
 }
 function loadSave(){ try { return JSON.parse(localStorage.getItem(SAVE_KEY)); } catch(e){ return null; } }
 setInterval(saveGame, 15000);
@@ -4363,7 +4459,7 @@ function findSpawn(){
 }
 function startWorld(save, newMode, seedIn){
   resetWorld();
-  if (save) { ws = save.ws || null;
+  if (save) { ws = save.ws || null; dv = save.dv || null;
     initNoise(save.seed); seedText = save.seedText || String(save.seed); mode = save.mode; worldTime = save.time ?? 0.08; RENDER = save.render || 6;
     const dec = (src, to) => { for (const k in (src || {})) { const a = src[k], m = new Map(); for (let i=0;i<a.length;i+=2) m.set(a[i], a[i+1]); to.set(k, m); } };
     dec(save.edits, dimEdits[0]); dec(save.edits1, dimEdits[1]); dec(save.edits2, dimEdits[2]); soulCd = save.soulCd ?? 20;
@@ -4375,7 +4471,7 @@ function startWorld(save, newMode, seedIn){
     spawn.fromArray(save.spawn); player.pos.fromArray(save.pos); player.yaw = save.yaw || 0; player.pitch = save.pitch || 0;
   } else {
     const sd = seedFrom(seedIn ?? ''); const seed = sd === null ? (Math.random()*2**31)|0 : sd; seedText = sd === null ? String(seed) : String(seedIn).trim();
-    ws = newMode === 'winter' ? wsNew() : null; initNoise(seed); mode = newMode === 'zombie' || newMode === 'winter' ? 'survival' : newMode; zm = newMode === 'zombie' ? zmNew() : null; worldTime = 0.08; player.hp = 20; player.food = 20; player.fly = false;
+    ws = newMode === 'winter' ? wsNew() : null; dv = newMode === 'devour' ? dvNew() : null; initNoise(seed); mode = ['zombie','winter','devour'].includes(newMode) ? 'survival' : newMode; zm = newMode === 'zombie' ? zmNew() : null; worldTime = 0.08; player.hp = 20; player.food = 20; player.fly = false;
     inv = new Array(36).fill(null); armor = [null,null,null,null]; offhand = null;
     if (mode === 'creative') [toolId(6,0),toolId(6,3),toolId(7,5),I.BOW,B.PLANKS,B.COBBLE,B.TABLE,B.LOG,I.STEAK].forEach((id,i) => { inv[i] = {id, count:stackOf(id)}; if (IT[id].dur) inv[i].dur = IT[id].dur; });
     const [sx,sz] = findSpawn();
@@ -4385,7 +4481,7 @@ function startWorld(save, newMode, seedIn){
     spawn.set(sx+0.5, y, sz+0.5); player.pos.copy(spawn); player.yaw = 0; player.pitch = 0;
   }
   player.exh = 0; player.poison = 0;
-  if (zm && !save) zmKit(); if (ws && !save) wsKit(); zmHud(); wsHud();
+  if (zm && !save) zmKit(); if (ws && !save) wsKit(); if (dv && !save) dvKit(); $('dvhud').classList.toggle('hidden', !dv); zmHud(); wsHud();
   buildOffsets(); loadAround();
   player.vel.set(0,0,0); dead = false; sel = 0; spawnT = 2;
   state = 'play';
@@ -4393,7 +4489,7 @@ function startWorld(save, newMode, seedIn){
   updateModeBtn(); $('bDist').textContent = 'Distância: ' + DIST_NAMES[RENDER];
   renderHotbar(); drawStats(); lockPointer();
   $('pauseSeed').textContent = 'Seed do mundo: ' + seedText;
-  toast(ws ? 'Tempestade de Inverno! Fique perto do fogo e sobreviva 10 noites' : zm ? 'Apocalipse Zumbi! Aperte B pra abrir a loja' : mode === 'creative' ? 'Modo Criativo' : 'Bem-vindo ao Blocraft!');
+  toast(dv ? 'Devorador do Céu! Junte recursos, ele chega em 2:30' : ws ? 'Tempestade de Inverno! Fique perto do fogo e sobreviva 10 noites' : zm ? 'Apocalipse Zumbi! Aperte B pra abrir a loja' : mode === 'creative' ? 'Modo Criativo' : 'Bem-vindo ao Blocraft!');
   saveGame();
 }
 let seedText = '', menuCenter = null, menuMode = 'survival';
@@ -4407,7 +4503,7 @@ function showMenu(){
   clearMobs(); clearArrows();
   const s = loadSave();
   $('menuContinue').classList.toggle('hidden', !s);
-  if (s) $('saveInfo').textContent = (s.ws ? 'Tempestade de Inverno · noite ' + Math.min(10, s.ws.night) : s.zm ? 'Apocalipse Zumbi · onda ' + s.zm.wave : s.mode === 'creative' ? 'Criativo' : 'Sobrevivência') + (s.dim === 1 ? ' · no Reino das Nuvens' : s.dim === 2 ? ' · na Dimensão das Almas' : '') + ' · seed ' + (s.seedText || s.seed);
+  if (s) $('saveInfo').textContent = (s.dv ? 'Devorador do Céu' + (s.dv.won ? ' · vencido!' : '') : s.ws ? 'Tempestade de Inverno · noite ' + Math.min(10, s.ws.night) : s.zm ? 'Apocalipse Zumbi · onda ' + s.zm.wave : s.mode === 'creative' ? 'Criativo' : 'Sobrevivência') + (s.dim === 1 ? ' · no Reino das Nuvens' : s.dim === 2 ? ' · na Dimensão das Almas' : '') + ' · seed ' + (s.seedText || s.seed);
   if (!chunks.size) { resetWorld(); initNoise(s ? s.seed : (Math.random()*2**31)|0); const [x,z] = findSpawn(); player.pos.set(x+0.5, heightAt(x,z)+1, z+0.5); }
   menuCenter = player.pos.clone();
 }
@@ -4423,14 +4519,14 @@ applyPix();
 document.querySelectorAll('.mode').forEach(b => b.onclick = () => { menuMode = b.dataset.mode; document.querySelectorAll('.mode').forEach(o => o.classList.toggle('on', o === b)); });
 $('bDice').onclick = () => { $('seedIn').value = String((Math.random()*2**31)|0); };
 const DIST_NAMES = {4:'Perto', 6:'Média', 8:'Longe', 10:'Bem longe'};
-function updateModeBtn(){ $('bMode').textContent = 'Modo: ' + (ws ? 'Tempestade de Inverno' : zm ? 'Apocalipse Zumbi' : mode === 'creative' ? 'Criativo' : 'Sobrevivência'); }
+function updateModeBtn(){ $('bMode').textContent = 'Modo: ' + (dv ? 'Devorador do Céu' : ws ? 'Tempestade de Inverno' : zm ? 'Apocalipse Zumbi' : mode === 'creative' ? 'Criativo' : 'Sobrevivência'); }
 $('bContinue').onclick = () => { const s = loadSave(); if (s) startWorld(s); };
 const newWorld = m => { if (loadSave() && !confirm('Criar um mundo novo vai apagar o mundo salvo. Tudo bem?')) return; startWorld(null, m, $('seedIn').value); };
 $('bCreate').onclick = () => newWorld(menuMode);
 $('bResume').onclick = () => lockPointer();
 $('bQuit').onclick = () => { saveGame(); showMenu(); };
 $('bDist').onclick = () => { const o = [4,6,8,10]; RENDER = o[(o.indexOf(RENDER)+1)%o.length]; buildOffsets(); $('bDist').textContent = 'Distância: ' + DIST_NAMES[RENDER]; };
-$('bMode').onclick = () => { if (zm || ws) return; mode = mode === 'creative' ? 'survival' : 'creative'; player.fly = false; updateModeBtn(); drawStats(); renderHotbar(); };
+$('bMode').onclick = () => { if (zm || ws || dv) return; mode = mode === 'creative' ? 'survival' : 'creative'; player.fly = false; updateModeBtn(); drawStats(); renderHotbar(); };
 $('bRespawn').onclick = () => { if (zm) zmRestart(); if (ws) ws.warmth = 100;
   dead = false; player.hp = 20; player.food = 20; player.poison = 0;
   if (dim !== 0) switchDim(0);
@@ -4449,7 +4545,7 @@ function frame(now){
       gameTime += dt;
       physics(dt);
       if (document.pointerLockElement === canvas) interact(dt); else { hl.visible = false; }
-      updateMobs(dt); spawner(dt); updateArrows(dt); survivalTick(dt); torchFx(dt); updateFx(dt); updateSoul(dt); if (zm) zmTick(dt); if (ws) wsTick(dt);
+      updateMobs(dt); spawner(dt); updateArrows(dt); survivalTick(dt); torchFx(dt); updateFx(dt); updateSoul(dt); if (zm) zmTick(dt); if (ws) wsTick(dt); if (dv) dvTick(dt);
       worldTime = (worldTime + dt/DAY) % 1;
     }
     updateChunks(); updateDrops(dt); updateParts(dt); updateHand(dt);
