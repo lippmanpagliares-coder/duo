@@ -40,6 +40,8 @@ img{image-rendering:pixelated}
 #bossFill{height:100%;background:linear-gradient(#ff5a7a,#c2224a);transition:width .2s}
 #info{position:absolute;left:12px;top:10px;color:#fff;font-weight:800;font-size:14px;text-shadow:0 1px 2px #0008}
 .cn{display:inline-block;width:13px;height:13px;border-radius:50%;background:#ffd24a;border:2px solid #c8901a;box-shadow:inset -2px -2px 0 #e8a820;vertical-align:-2px}
+#wshud{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:#3a4a7aee;color:#fff;padding:8px 16px;border-radius:14px;font-size:17px;border:3px solid #a8d8ff;box-shadow:4px 4px 0 #0004;white-space:nowrap;display:flex;align-items:center;gap:10px}#wshud.hidden{display:none}#wshud small{color:#ffd24a}.wbar{display:inline-block;width:140px;height:14px;background:#1a2440;border:2px solid #fff;border-radius:7px;overflow:hidden}.wbar i{display:block;height:100%;transition:width .3s}
+#frost{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 45%,#cfe8ffcc 85%,#ffffff 100%);transition:opacity .5s}
 #zhud{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:#3a3f6aee;color:#fff;padding:8px 18px;border-radius:14px;font-size:18px;border:3px solid #ff8fb3;box-shadow:4px 4px 0 #0004;white-space:nowrap}#zhud span{background:#fff;color:#3a3f6a;border-radius:6px;padding:0 6px}
 #zList{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;max-height:58vh;overflow:auto;margin:10px 0}.zi{font:inherit;display:flex;align-items:center;gap:8px;border:3px solid #e3e5f5;background:#f6f7ff;border-radius:12px;padding:6px 10px;cursor:pointer;color:#3a3f6a;text-align:left}.zi:hover{border-color:#ff8fb3}.zi img{width:32px;height:32px;image-rendering:pixelated}.zi i{font-style:normal;font-size:26px;color:#ff5577;width:32px;text-align:center}.zi b{flex:1;font-size:14px}.zi small{font-weight:900;color:#c8901a}.zi.off{opacity:.45}
 #toast{position:absolute;top:18%;left:50%;transform:translateX(-50%);background:#fff;color:#e85a87;font-weight:900;padding:10px 20px;border-radius:14px;box-shadow:0 5px 0 #0001;opacity:0;transition:opacity .3s;white-space:nowrap}
@@ -179,6 +181,8 @@ img,.pi{image-rendering:pixelated}
   <div id="info"></div>
   <div id="boss" class="hidden"><div id="bossName"></div><div id="bossBar"><div id="bossFill"></div></div></div>
   <div id="zhud" class="hidden"></div>
+  <div id="wshud" class="hidden"></div>
+  <div id="frost"></div>
   <div id="toast"></div>
   <div id="itemName"></div>
   <div id="armorBar"></div>
@@ -200,6 +204,7 @@ img,.pi{image-rendering:pixelated}
       <div class="modePick">
         <button class="mode on" data-mode="survival"><img class="pi" data-pi="pick"><b>Sobrevivência</b><small>vida, fome e monstros</small></button>
         <button class="mode" data-mode="creative"><img class="pi" data-pi="crystal"><b>Criativo</b><small>todos os blocos e voar</small></button>
+        <button class="mode" data-mode="winter"><img class="pi" data-pi="snow"><b>Tempestade de Inverno</b><small>frio, nevasca e 10 noites</small></button>
         <button class="mode" data-mode="zombie"><img class="pi" data-pi="sword"><b>Apocalipse Zumbi</b><small>ondas de zumbis e loja</small></button>
       </div>
       <div id="seedRow"><label for="seedIn"><img class="pi" data-pi="sapling">Seed</label><input id="seedIn" maxlength="24" placeholder="deixe vazio pra sortear" autocomplete="off" spellcheck="false"><button class="btn blue small" id="bDice" title="Sortear seed"><img class="pi" data-pi="dice" style="margin:0"></button></div>
@@ -290,6 +295,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 const CS = 16, CH = 64, SEA = 26;
 const HW = 0.3, PH = 1.8, EYE = 1.62, REACH = 5.5;
 const DAY = 600;
+let ws = null;
 const SAVE_KEY = 'blocolandia_v1';
 const $ = id => document.getElementById(id);
 const rnd = (a,b) => a + Math.floor(Math.random()*(b-a+1));
@@ -792,7 +798,7 @@ const PI = {
   play: bitmap(['a....','aaa..','aaaaa','aaa..','a....'].map(r => r), {a:'#ffffff'}, '#0005'),
   dice: bitmap(['wwwwwww','wkwwwkw','wwwwwww','wwwkwww','wwwwwww','wkwwwkw','wwwwwww'], {w:'#ffffff', k:'#3a3f6a'}, '#3a3f6a'),
   sapling: bitmap(['..ll...','.llgl..','..lgll.','...g...','...g...','.ddddd.'], {l:'#7cc887', g:'#4f9c5a', d:'#a8784e'}, '#2a4a2a'),
-  pick: ICONS[toolId(6,0)], crystal: ICONS[I.CRYSTAL], grass: ICONS[B.GRASS], bow: ICONS[I.BOW], chest: ICONS[B.CHEST], sword: ICONS[toolId(2,3)],
+  pick: ICONS[toolId(6,0)], crystal: ICONS[I.CRYSTAL], grass: ICONS[B.GRASS], bow: ICONS[I.BOW], chest: ICONS[B.CHEST], snow: ICONS[B.SNOW], sword: ICONS[toolId(2,3)],
 };
 document.querySelectorAll('img.pi').forEach(im => im.src = PI[im.dataset.pi]);
 
@@ -874,7 +880,7 @@ function heightAt(x,z){
 
 let dim = 0;
 const isDesert = (x,z) => perlin2(x/170+500, z/170-200) > 0.2;
-function biomeAt(x,z){ const t = perlin2(x/260+900, z/260-700), v = perlin2(x/230-400, z/230+600), far = Math.max(0, (400 - Math.hypot(x,z))/150);
+function biomeAt(x,z){ if (ws && dim === 0) return 'ice'; const t = perlin2(x/260+900, z/260-700), v = perlin2(x/230-400, z/230+600), far = Math.max(0, (400 - Math.hypot(x,z))/150);
   if (t < -0.26 - far) return 'ice'; if (v > 0.28 + far && t > 0.02) return 'lava'; if (perlin2(x/220+100, z/220-40) > 0.32 + far) return 'mount'; if (isDesert(x,z)) return 'desert'; return 'plains'; }
 const BIOME_NAME = {ice:'Tundra Gelada', lava:'Terras Vulcânicas', mount:'Montanhas', desert:'Deserto', plains:'Planícies'};
 const skyMask = (x,z) => perlin2(x/70+300, z/70-120)*1.3 + perlin2(x/24+50, z/24)*0.45 - 0.12;
@@ -1370,6 +1376,7 @@ const C_DAY = new THREE.Color('#9fd8ff'), C_DUSK = new THREE.Color('#ffb8a8'), C
 const skyCol = new THREE.Color();
 const smooth = (a,b,x) => { const t = Math.max(0, Math.min(1, (x-a)/(b-a))); return t*t*(3-2*t); };
 let cloudWind = 0, dayF = 1, light = 1, caveF = 0, caveTime = 0;
+const C_SNOWFOG = new THREE.Color('#dce6f2');
 const C_CAVE = new THREE.Color('#06060b'), C_SKY1 = new THREE.Color('#e4c4ff'), C_SKY2 = new THREE.Color('#ffc8e6');
 const C_SOUL = new THREE.Color('#1a3a5a');
 function updateSky(dt, underwater){
@@ -1384,6 +1391,7 @@ function updateSky(dt, underwater){
   sun.visible = moon.visible = !sky && !soulD;
   if (underwater) { scene.fog.color.copy(C_WATER).multiplyScalar(light); scene.fog.near = 0.5; scene.fog.far = 18; }
   else { scene.fog.color.copy(skyCol).lerp(C_CAVE, caveF); const f = RENDER*CS; scene.fog.near = lerp(f*0.55, 3, caveF); scene.fog.far = lerp(f*0.95, 26, caveF); }
+  if (ws && !underwater && dim === 0) { const k = 1 - caveF; skyCol.lerp(C_SNOWFOG.clone().multiplyScalar(Math.max(0.18, light*0.85)), 0.8); sun.visible = moon.visible = false; scene.fog.color.lerp(C_SNOWFOG.clone().multiplyScalar(Math.max(0.2, light)), 0.7*k); scene.fog.near = lerp(scene.fog.near, 3, k); scene.fog.far = lerp(scene.fog.far, 30, k); }
   scene.background = underwater ? scene.fog.color : skyCol;
   lightU.value = light; waterMat.color.setScalar(light); handMat.color.setScalar(Math.max(light, 0.5));
   const cp = camera.position;
@@ -1391,7 +1399,7 @@ function updateSky(dt, underwater){
   sun.position.copy(cp).addScaledVector(sd, 400); moon.position.copy(cp).addScaledVector(sd, -400);
   stars.position.copy(cp); stars.material.opacity = soulD ? 0.8 : sky ? 0.5 : 1 - smooth(-0.25, 0.05, s);
   cloudWind += dt*1.5;
-  clouds.position.set(cp.x, sky ? 4 : 100, cp.z); clouds.visible = !soulD;
+  clouds.position.set(cp.x, sky ? 4 : 100, cp.z); clouds.visible = !soulD && !(ws && dim === 0);
   cloudMat.uniforms.off.value.set((cp.x + cloudWind)/512, -cp.z/512);
   cloudMat.uniforms.light.value = light;
   // ceu em degrade, luz colorida e vaga-lumes
@@ -1402,6 +1410,7 @@ function updateSky(dt, underwater){
     domeMat.uniforms.hor.value.copy(scene.fog.color);
     if (sky) domeMat.uniforms.top.value.copy(C_SKY1).lerp(new THREE.Color('#b4a0ff'), 0.45);
     else domeMat.uniforms.top.value.copy(C_TOPNIGHT).lerp(C_TOPDAY, dayF).lerp(C_DUSK, dusk*0.25);
+    if (ws && dim === 0) domeMat.uniforms.top.value.lerp(new THREE.Color('#8a96aa').multiplyScalar(Math.max(0.15, light)), 0.85);
     domeMat.uniforms.top.value.lerp(C_CAVE, caveF);
     domeMat.uniforms.sunDir.value.copy(sd); if (s < -0.1) domeMat.uniforms.sunDir.value.negate();
     domeMat.uniforms.glow.value.copy(C_GLOWN).lerp(C_GLOWD, Math.min(1, dusk*1.5));
@@ -2974,6 +2983,48 @@ BUILD.cogumelim = (m, g, mt) => { const P = (b,p) => part(g,b,p,mt); const st = 
   m.glow = new THREE.MeshBasicMaterial({vertexColors:true});
   part(m.head, [[.56,.16,.5,cap,0,.26,0],[.42,.1,.38,cap,0,.38,0],[.24,.06,.2,cap,0,.45,0],[.08,.06,.08,sp,-.16,.35,.12],[.08,.06,.08,sp,.18,.36,-.06],[.06,.06,.06,sp,0,.48,.02],[.06,.05,.06,sp,-.04,.42,-.16]], [0,0,0], m.glow);
   petBow(m, mt, .52); };
+// ================= modo Tempestade de Inverno: nevasca, frio e 10 noites =================
+const WS_HEAT = new Set([B.TORCH, B.FURNACE, B.LAVA, B.MAGMA, B.LAMP]);
+const wsNew = () => ({night:1, warmth:100, lastWT:0.08, heatT:0, near:false, dmgT:0});
+function wsKit(){ inv = new Array(36).fill(null); armor = [armorId(0,0), armorId(0,1), null, null].map(id => id ? {id, count:1, dur:IT[id].dur} : null); offhand = null;
+  for (const [id,n] of [[toolId(1,3),1],[toolId(1,0),1],[B.TORCH,16],[B.LOG,16],[I.COAL,8],[I.STEAK,8],[B.FURNACE,1]]) addItem(id, n);
+  sel = 0; renderHotbar(); }
+function wsBest(){ return +(localStorage.getItem('blocraft_wbest') || 0); }
+// neve caindo
+const SNOW_N = 1400, snowGeo = new THREE.BufferGeometry(), snowPos = new Float32Array(SNOW_N*3);
+for (let i=0;i<SNOW_N;i++) { snowPos[i*3] = (Math.random()-.5)*44; snowPos[i*3+1] = Math.random()*26; snowPos[i*3+2] = (Math.random()-.5)*44; }
+snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+const snowPts = new THREE.Points(snowGeo, new THREE.PointsMaterial({color:'#ffffff', size:0.13, transparent:true, opacity:0.9, fog:false, depthWrite:false}));
+snowPts.frustumCulled = false; snowPts.visible = false; scene.add(snowPts);
+function snowFx(dt){
+  const on = !!ws && dim === 0 && caveF < 0.6; snowPts.visible = on; if (!on) return;
+  const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z, wx = Math.sin(gameTime*0.3)*3 + 5, wz = Math.cos(gameTime*0.21)*2 + 2;
+  for (let i=0;i<SNOW_N;i++) { const k = i*3; let y = snowPos[k+1] - dt*(3.2 + (i%5)*0.5); let x = snowPos[k] + dt*wx, z = snowPos[k+2] + dt*wz;
+    if (y < -10) y += 26; if (x > 22) x -= 44; if (z > 22) z -= 44; if (x < -22) x += 44; if (z < -22) z += 44; snowPos[k] = x; snowPos[k+1] = y; snowPos[k+2] = z; }
+  snowPts.position.set(Math.floor(cx), Math.floor(cy) - 6, Math.floor(cz)); snowGeo.attributes.position.needsUpdate = true; }
+function wsTick(dt){
+  worldTime = (worldTime + dt/DAY) % 1; // o dia passa 2x mais rapido
+  if (worldTime < ws.lastWT - 0.5) { // amanheceu: sobreviveu a mais uma noite
+    if (ws.night >= 10) { localStorage.setItem('blocraft_wbest', 10); toast('Você sobreviveu às 10 noites! A Tempestade de Inverno acabou!'); sfx.roar(); ws.night = 11; }
+    else if (ws.night <= 10) { if (ws.night > wsBest()) localStorage.setItem('blocraft_wbest', ws.night); toast('Você sobreviveu à noite ' + ws.night + '! A próxima vai ser mais fria...'); ws.night++; sfx.pop(); saveGame(); } }
+  ws.lastWT = worldTime;
+  if (dead) { wsHud(); return; }
+  if ((ws.heatT -= dt) <= 0) { ws.heatT = 0.5; ws.near = false; const px = Math.floor(player.pos.x), py = Math.floor(player.pos.y), pz = Math.floor(player.pos.z);
+    for (let dx=-4; dx<=4 && !ws.near; dx++) for (let dy=-2; dy<=3 && !ws.near; dy++) for (let dz=-4; dz<=4; dz++) if (WS_HEAT.has(getBlock(px+dx,py+dy,pz+dz))) { ws.near = true; break; }
+    ws.inside = !skyExposed(player.pos.x, player.pos.y+1.9, player.pos.z); }
+  const wet = getBlock(Math.floor(player.pos.x), Math.floor(player.pos.y+0.3), Math.floor(player.pos.z)) === B.WATER;
+  if (dim !== 0) ws.warmth = Math.min(100, ws.warmth + dt*6);
+  else if (ws.near && !wet) ws.warmth = Math.min(100, ws.warmth + dt*9);
+  else { const worn = armor.filter(Boolean).length, nightK = 1 + (1 - dayF)*1.2, harder = 1 + (Math.min(10, ws.night) - 1)*0.12;
+    ws.warmth = Math.max(0, ws.warmth - dt*1.3*nightK*harder*(1 - worn*0.13)*(ws.inside ? 0.3 : 1)*(wet ? 3 : 1)*(caveF > 0.5 ? 0.4 : 1)); }
+  if (ws.warmth <= 0 && mode === 'survival') { if ((ws.dmgT -= dt) <= 0) { ws.dmgT = 2.5; damage(1, null, 'frio'); } } else ws.dmgT = 1;
+  wsHud(); }
+function wsHud(){ const e = $('wshud'); if (!ws) { e.classList.add('hidden'); $('frost').style.opacity = 0; return; } e.classList.remove('hidden');
+  const n = Math.min(10, ws.night), w = Math.round(ws.warmth);
+  e.innerHTML = `<b>${ws.night > 10 ? 'Tempestade vencida!' : 'Noite ' + n + ' de 10'}</b><span class="wbar"><i style="width:${w}%;background:${w > 50 ? '#ffb84a' : w > 25 ? '#8ad0ff' : '#4a8cf0'}"></i></span>${ws.near ? '<small>quentinho</small>' : w <= 0 ? '<small>congelando!</small>' : ''}`;
+  $('frost').style.opacity = Math.max(0, (35 - ws.warmth)/35)*0.85; }
+function wsDeath(why){ const best = wsBest();
+  $('deadWhy').textContent = (why === 'frio' ? 'Você congelou' : 'A tempestade foi demais') + ` na noite ${Math.min(10, ws.night)}. Recorde: ${best} noites. Fique perto de tochas e fornalhas!`; }
 // ================= modo Apocalipse Zumbi: ondas, moedas, loja e zumbis especiais =================
 let zm = null, shopOpen = false, zhudTxt = '';
 const zmNew = () => ({wave:0, phase:'prep', t:40, toSpawn:0, spawnT:0, coins:0, kills:0});
@@ -3741,7 +3792,7 @@ function damage(n, from, why, quiet){
   if (from && !player.riding) { tmpV.set(player.pos.x-from.x, 0, player.pos.z-from.z).normalize(); player.vel.x += tmpV.x*7; player.vel.z += tmpV.z*7; player.vel.y = Math.max(player.vel.y, 5); }
   if (player.hp <= 0) { dead = true; if (player.riding) dismount();
     $('deadWhy').textContent = (why === 'queda' ? 'Caiu de muito alto.' : why === 'vazio' ? 'Caiu no vazio do céu.' : why === 'fome' ? 'Morreu de fome.' : why === 'veneno' ? 'O veneno do escorpião pegou.' : why === 'lava' ? 'Queimou na lava.' : why ? 'Derrotado por: ' + why + '.' : '') + ' Seus itens continuam com você.';
-    if (zm) zmDeath();     document.exitPointerLock(); $('dead').classList.remove('hidden'); }
+    if (zm) zmDeath(); if (ws) wsDeath(why);     document.exitPointerLock(); $('dead').classList.remove('hidden'); }
 }
 
 // ================= mira / quebrar / colocar / atacar =================
@@ -4247,7 +4298,7 @@ function saveGame(){
   if (state !== 'play') return;
   const enc = mp => { const e = {}; for (const [k,m] of mp) { const a = []; for (const [i,id] of m) a.push(i,id); e[k] = a; } return e; };
   try { localStorage.setItem(SAVE_KEY, JSON.stringify({ v:3, seed:SEED, seedText, mode, edits:enc(dimEdits[0]), edits1:enc(dimEdits[1]), edits2:enc(dimEdits[2]), soulCd, dim, dimRet, pos:player.pos.toArray(), yaw:player.yaw, pitch:player.pitch,
-    inv, armor, offhand, wolves:mobs.filter(m => m.tamed && m.def.wolf).map(m => [m.coat, m.sit ? 1 : 0]), pets:mobs.filter(m => m.tamed && m.def.pet).map(m => [m.type, m.sit ? 1 : 0]), time:worldTime, hp:player.hp, food:player.food, spawn:spawn.toArray(), fly:player.fly, render:RENDER, zm })); } catch(err) { toast('Não deu pra salvar'); }
+    inv, armor, offhand, wolves:mobs.filter(m => m.tamed && m.def.wolf).map(m => [m.coat, m.sit ? 1 : 0]), pets:mobs.filter(m => m.tamed && m.def.pet).map(m => [m.type, m.sit ? 1 : 0]), time:worldTime, hp:player.hp, food:player.food, spawn:spawn.toArray(), fly:player.fly, render:RENDER, zm, ws })); } catch(err) { toast('Não deu pra salvar'); }
 }
 function loadSave(){ try { return JSON.parse(localStorage.getItem(SAVE_KEY)); } catch(e){ return null; } }
 setInterval(saveGame, 15000);
@@ -4312,7 +4363,7 @@ function findSpawn(){
 }
 function startWorld(save, newMode, seedIn){
   resetWorld();
-  if (save) {
+  if (save) { ws = save.ws || null;
     initNoise(save.seed); seedText = save.seedText || String(save.seed); mode = save.mode; worldTime = save.time ?? 0.08; RENDER = save.render || 6;
     const dec = (src, to) => { for (const k in (src || {})) { const a = src[k], m = new Map(); for (let i=0;i<a.length;i+=2) m.set(a[i], a[i+1]); to.set(k, m); } };
     dec(save.edits, dimEdits[0]); dec(save.edits1, dimEdits[1]); dec(save.edits2, dimEdits[2]); soulCd = save.soulCd ?? 20;
@@ -4320,11 +4371,11 @@ function startWorld(save, newMode, seedIn){
     inv = (save.inv || new Array(36).fill(null)).map(s => s && IT[s.id] ? s : null);
     armor = (save.armor || [null,null,null,null]).map(s => s && IT[s.id] ? s : null);
     offhand = save.offhand && IT[save.offhand.id] ? save.offhand : null;
-    player.hp = save.hp ?? 20; player.food = save.food ?? 20; player.fly = !!save.fly; pendingWolves = save.wolves || []; pendingPets = save.pets || []; zm = save.zm || null;
+    player.hp = save.hp ?? 20; player.food = save.food ?? 20; player.fly = !!save.fly; pendingWolves = save.wolves || []; pendingPets = save.pets || []; zm = save.zm || null; ws = save.ws || null;
     spawn.fromArray(save.spawn); player.pos.fromArray(save.pos); player.yaw = save.yaw || 0; player.pitch = save.pitch || 0;
   } else {
     const sd = seedFrom(seedIn ?? ''); const seed = sd === null ? (Math.random()*2**31)|0 : sd; seedText = sd === null ? String(seed) : String(seedIn).trim();
-    initNoise(seed); mode = newMode === 'zombie' ? 'survival' : newMode; zm = newMode === 'zombie' ? zmNew() : null; worldTime = 0.08; player.hp = 20; player.food = 20; player.fly = false;
+    ws = newMode === 'winter' ? wsNew() : null; initNoise(seed); mode = newMode === 'zombie' || newMode === 'winter' ? 'survival' : newMode; zm = newMode === 'zombie' ? zmNew() : null; worldTime = 0.08; player.hp = 20; player.food = 20; player.fly = false;
     inv = new Array(36).fill(null); armor = [null,null,null,null]; offhand = null;
     if (mode === 'creative') [toolId(6,0),toolId(6,3),toolId(7,5),I.BOW,B.PLANKS,B.COBBLE,B.TABLE,B.LOG,I.STEAK].forEach((id,i) => { inv[i] = {id, count:stackOf(id)}; if (IT[id].dur) inv[i].dur = IT[id].dur; });
     const [sx,sz] = findSpawn();
@@ -4334,7 +4385,7 @@ function startWorld(save, newMode, seedIn){
     spawn.set(sx+0.5, y, sz+0.5); player.pos.copy(spawn); player.yaw = 0; player.pitch = 0;
   }
   player.exh = 0; player.poison = 0;
-  if (zm && !save) zmKit(); zmHud();
+  if (zm && !save) zmKit(); if (ws && !save) wsKit(); zmHud(); wsHud();
   buildOffsets(); loadAround();
   player.vel.set(0,0,0); dead = false; sel = 0; spawnT = 2;
   state = 'play';
@@ -4342,7 +4393,7 @@ function startWorld(save, newMode, seedIn){
   updateModeBtn(); $('bDist').textContent = 'Distância: ' + DIST_NAMES[RENDER];
   renderHotbar(); drawStats(); lockPointer();
   $('pauseSeed').textContent = 'Seed do mundo: ' + seedText;
-  toast(zm ? 'Apocalipse Zumbi! Aperte B pra abrir a loja' : mode === 'creative' ? 'Modo Criativo' : 'Bem-vindo ao Blocraft!');
+  toast(ws ? 'Tempestade de Inverno! Fique perto do fogo e sobreviva 10 noites' : zm ? 'Apocalipse Zumbi! Aperte B pra abrir a loja' : mode === 'creative' ? 'Modo Criativo' : 'Bem-vindo ao Blocraft!');
   saveGame();
 }
 let seedText = '', menuCenter = null, menuMode = 'survival';
@@ -4356,7 +4407,7 @@ function showMenu(){
   clearMobs(); clearArrows();
   const s = loadSave();
   $('menuContinue').classList.toggle('hidden', !s);
-  if (s) $('saveInfo').textContent = (s.zm ? 'Apocalipse Zumbi · onda ' + s.zm.wave : s.mode === 'creative' ? 'Criativo' : 'Sobrevivência') + (s.dim === 1 ? ' · no Reino das Nuvens' : s.dim === 2 ? ' · na Dimensão das Almas' : '') + ' · seed ' + (s.seedText || s.seed);
+  if (s) $('saveInfo').textContent = (s.ws ? 'Tempestade de Inverno · noite ' + Math.min(10, s.ws.night) : s.zm ? 'Apocalipse Zumbi · onda ' + s.zm.wave : s.mode === 'creative' ? 'Criativo' : 'Sobrevivência') + (s.dim === 1 ? ' · no Reino das Nuvens' : s.dim === 2 ? ' · na Dimensão das Almas' : '') + ' · seed ' + (s.seedText || s.seed);
   if (!chunks.size) { resetWorld(); initNoise(s ? s.seed : (Math.random()*2**31)|0); const [x,z] = findSpawn(); player.pos.set(x+0.5, heightAt(x,z)+1, z+0.5); }
   menuCenter = player.pos.clone();
 }
@@ -4372,15 +4423,15 @@ applyPix();
 document.querySelectorAll('.mode').forEach(b => b.onclick = () => { menuMode = b.dataset.mode; document.querySelectorAll('.mode').forEach(o => o.classList.toggle('on', o === b)); });
 $('bDice').onclick = () => { $('seedIn').value = String((Math.random()*2**31)|0); };
 const DIST_NAMES = {4:'Perto', 6:'Média', 8:'Longe', 10:'Bem longe'};
-function updateModeBtn(){ $('bMode').textContent = 'Modo: ' + (zm ? 'Apocalipse Zumbi' : mode === 'creative' ? 'Criativo' : 'Sobrevivência'); }
+function updateModeBtn(){ $('bMode').textContent = 'Modo: ' + (ws ? 'Tempestade de Inverno' : zm ? 'Apocalipse Zumbi' : mode === 'creative' ? 'Criativo' : 'Sobrevivência'); }
 $('bContinue').onclick = () => { const s = loadSave(); if (s) startWorld(s); };
 const newWorld = m => { if (loadSave() && !confirm('Criar um mundo novo vai apagar o mundo salvo. Tudo bem?')) return; startWorld(null, m, $('seedIn').value); };
 $('bCreate').onclick = () => newWorld(menuMode);
 $('bResume').onclick = () => lockPointer();
 $('bQuit').onclick = () => { saveGame(); showMenu(); };
 $('bDist').onclick = () => { const o = [4,6,8,10]; RENDER = o[(o.indexOf(RENDER)+1)%o.length]; buildOffsets(); $('bDist').textContent = 'Distância: ' + DIST_NAMES[RENDER]; };
-$('bMode').onclick = () => { if (zm) return; mode = mode === 'creative' ? 'survival' : 'creative'; player.fly = false; updateModeBtn(); drawStats(); renderHotbar(); };
-$('bRespawn').onclick = () => { if (zm) zmRestart();
+$('bMode').onclick = () => { if (zm || ws) return; mode = mode === 'creative' ? 'survival' : 'creative'; player.fly = false; updateModeBtn(); drawStats(); renderHotbar(); };
+$('bRespawn').onclick = () => { if (zm) zmRestart(); if (ws) ws.warmth = 100;
   dead = false; player.hp = 20; player.food = 20; player.poison = 0;
   if (dim !== 0) switchDim(0);
   player.pos.copy(spawn); player.vel.set(0,0,0); if (!chunkReady()) loadAround(); drawStats();
@@ -4398,10 +4449,11 @@ function frame(now){
       gameTime += dt;
       physics(dt);
       if (document.pointerLockElement === canvas) interact(dt); else { hl.visible = false; }
-      updateMobs(dt); spawner(dt); updateArrows(dt); survivalTick(dt); torchFx(dt); updateFx(dt); updateSoul(dt); if (zm) zmTick(dt);
+      updateMobs(dt); spawner(dt); updateArrows(dt); survivalTick(dt); torchFx(dt); updateFx(dt); updateSoul(dt); if (zm) zmTick(dt); if (ws) wsTick(dt);
       worldTime = (worldTime + dt/DAY) % 1;
     }
     updateChunks(); updateDrops(dt); updateParts(dt); updateHand(dt);
+    snowFx(running ? dt : 0);
     camera.position.set(player.pos.x, player.pos.y + EYE + (player.riding ? 0 : Math.abs(Math.sin(bobT))*0.06), player.pos.z);
     camera.rotation.set(player.pitch, player.yaw, 0);
     const fast = ((keys.ControlLeft||keys.ControlRight) && Math.hypot(player.vel.x,player.vel.z) > 5) || (player.riding && Math.hypot(player.riding.vel.x, player.riding.vel.z) > 7);
