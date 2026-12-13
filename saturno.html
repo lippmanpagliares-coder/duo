@@ -414,7 +414,7 @@ function win(){
  if(friends.length)endText.push('Junto com: '+friends.join(', '));
  if(alho.saved){endText.push('FINAL SECRETO: o Marcos o Alho se salvou!');endText.push('(e agora ninguém pode dizer que ele não existe)')}
  else{endText.push('Marcos o Alho tropeçou no caminho e os ventiladores levaram ele.');endText.push('(até hoje ninguém sabe se ele existia mesmo)')}
- endText.push('Depois a Terra explodiu... e o Piloto era um TRAÍRA!');
+ endText.push('O Piloto era um TRAÍRA... mas um monte de Alhos salvou a Terra!');
  endText.push('Tempo na Casa: '+fmtT(timeT));
 }
 
@@ -1043,26 +1043,50 @@ const OUTRO=[
   drawFanShip(W/2,y,1.5,t);
   if(t>3.2)txt('O QUE É AQUILO?!',W/2,26,'#fde68a',12,'center');
  }},
- {d:6.5,txt:'E a nave-ventilador... EXPLODIU A TERRA!',draw(t){
-  ctx.fillStyle='#030712';ctx.fillRect(0,0,W,H);drawStars(t);
-  const ex=t>3.2;
-  if(!ex)drawEarth(150,135,60,t,clamp((t-2)/1.2,0,1));
-  drawFanShip(390,90,1,t);
-  if(t>1&&t<3.4){ctx.strokeStyle=`rgba(255,60,60,${.6+Math.sin(t*40)*.3})`;ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(385,100);ctx.lineTo(160,135);ctx.stroke();ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke()}
-  if(ex){const k=t-3.2;
-   if(k<.6){ctx.fillStyle=`rgba(255,255,255,${1-k/.6})`;ctx.fillRect(0,0,W,H)}
-   ctx.fillStyle='#fb923c';ctx.globalAlpha=clamp(1-k/2.5,0,1);ctx.beginPath();ctx.arc(150,135,20+k*70,0,7);ctx.fill();ctx.globalAlpha=1;
-   for(let i=0;i<26;i++){const a=i*2.4,d=k*(40+(i*13)%60);ctx.fillStyle=i%3?'#22a04a':'#1d4ed8';ctx.save();ctx.translate(150+Math.cos(a)*d,135+Math.sin(a)*d);ctx.rotate(k*(i%5));ctx.fillRect(-4,-3,8+(i%4)*3,6);ctx.restore()}
-   if(k>.4)txt('BOOOOM!',W/2,40,'#fde047',22,'center');
-   ctx.save();ctx.translate(60+k*30,220-k*20);ctx.scale(.35,.35);drawShip(ctx,false,true);ctx.restore();
-  }
- }},
  {d:7.5,txt:'Na cúpula da nave-ventilador... estava o PILOTO! Foi ele que trouxe os ventiladores desde o começo!',draw(t){
   ctx.fillStyle='#030712';ctx.fillRect(0,0,W,H);drawStars(t);
   drawFanShip(W/2,158+Math.sin(t*2)*3,1.75,t,true);
   if(t>1.2)txt('HAHAHA!',W/2+130,120,'#fca5a5',14,'center');
   if(t>2.4)txt('Piloto: "Os ventiladores são MEUS!"',W/2,22,'#fecaca',9,'center');
   if(t>3.6){const s=1+Math.max(0,.3-(t-3.6))*2;ctx.save();ctx.translate(W/2,48);ctx.scale(s,s);txt('O PILOTO ERA UM TRAÍRA!',0,0,Math.sin(t*10)>0?'#ef4444':'#fde047',16,'center');ctx.restore()}
+ }},
+ {d:7.5,txt:'O Piloto começa a carregar o raio pra explodir a Terra... e aí você grita:',draw(t){
+  ctx.fillStyle='#030712';ctx.fillRect(0,0,W,H);drawStars(t);
+  drawEarth(130,135,58,t);
+  drawFanShip(380,100,1.2,t,true);
+  const ch=clamp(t/2.5,0,1),pr=4+ch*14+Math.sin(t*30)*2;
+  ctx.fillStyle=`rgba(255,40,40,${.4+ch*.5})`;ctx.beginPath();ctx.arc(380,122,pr,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(380,122,pr*.4,0,7);ctx.fill();
+  for(let i=0;i<10;i++){const a=i*.63+t*3,d=30-((t*40+i*7)%30);ctx.fillStyle='#fca5a5';ctx.fillRect(380+Math.cos(a)*d,122+Math.sin(a)*d,2,2)}
+  if(t<2.5)txt('CARREGANDO RAIO... '+Math.floor(ch*100)+'%',380,40,'#fca5a5',8,'center');
+  if(t>2.6){shake=Math.max(shake,.35);const s=1+Math.max(0,.25-(t-2.6))*3;ctx.save();ctx.translate(W/2,60);ctx.scale(s,s);
+   txt(alho.saved?'"VOCÊ QUASE MATOU O ALHO!!!"':'"VOCÊ MATOU O ALHO!!!"',0,0,'#fde047',15,'center');ctx.restore();
+   astro(70,230,P.who||'leo',2.4,t*20,false,1)}
+  if(t>4.2){ctx.fillStyle=`rgba(167,139,250,${.25+Math.sin(t*20)*.15})`;ctx.fillRect(0,0,W,H);txt('*tudo começa a tremer*',W/2,90,'#ddd6fe',9,'center')}
+  if(t>5.5)for(let i=0;i<Math.min(30,(t-5.5)*20);i++){const a=i*2.4;astro(W/2+Math.cos(a)*(260-(t-5.5)*60),140+Math.sin(a)*(160-(t-5.5)*40),'marcos',1,t*10+i,true,1)}
+ }},
+ {d:8.5,txt:'Do nada apareceram MILHARES de Alhos! Eles destruíram a nave-ventilador e salvaram a Terra!',draw(t){
+  ctx.fillStyle='#030712';ctx.fillRect(0,0,W,H);drawStars(t);
+  drawEarth(130,135,58,t);
+  const boom=t>4.5,k=t-4.5;
+  if(!boom){drawFanShip(380+R(-1,1)*(t>3?3:0),100,1.2,t,true);
+   if(t>3)for(let i=0;i<6;i++){ctx.fillStyle=i%2?'#fde047':'#fff';ctx.fillRect(380+R(-50,50),100+R(-40,40),3,3)}}
+  else{
+   if(k<.5){ctx.fillStyle=`rgba(255,255,255,${1-k/.5})`;ctx.fillRect(0,0,W,H)}
+   ctx.globalAlpha=clamp(1-k/1.1,0,1);ctx.fillStyle='#fb923c';ctx.beginPath();ctx.arc(380,100,20+k*45,0,7);ctx.fill();ctx.globalAlpha=1;
+   for(let i=0;i<18;i++){const a=i*2.1,d=k*(50+(i*11)%50);ctx.fillStyle=i%3?'#d1d5db':'#60a5fa';ctx.save();ctx.translate(380+Math.cos(a)*d,100+Math.sin(a)*d);ctx.rotate(k*(i%4));ctx.fillRect(-4,-2,9,4);ctx.restore()}
+   if(k>.3)txt('BOOOOM!',380,40,'#fde047',18,'center');
+   // o Piloto voa pra longe girando
+   ctx.save();ctx.translate(380+k*70,100-k*45);ctx.rotate(k*8);ctx.scale(1.4,1.4);drawCrew(ctx,0,0,EXTRA.pil,0,false,1,1);ctx.restore();
+   if(k>.6&&k<3)txt('nãããããão!',430+k*40,70-k*30,'#fca5a5',8,'center');
+  }
+  // os Alhos voando: primeiro pra nave, depois em volta da Terra comemorando
+  for(let i=0;i<40;i++){
+   let x,y;
+   if(!boom){const p=clamp(t/4.2-(i%10)*.04,0,1),a=i*2.4,sx=W/2+Math.cos(a)*300,sy=140+Math.sin(a)*200;x=sx+(380+Math.cos(i)*30-sx)*p;y=sy+(100+Math.sin(i)*30-sy)*p}
+   else{const a=i/40*Math.PI*2+t*1.2,rr=78+Math.sin(t*4+i)*6;x=130+Math.cos(a)*rr;y=135+Math.sin(a)*rr*.85}
+   astro(x,y+8,'marcos',1,t*12+i,true,1);
+  }
+  if(boom&&k>1.4){txt('EU EXISTO!',130,30,'#c4b5fd',12,'center');txt('A TERRA ESTÁ SALVA!',W/2+60,215,'#86efac',13,'center')}
  }},
  {d:5,txt:'FIM... ou não?',draw(t){
   ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);drawStars(t);
@@ -1078,7 +1102,13 @@ function drawOutro(t){
  const tx=typeof s.txt==='function'?s.txt():s.txt;wrap(tx.slice(0,Math.floor(outT*40)),W/2,H-30,440,11,'#f1f5f9',9);
  txt((outI+1)+'/'+OUTRO.length+'  ·  '+(isTouch?'toque: próxima':'ENTER: próxima'),W-8,12,'#64748b',6,'right');
 }
-function outroNext(){if(outI<OUTRO.length-1){outI++;outT=0;if(outI===4)setTimeout(()=>{if(state==='outro'&&outI===4){sfx.jump();shake=1}},3200);if(outI===5)say('Hahaha! Os ventiladores são meus!',{pitch:.6,rate:1,cut:true})}else{state='win'}}
+function outroNext(){
+ if(outI>=OUTRO.length-1){state='win';return}
+ outI++;outT=0;const me=outI,later=(s,fn)=>setTimeout(()=>{if(state==='outro'&&outI===me)fn()},s*1000);
+ if(me===4)say('Hahaha! Os ventiladores são meus!',{pitch:.6,rate:1,cut:true});
+ if(me===5){later(2.6,()=>{say(alho.saved?'Você quase matou o Alho!':'Você matou o Alho!',{pitch:1.2,rate:1.1,cut:true});sfx.jump()});later(4.2,()=>{noise(2.5,.25,90,0,'lowpass');beep(50,2.5,'sawtooth',.08,30)})}
+ if(me===6){later(.5,()=>say('Eu existo! Eu existo! Eu existo!',{pitch:1.5,rate:1.3}));later(4.5,()=>{sfx.jump();noise(1.5,.3,200,0,'lowpass');shake=1});later(6,()=>sfx.win())}
+}
 
 // ================== CONTROLES ==================
 let isTouch=('ontouchstart' in window);
