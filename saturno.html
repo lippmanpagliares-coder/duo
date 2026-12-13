@@ -602,7 +602,8 @@ function render3D(t){
     const ti=iy*img.w+ix,o=ti*4;if(img.px[o+3]<150)continue;
     let fl=0;if(FL){const syy=(y-hor)/HALF,q=cx*cx+syy*syy*.9;fl=q<.16?FL:q<.42?FL*(.42-q)/.26:0;fl*=att}
     const e=img.em[ti]/255*1.5*emk;
-    const R_=img.px[o]*(litR+fl+amb+e),G_=img.px[o+1]*(litG+fl*.95+amb+e),B_=img.px[o+2]*(litB+fl*.85+amb*1.05+e);
+    const lr=Math.min(1.15,litR+fl+amb),lg=Math.min(1.15,litG+fl*.95+amb),lb=Math.min(1.2,litB+fl*.85+amb*1.05);
+    const R_=img.px[o]*(lr+e),G_=img.px[o+1]*(lg+e),B_=img.px[o+2]*(lb+e);
     vbuf[y*RW+x]=0xff000000|((B_>255?255:B_)<<16)|((G_>255?255:G_)<<8)|(R_>255?255:R_);
    }
   }
