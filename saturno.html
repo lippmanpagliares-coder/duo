@@ -162,8 +162,8 @@ function newGame(who){
  const hc=roomCenter(R_PAD);shipX=hc.x;shipY=hc.y;
  trail=[];for(let i=0;i<80;i++)trail.push({x:P.x,y:P.y-40+i*.5});
  crew=CREW.filter(c=>c.id!==who).map((c,i)=>({id:c.id,x:P.x-8+i*8,y:P.y-20,state:'follow',warnCd:R(6,10)}));
- MONS=[mkFan(roomCenter(R_SHOP),7,0,0)];
- [[9,1,40],[2,0,85],[6,1,130],[4,0,175]].forEach(([ri,type,at])=>MONS.push(mkFan(randFloorIn(ri,2),1e9,type,at)));
+ MONS=[mkFan(roomCenter(R_SHOP),7,0,0),mkFan(randFloorIn(1,2),12,1,0),mkFan(randFloorIn(10,2),18,0,0)];
+ [[9,1,30],[2,0,55],[6,1,80],[4,0,105],[3,1,130],[0,0,155],[5,1,180],[9,0,205]].forEach(([ri,type,at])=>MONS.push(mkFan(randFloorIn(ri,2),1e9,type,at)));
  // lá fora: MUITOS ventiladores rápidos
  for(let k=0;k<9;k++){let p;do{p=randFloorIn(R_OUT,1)}while(p.x<80*T);const f=mkFan(p,R(1,5),k%3===0?1:0,0);f.out=true;MONS.push(f)}
  // sinalizadores lá fora: cada um faz o socorro chegar mais rápido
@@ -303,6 +303,9 @@ function update(dt){
  if(!rescued){rescueT-=dt;if(rescueT<=0){rescued=true;rescuedAt=timeT;sfx.ship();shake=.6;msg('O SOCORRO CHEGOU! Corram para a Pista de Pouso!','#86efac',6);say('O socorro chegou! Corram para a pista de pouso!',{rate:1.1});MONS.forEach(m=>{if(m.grace>0)m.grace=.5;m.frenzy=R(.5,4)});
   // o CHEFÃO aparece: ventilador de teto gigante
   const b=mkFan(roomCenter(R_SHOP),3,2,0);b.boss=true;MONS.push(b);
+  // mais ventiladores guardando o caminho até a nave
+  [[6,31],[14,31],[10,37],[15,41],[24,31]].forEach(([x,y],k)=>{const f=mkFan({x:x*T+8,y:y*T+8},1+k*.4,k%2,0);f.state='patrol';MONS.push(f)});
+  msg('Mais ventiladores apareceram perto da Pista de Pouso!','#fca5a5',5);
   setTimeout(()=>{if(state!=='play')return;msg('Um VENTILADOR DE TETO GIGANTE desceu na Oficina!','#f87171',6);sfx.growl(0);shake=.5;if(crew.some(c=>c.id==='marcos'&&c.state==='follow'))setTimeout(()=>msg('Marcos o Alho: "Isso aí é um ventilador DE TETO?!"','#ede9fe',4),1500)},2500)}}
  // a cena do Alho
  updateAlho(dt);
