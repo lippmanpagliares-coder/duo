@@ -774,6 +774,21 @@ const gemI = (c,d,l) => pix(P => { for (let y=3;y<=13;y++) { const hw = y<=5 ? 3
 const lumpI = (c,d,l,spots) => pix(P => { ell(P,7.5,8,5.5,4.5,c,d,l); if (spots) for (const [x,y] of [[5,7],[9,9],[8,6],[6,10]]) P(x,y,spots); });
 const ingotI = (c,d,l) => pix(P => { for (let y=5;y<=11;y++) for (let x=1+(11-y)*0; x<15; x++) { const xi = y<=6 ? (x>=3+ (6-y) && x<=12-(6-y)) : (x>=2 && x<=13); if (!xi) continue; P(x,y, y<=6 ? l : (y===11 ? d : c)); } });
 const meatI = (c,d,fat,bone) => pix(P => { ell(P,8.5,8.5,5.5,4.5,c,d,c); for (let x=5;x<=11;x++) P(x,7+((x>>1)&1),fat); if (bone) { P(2,13,'#f2eee0'); P(3,12,'#f2eee0'); P(4,11,'#f2eee0'); P(1,13,'#f2eee0'); P(2,14,'#f2eee0'); } });
+// desenhos novos da espada e da picareta, e uma passada que da contorno, brilho e sombra em todos os itens
+const lightHex = (h, f) => { const [r,g,b] = hexRgb(h); return '#' + [r,g,b].map(v => Math.min(255, Math.round(v + (255-v)*f)).toString(16).padStart(2,'0')).join(''); };
+const SPR_SWORD = ['.............lll','............lccd','...........lccd.','..........lccd..','.........lccd...','........lccd....','.......lccd.....','......lccd......','..gg.lccd.......','..gddccd........','...gdcd.........','...hsddg........','..hs..gg........','.hs.............','ee..............','e...............'];
+const SPR_PICK = ['................','....llllll......','..lllccccccd....','.lccdddddcccd...','.lcd.....hsdcd..','.cd.....hs..dcd.','.cd....hs....dd.','.d....hs.....d..','.....hs.........','....hs..........','...hs...........','..hs............','.hs.............','hs..............','................','................'];
+function sprIcon(spr, c, d){ const l = lightHex(c, 0.45), map = {l, c, d, g:d, h:STK2, s:STK, e:'#5a3a1e'};
+  return pix(P => spr.forEach((row, y) => [...row].forEach((ch, x) => { if (map[ch]) P(x, y, map[ch]); }))); }
+function polishIcon(cv){ const g = cv.getContext('2d'), im = g.getImageData(0,0,16,16), px = im.data, A = new Uint8Array(256);
+  for (let i=0;i<256;i++) A[i] = px[i*4+3] > 100 ? 1 : 0;
+  const a = (x,y) => x < 0 || y < 0 || x > 15 || y > 15 ? 0 : A[y*16+x];
+  for (let y=0;y<16;y++) for (let x=0;x<16;x++) { const k = (y*16+x)*4;
+    if (A[y*16+x]) { const f = (!a(x,y-1) || !a(x-1,y)) ? 1.16 : (!a(x,y+1) || !a(x+1,y)) ? 0.84 : 1;
+      if (f !== 1) for (let ch=0; ch<3; ch++) px[k+ch] = Math.min(255, px[k+ch]*f + (f > 1 ? 10 : 0)); }
+    else if (a(x-1,y) || a(x+1,y) || a(x,y-1) || a(x,y+1)) { px[k] = 52; px[k+1] = 44; px[k+2] = 72; px[k+3] = 190; } }
+  g.putImageData(im, 0, 0); }
+function polishIcons(){ for (const k in ICON_CANVAS) { const id = +k; if (id < 100 || !ICON_CANVAS[k] || ICON_CANVAS[k].width !== 16) continue; polishIcon(ICON_CANVAS[k]); ICONS[id] = ICON_CANVAS[k].toDataURL(); } }
 function makeItemIcons(){
   const set = (id, c) => { ICON_CANVAS[id] = c; ICONS[id] = c.toDataURL(); };
   set(I.STICK, pix(P => stick(P,3,12,11)));
@@ -834,7 +849,7 @@ function makeItemIcons(){
   ARMAT.forEach((a, mi) => ARPIECE.forEach((p, pi) => set(armorId(mi,pi), pix(P => ARSHAPE[pi].forEach((row,y) => [...row].forEach((ch,x) => { if (ch !== '.') P(x,y, ch === 'c' ? a.c : ch === 'd' ? a.d : a.l); }))))));
   ARPIECE.forEach((p, pi) => { const c = pix(P => ARSHAPE[pi].forEach((row,y) => [...row].forEach((ch,x) => { if (ch !== '.') P(x,y, ch === 'd' ? '#9a9cb4' : '#c8cae0'); })));
     ARMOR_EMPTY[pi] = c.toDataURL(); });
-  TIERS.forEach((t, ti) => TYPES.forEach((ty, ki) => set(toolId(ti,ki), toolIcon(ty.k, ti))));
+  TIERS.forEach((t, ti) => TYPES.forEach((ty, ki) => set(toolId(ti,ki), ty.k === 'sword' ? sprIcon(SPR_SWORD, t.c, t.d) : ty.k === 'pick' ? sprIcon(SPR_PICK, t.c, t.d) : toolIcon(ty.k, ti))));
 }
 for (let id=1; id<100; id++) { const b = IT[id]; if (!b || id === B.WATER) continue; let c;
   if (b.flat) { c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
@@ -4640,6 +4655,7 @@ function frame(now){
   }
   renderWorld();
 }
+polishIcons(); document.querySelectorAll('img.pi').forEach(im => { const k = {pick:toolId(6,0), bow:I.BOW, sword:toolId(2,3)}[im.dataset.pi]; if (k && ICONS[k]) im.src = ICONS[k]; });
 showMenu();
 requestAnimationFrame(frame);
 </script>
