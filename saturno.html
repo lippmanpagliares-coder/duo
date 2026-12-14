@@ -876,16 +876,67 @@ function drawSaturn(x,y,r){
  ctx.restore();
 }
 function fanAt(x,y,sc,t,hunt,type=0,walk=false){ctx.save();ctx.translate(x,y);ctx.scale(sc,sc);drawFanArt(ctx,t,t*(hunt?25:5),type,hunt,false,walk);ctx.restore()}
+// ===== MENU INICIAL =====
+let menuSel=0,menuPanel=null;
+const MENU=[{l:'JOGAR',a:()=>{state='select'}},{l:'COMO JOGAR',a:()=>{menuPanel='how'}},{l:'TRIPULAÇÃO',a:()=>{menuPanel='crew'}}];
+function menuRect(i){return{x:58,y:122+i*27,w:150,h:21}}
+function menuActivate(i){sfx.click();MENU[i].a()}
 function drawTitle(t){
+ const bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#04060f');bg.addColorStop(.6,'#140c2a');bg.addColorStop(1,'#2a1630');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
  drawStars(t);
- drawSaturn(390,62,32);
- const hunt=Math.sin(t*.6)>.5;fanAt(90,150,2.2,t,hunt,0,false);fanAt(140,160,1.6,t+1,hunt,1,false);
- txt('INCIDENTE DE',W/2+30,112,'#e2e8f0',14,'center');
- txt('SATURNO',W/2+30,144,'#f59e0b',30,'center');
- txt('— 2017 —',W/2+30,162,'#fbbf24',10,'center');
- wrap('Seis tripulantes. Uma base nova em Saturno. E muitos ventiladores.',W/2,192,380,11,'#cbd5e1',8);
- if(Math.sin(t*3)>-.3)txt(isTouch?'toque para começar':'ENTER / clique para começar',W/2,234,'#fff',9,'center');
- txt('com som fica mais legal',W/2,250,'#64748b',6,'center');
+ // Saturno grande com brilho
+ const gl=ctx.createRadialGradient(385,72,20,385,72,90);gl.addColorStop(0,'rgba(255,200,120,.18)');gl.addColorStop(1,'rgba(255,200,120,0)');ctx.fillStyle=gl;ctx.fillRect(280,0,200,170);
+ drawSaturn(385,72,40);
+ // chão da lua
+ ctx.fillStyle='#3b3a44';ctx.beginPath();ctx.moveTo(0,222);for(let x=0;x<=W;x+=16)ctx.lineTo(x,220+Math.sin(x*.04)*3);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.fill();
+ ctx.fillStyle='#2e2d36';[[60,240,16],[300,250,12],[440,236,10],[180,258,9]].forEach(([x,y,r])=>{ctx.beginPath();ctx.ellipse(x,y,r,r*.3,0,0,7);ctx.fill()});
+ // a Casa ao fundo, com janelas acesas
+ ctx.fillStyle='#5b6170';ctx.beginPath();ctx.arc(250,221,20,Math.PI,0);ctx.fill();ctx.fillRect(272,204,40,17);ctx.beginPath();ctx.arc(330,221,14,Math.PI,0);ctx.fill();ctx.fillRect(318,190,2,18);
+ ctx.fillStyle=Math.sin(t*2)>-.8?'#fde68a':'#a16207';ctx.fillRect(244,210,6,4);ctx.fillRect(278,209,6,4);ctx.fillRect(292,209,6,4);ctx.fillStyle='#ef4444';if(Math.sin(t*4)>0)ctx.fillRect(317,188,4,3);
+ // tripulação e os ventiladores chegando
+ ['miguel','pedro','leo','marcos'].forEach((id,i)=>{const scared=Math.sin(t*1.3)>.6;astro(262+i*20+(scared?R(-.5,.5):0),246,id,1.4,t*8,false,-1)});
+ for(let i=0;i<3;i++){const x=W+30-((t*14+i*70)%170),hop=Math.abs(Math.sin(t*6+i))*3;fanAt(x,250-hop,1.05,t+i,Math.sin(t*.7+i)>.3,i%2,true)}
+ // título
+ ctx.save();ctx.shadowColor='rgba(245,158,11,.7)';ctx.shadowBlur=14;
+ txt('INCIDENTE DE',133,46,'#e2e8f0',13,'center');
+ const fl=Math.sin(t*23)>.97?.4:1;ctx.globalAlpha=fl;
+ ctx.font='bold 36px monospace';ctx.textAlign='center';const tg=ctx.createLinearGradient(0,56,0,90);tg.addColorStop(0,'#fde68a');tg.addColorStop(.5,'#f59e0b');tg.addColorStop(1,'#b45309');
+ ctx.fillStyle='#000';ctx.fillText('SATURNO',135,88);ctx.fillStyle=tg;ctx.fillText('SATURNO',133,86);
+ ctx.restore();
+ txt('— 2017 —',133,103,'#fbbf24',9,'center');
+ // botões
+ MENU.forEach((b,i)=>{const r=menuRect(i),on=i===menuSel;
+  ctx.fillStyle=on?'rgba(245,158,11,.22)':'rgba(15,23,42,.75)';ctx.beginPath();ctx.roundRect?ctx.roundRect(r.x,r.y,r.w,r.h,5):ctx.rect(r.x,r.y,r.w,r.h);ctx.fill();
+  ctx.strokeStyle=on?'#f59e0b':'#334155';ctx.lineWidth=on?1.5:1;ctx.stroke();
+  txt(b.l,r.x+r.w/2+(on?4:0),r.y+14,on?'#fde68a':'#cbd5e1',10,'center');
+  if(on){ctx.save();ctx.translate(r.x+14,r.y+r.h/2);ctx.rotate(t*8);ctx.fillStyle='#93c5fd';for(let k=0;k<3;k++){ctx.rotate(2.094);ctx.beginPath();ctx.ellipse(3,0,3.4,1.6,0,0,7);ctx.fill()}ctx.restore();ctx.fillStyle='#e5e7eb';ctx.beginPath();ctx.arc(r.x+14,r.y+r.h/2,1.3,0,7);ctx.fill()}
+ });
+ txt(isTouch?'toque numa opção':'↑ ↓ escolhe · ENTER confirma',133,212,'#94a3b8',7,'center');
+ txt('🔊 com som fica mais legal',W-8,H-6,'#64748b',6,'right');
+ if(menuPanel)drawMenuPanel(t);
+}
+function drawMenuPanel(t){
+ ctx.fillStyle='rgba(2,6,23,.88)';ctx.fillRect(0,0,W,H);
+ ctx.fillStyle='#0f172a';ctx.strokeStyle='#f59e0b';ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect?ctx.roundRect(24,16,W-48,H-32,8):ctx.rect(24,16,W-48,H-32);ctx.fill();ctx.stroke();
+ if(menuPanel==='how'){
+  txt('COMO JOGAR',W/2,36,'#fde68a',13,'center');
+  const L=[
+   ['#86efac','Objetivo: sobreviver até o socorro chegar e fugir na nave até a Cabine.'],
+   ['#e5e7eb',isTouch?'Joystick esquerdo: andar · arrastar na direita: olhar · CORRE: correr':'WASD: andar · mouse (clique) ou ← →: olhar · SHIFT: correr'],
+   ['#e5e7eb',isTouch?'E: esconder / desligar tomada · LUZ: lanterna · MAPA: mapa':'E: esconder no armário / desligar tomada · F: lanterna · M: mapa'],
+   ['#fca5a5','Se um ventilador te VER entrando no armário... ele abre o armário.'],
+   ['#fde047','Tomadas: desligue pra deixar os ventiladores lentos por 25s.'],
+   ['#fda4af','Lá fora tem sinalizadores: o socorro chega 40s mais cedo.'],
+   ['#93c5fd','Seus amigos avisam de que lado o ventilador está.'],
+   ['#c4b5fd','Segredo: chegue na nave sem NENHUM ventilador te ver depois que o socorro chegar...']];
+  L.forEach(([c,s],i)=>wrap(s,W/2,60+i*21,400,9,c,8));
+ }else{
+  txt('TRIPULAÇÃO',W/2,36,'#fde68a',13,'center');
+  const C=[['miguel','Silencioso'],['pedro','Atleta'],['leo','Navegador'],['marcos','existe? ninguém sabe'],['cmd','os tiros voltaram nele'],['pil','?????']];
+  C.forEach(([id,d],i)=>{const x=72+i*67,c=crewById(id);astro(x,122,id,2.6,t*6,false,1);txt(c.name,x,140,c.trim,i>3?7:7,'center');wrap(d,x,154,62,9,'#94a3b8',6)});
+  wrap('Seis tripulantes foram pra Saturno em 2017. Nem todos voltaram. E um deles não é o que parece...',W/2,196,400,10,'#cbd5e1',8);
+ }
+ if(Math.sin(t*4)>-.3)txt(isTouch?'toque para voltar':'ENTER / ESC para voltar',W/2,H-26,'#fff',8,'center');
 }
 function selRect(i){const w=124,gap=14,x0=(W-(w*3+gap*2))/2;return{x:x0+i*(w+gap),y:56,w,h:150}}
 function drawSelect(t){
@@ -1166,7 +1217,7 @@ function drawTouch(){
 function toLogical(cx,cy){const r=cv.getBoundingClientRect();return{x:(cx-r.left)/r.width*W,y:(cy-r.top)/r.height*H}}
 function tapAt(x,y){
  audio();
- if(state==='title'){state='select';sfx.click();return}
+ if(state==='title'){if(menuPanel){menuPanel=null;sfx.click();return}for(let i=0;i<MENU.length;i++){const r=menuRect(i);if(x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h){menuSel=i;menuActivate(i);return}}return}
  if(state==='intro'){introNext();return}
  if(state==='outro'){outroNext();return}
  if(state==='select'){for(let i=0;i<PLAYABLE.length;i++){const r=selRect(i);if(x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h){if(selIdx===i||isTouch){selIdx=i;sfx.click();newGame(PLAYABLE[i].id)}else{selIdx=i;sfx.click()}return}}return}
@@ -1189,18 +1240,19 @@ function tend(e){for(const tc of e.changedTouches){if(tc.identifier===joy.id){jo
 cv.addEventListener('touchend',tend);cv.addEventListener('touchcancel',tend);
 cv.addEventListener('mousedown',e=>{if(isTouch&&e.sourceCapabilities&&e.sourceCapabilities.firesTouchEvents)return;audio();const p=toLogical(e.clientX,e.clientY);if(state!=='play')tapAt(p.x,p.y);else if(document.pointerLockElement!==cv){try{cv.requestPointerLock()}catch(_){}mouse.drag=true;mouse.lx=e.clientX}});
 addEventListener('mouseup',()=>{mouse.drag=false});
-cv.addEventListener('mousemove',e=>{if(state!=='play')return;if(document.pointerLockElement===cv)lookDX+=e.movementX;else if(mouse.drag){lookDX+=(e.clientX-mouse.lx)*1.5;mouse.lx=e.clientX}});
+cv.addEventListener('mousemove',e=>{if(state==='title'&&!menuPanel){const p=toLogical(e.clientX,e.clientY);for(let i=0;i<MENU.length;i++){const r=menuRect(i);if(p.x>=r.x&&p.x<=r.x+r.w&&p.y>=r.y&&p.y<=r.y+r.h&&menuSel!==i){menuSel=i}}}if(state!=='play')return;if(document.pointerLockElement===cv)lookDX+=e.movementX;else if(mouse.drag){lookDX+=(e.clientX-mouse.lx)*1.5;mouse.lx=e.clientX}});
 addEventListener('keydown',e=>{
  audio();keys[e.code]=true;
  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Tab'].includes(e.code))e.preventDefault();
  const go=e.code==='Enter'||e.code==='Space';
- if(state==='title'&&go){state='select';sfx.click();return}
+ if(state==='title'){if(menuPanel){if(go||e.code==='Escape'){menuPanel=null;sfx.click()}return}if(e.code==='ArrowUp'||e.code==='KeyW'){menuSel=(menuSel+MENU.length-1)%MENU.length;sfx.click()}if(e.code==='ArrowDown'||e.code==='KeyS'){menuSel=(menuSel+1)%MENU.length;sfx.click()}if(go)menuActivate(menuSel);return}
  if(state==='intro'){if(go)introNext();return}
  if(state==='outro'){if(go)outroNext();return}
  if(state==='select'){
   if(e.code==='ArrowLeft'||e.code==='KeyA'){selIdx=(selIdx+PLAYABLE.length-1)%PLAYABLE.length;sfx.click()}
   if(e.code==='ArrowRight'||e.code==='KeyD'){selIdx=(selIdx+1)%PLAYABLE.length;sfx.click()}
   if(go)newGame(PLAYABLE[selIdx].id);
+  if(e.code==='Escape'){state='title';sfx.click()}
   return;
  }
  if((state==='dead'||state==='win')&&go){state='select';return}
