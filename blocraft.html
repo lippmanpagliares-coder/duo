@@ -64,6 +64,15 @@ body.fast #vig{display:none}
 .btn.big{font-size:21px;padding:14px 30px}
 #saveInfo{font-size:13px;font-weight:800;color:#8a8fb0;margin-top:2px}
 .modePick{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.modePick .mode{min-width:150px}
+.mainBtns{display:flex;flex-direction:column;gap:10px;align-items:stretch;max-width:360px;margin:14px auto 6px}.mainBtns .btn{justify-content:center;margin:0}
+#addonCount{font-size:13px;background:#fff4;border-radius:8px;padding:2px 8px;margin-left:6px}#addonCount:empty{display:none}
+.paneHead{display:flex;align-items:center;gap:10px;margin:2px 0 10px}.paneHead h2{margin:0;flex:1;text-align:center;padding-right:84px}
+#addonList{display:flex;flex-direction:column;gap:8px;margin:8px 0}
+.addon{display:flex;align-items:center;gap:12px;border:3px solid #e3e5f5;background:#f6f7ff;border-radius:14px;padding:8px 12px;cursor:pointer;text-align:left;box-shadow:3px 3px 0 #0002}
+.addon:hover{border-color:#c8cbef}.addon img{width:36px;height:36px;image-rendering:pixelated}.addon div{flex:1;display:flex;flex-direction:column}
+.addon b{font-size:16px}.addon small{font-size:12px;font-weight:700;color:#9a9ebf}
+.addon .tog{font-weight:700;font-size:13px;padding:6px 10px;border-radius:10px;background:#e3e5f5;color:#8a8eb0;min-width:96px;text-align:center}
+.addon.on{border-color:#7ad08a;background:#effbf1}.addon.on .tog{background:#5ac46e;color:#fff}
 .mode{font:inherit;flex:1;max-width:210px;border:3px solid #e3e5f5;background:#f6f7ff;border-radius:16px;padding:10px 6px;cursor:pointer;font-size:26px;display:flex;flex-direction:column;align-items:center;color:#5a5f9a;transition:transform .1s}
 .mode b{font-size:16px}.mode small{font-size:12px;font-weight:700;color:#9a9ebf}
 .mode:hover{transform:translateY(-2px)}.mode.on{border-color:#ff8fb3;background:#fff0f6;color:#e85a87}
@@ -200,11 +209,19 @@ img,.pi{image-rendering:pixelated}
     <div id="logo"></div>
     <div id="tagline">explore, minere, crie e sobreviva</div>
     <div class="card" id="menuCard">
+      <div id="paneMain">
       <div id="menuContinue" class="hidden">
         <button class="btn pink big" id="bContinue"><img class="pi" data-pi="play">Continuar meu mundo</button>
         <div id="saveInfo"></div>
       </div>
-      <h2 style="margin:14px 0 8px">Novo mundo</h2>
+      <div class="mainBtns">
+        <button class="btn big" id="bNewW"><img class="pi" data-pi="grass">Novo mundo</button>
+        <button class="btn blue big" id="bAddons"><img class="pi" data-pi="chest">Add-ons <span id="addonCount"></span></button>
+        <button class="btn pink" id="bSkinM">Minha Skin</button>
+      </div>
+      </div>
+      <div id="paneNew" class="hidden">
+      <div class="paneHead"><button class="btn small" data-back>Voltar</button><h2>Novo mundo</h2></div>
       <div class="modePick">
         <button class="mode on" data-mode="survival"><img class="pi" data-pi="pick"><b>Sobrevivência</b><small>vida, fome e monstros</small></button>
         <button class="mode" data-mode="creative"><img class="pi" data-pi="crystal"><b>Criativo</b><small>todos os blocos e voar</small></button>
@@ -219,8 +236,14 @@ img,.pi{image-rendering:pixelated}
       </div>
       <div id="seedRow"><label for="seedIn"><img class="pi" data-pi="sapling">Seed</label><input id="seedIn" maxlength="24" placeholder="deixe vazio pra sortear" autocomplete="off" spellcheck="false"><button class="btn blue small" id="bDice" title="Sortear seed"><img class="pi" data-pi="dice" style="margin:0"></button></div>
       <p class="hint">A mesma seed sempre cria o mesmo mundo. Pode ser número ou palavra!</p>
+      <p class="hint" id="addonHint">Quer mais modos? Ative em <b>Add-ons</b> no menu.</p>
       <button class="btn big" id="bCreate"><img class="pi" data-pi="grass">Criar mundo</button>
-      <button class="btn pink" id="bSkinM">Minha Skin</button>
+      </div>
+      <div id="paneAddons" class="hidden">
+      <div class="paneHead"><button class="btn small" data-back>Voltar</button><h2>Add-ons</h2></div>
+      <p class="hint" style="margin-top:0">Ative os modos que você quer jogar. Eles aparecem em <b>Novo mundo</b>.</p>
+      <div id="addonList"></div>
+      </div>
       <details id="ctrls"><summary><img class="pi" data-pi="bow">Controles e dicas</summary>
         <div class="keys">
           <span><b>WASD</b> andar</span><span><b>Mouse</b> olhar</span>
@@ -4921,6 +4944,7 @@ function seedFrom(txt){
   let h = 5381; for (const ch of txt) h = (Math.imul(h, 33) + ch.codePointAt(0)) | 0; return h;
 }
 function showMenu(){
+  if ($('paneMain')) showPane('Main');
   state = 'menu'; $('menu').classList.remove('hidden'); $('hud').classList.add('hidden'); $('pause').classList.add('hidden');
   clearMobs(); clearArrows();
   const s = loadSave();
@@ -4995,6 +5019,22 @@ function frame(now){
   renderWorld();
 }
 polishIcons(); document.querySelectorAll('img.pi').forEach(im => { const k = {pick:toolId(6,0), bow:I.BOW, sword:toolId(2,3)}[im.dataset.pi]; if (k && ICONS[k]) im.src = ICONS[k]; });
+// add-ons: os modos extras so aparecem em Novo mundo se estiverem ativados
+const ADDON_MODES = ['zombie','winter','devour','lava','island','forest','caves','maze'];
+let addons = []; try { addons = (JSON.parse(localStorage.getItem('blocraft_addons')) || []).filter(m => ADDON_MODES.includes(m)); } catch (e) {}
+function applyAddons(){
+  document.querySelectorAll('.modePick .mode').forEach(b => { if (ADDON_MODES.includes(b.dataset.mode)) b.classList.toggle('hidden', !addons.includes(b.dataset.mode)); });
+  if (ADDON_MODES.includes(menuMode) && !addons.includes(menuMode)) { menuMode = 'survival'; document.querySelectorAll('.modePick .mode').forEach(o => o.classList.toggle('on', o.dataset.mode === 'survival')); }
+  $('addonCount').textContent = addons.length ? addons.length + (addons.length > 1 ? ' ativos' : ' ativo') : '';
+  $('addonHint').classList.toggle('hidden', addons.length > 0);
+  $('addonList').innerHTML = ADDON_MODES.map(m => { const b = document.querySelector('.modePick [data-mode="' + m + '"]'), on = addons.includes(m);
+    return `<div class="addon${on ? ' on' : ''}" data-addon="${m}"><img src="${b.querySelector('img').src}"><div><b>${b.querySelector('b').textContent}</b><small>${b.querySelector('small').textContent}</small></div><span class="tog">${on ? 'Ativado' : 'Desativado'}</span></div>`; }).join('');
+  document.querySelectorAll('.addon').forEach(el => el.onclick = () => { const m = el.dataset.addon; addons = addons.includes(m) ? addons.filter(x => x !== m) : ADDON_MODES.filter(x => x === m || addons.includes(x));
+    localStorage.setItem('blocraft_addons', JSON.stringify(addons)); sfx.click(); applyAddons(); }); }
+function showPane(p){ for (const k of ['Main','New','Addons']) $('pane' + k).classList.toggle('hidden', k !== p); $('ctrls').classList.toggle('hidden', p !== 'Main'); $('menuCard').scrollTop = 0; }
+$('bNewW').onclick = () => { sfx.click(); showPane('New'); }; $('bAddons').onclick = () => { sfx.click(); showPane('Addons'); };
+document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => { sfx.click(); showPane('Main'); });
+applyAddons();
 showMenu();
 requestAnimationFrame(frame);
 </script>
