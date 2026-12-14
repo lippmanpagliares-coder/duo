@@ -212,6 +212,7 @@ img,.pi{image-rendering:pixelated}
         <button class="mode" data-mode="devour"><img class="pi" data-pi="eye"><b>Devorador do Céu</b><small>derrote a nuvem gigante</small></button>
         <button class="mode" data-mode="lava"><img class="pi" data-pi="lava"><b>Chão é Lava</b><small>a lava sobe, construa pra cima</small></button>
         <button class="mode" data-mode="island"><img class="pi" data-pi="island"><b>Ilha Deserta</b><small>comece sem nada e seja resgatado</small></button>
+        <button class="mode" data-mode="forest"><img class="pi" data-pi="forest"><b>Floresta Sombria</b><small>40 noites, fogueira e o Raizudo</small></button>
         <button class="mode" data-mode="maze"><img class="pi" data-pi="maze"><b>Labirinto Amarelo</b><small>ache a saída e fuja do zumbido</small></button>
         <button class="mode" data-mode="zombie"><img class="pi" data-pi="sword"><b>Apocalipse Zumbi</b><small>ondas de zumbis e loja</small></button>
       </div>
@@ -962,7 +963,7 @@ const PI = {
   play: bitmap(['a....','aaa..','aaaaa','aaa..','a....'].map(r => r), {a:'#ffffff'}, '#0005'),
   dice: bitmap(['wwwwwww','wkwwwkw','wwwwwww','wwwkwww','wwwwwww','wkwwwkw','wwwwwww'], {w:'#ffffff', k:'#3a3f6a'}, '#3a3f6a'),
   sapling: bitmap(['..ll...','.llgl..','..lgll.','...g...','...g...','.ddddd.'], {l:'#7cc887', g:'#4f9c5a', d:'#a8784e'}, '#2a4a2a'),
-  pick: ICONS[toolId(6,0)], crystal: ICONS[I.CRYSTAL], grass: ICONS[B.GRASS], bow: ICONS[I.BOW], chest: ICONS[B.CHEST], snow: ICONS[B.SNOW], eye: ICONS[I.SAPPHIRE], lava: ICONS[B.MAGMA], island: ICONS[B.SAND], maze: ICONS[B.WALLPAPER], sword: ICONS[toolId(2,3)],
+  pick: ICONS[toolId(6,0)], crystal: ICONS[I.CRYSTAL], grass: ICONS[B.GRASS], bow: ICONS[I.BOW], chest: ICONS[B.CHEST], snow: ICONS[B.SNOW], eye: ICONS[I.SAPPHIRE], lava: ICONS[B.MAGMA], island: ICONS[B.SAND], maze: ICONS[B.WALLPAPER], forest: ICONS[B.LEAVES], sword: ICONS[toolId(2,3)],
 };
 document.querySelectorAll('img.pi').forEach(im => im.src = PI[im.dataset.pi]);
 
@@ -1299,7 +1300,7 @@ function genChunk(c){
       const th = 1 + Math.floor(hash3(wx,2,wz,9)*3); for (let t=1; t<=th; t++) d[lx+lz*CS+(h+t)*256] = B.CACTUS; continue; }
     if (h+8 >= CH || d[lx+lz*CS+h*256] !== B.GRASS) continue;
     const cherry = perlin2(wx/160+300, wz/160+300) > 0.2, forest = perlin2(wx/70-200, wz/70) > 0.12;
-    const chance = xm && xm.type === 'island' ? 0.03 : cherry ? 0.025 : forest ? 0.035 : 0.004;
+    const chance = xm && xm.type === 'forest' ? 0.075 : xm && xm.type === 'island' ? 0.03 : cherry ? 0.025 : forest ? 0.035 : 0.004;
     if (hash3(wx,0,wz,7) >= chance) continue;
     const th = 4 + Math.floor(hash3(wx,1,wz,8)*2), top = h+th, leaf = cherry ? B.PINK : B.LEAVES;
     d[lx+lz*CS+h*256] = B.DIRT;
@@ -1550,6 +1551,7 @@ function updateSky(dt, underwater){
   dayF = smooth(-0.15, 0.25, s); const dusk = Math.max(0, 1 - Math.abs(s-0.02)/0.22);
   skyCol.copy(C_NIGHT).lerp(C_DAY, dayF).lerp(C_DUSK, dusk*0.5);
   light = lerp(0.3 + 0.7*dayF, 0.4, caveF);
+  if (xm && xm.type === 'forest' && dim === 0) light = lerp(0.07 + 0.93*dayF, 0.3, caveF);
   if (offIs('uranium')) light = Math.max(light, 0.85);
   const sky = dim === 1;
   if (sky) { dayF = 1; light = 1; skyCol.copy(C_SKY1).lerp(C_SKY2, 0.5 + 0.5*Math.sin(a)); }
@@ -1558,6 +1560,7 @@ function updateSky(dt, underwater){
   if (underwater) { scene.fog.color.copy(C_WATER).multiplyScalar(light); scene.fog.near = 0.5; scene.fog.far = 18; }
   else { scene.fog.color.copy(skyCol).lerp(C_CAVE, caveF); const f = RENDER*CS; scene.fog.near = lerp(f*0.55, 3, caveF); scene.fog.far = lerp(f*0.95, 26, caveF); }
   if (ws && !underwater && dim === 0) { const k = 1 - caveF; skyCol.lerp(C_SNOWFOG.clone().multiplyScalar(Math.max(0.18, light*0.85)), 0.8); sun.visible = moon.visible = false; scene.fog.color.lerp(C_SNOWFOG.clone().multiplyScalar(Math.max(0.2, light)), 0.7*k); scene.fog.near = lerp(scene.fog.near, 3, k); scene.fog.far = lerp(scene.fog.far, 30, k); }
+  if (xm && xm.type === 'forest' && !underwater && dim === 0) { const n = (1 - dayF)*(1 - caveF); skyCol.lerp(C_CAVE, n*0.85); scene.fog.color.lerp(C_CAVE, n*0.9); scene.fog.near = lerp(scene.fog.near, 2, n); scene.fog.far = lerp(scene.fog.far, 24, n); }
   scene.background = underwater ? scene.fog.color : skyCol;
   lightU.value = light; waterMat.color.setScalar(light); handMat.color.setScalar(Math.max(light, 0.5));
   const cp = camera.position;
@@ -3285,11 +3288,12 @@ function wsHud(){ const e = $('wshud'); if (!ws) { e.classList.add('hidden'); $(
 function wsDeath(why){ const best = wsBest();
   $('deadWhy').textContent = (why === 'frio' ? 'Você congelou' : 'A tempestade foi demais') + ` na noite ${Math.min(10, ws.night)}. Recorde: ${best} noites. Fique perto de tochas e fornalhas!`; }
 // ================= modos extras: Chão é Lava, Ilha Deserta e Labirinto Amarelo =================
-const XM_NAME = {lava:'Chão é Lava', island:'Ilha Deserta', maze:'Labirinto Amarelo'};
-const XM_TXT = {lava:'Chão é Lava! Em 1 minuto a lava começa a subir. Construa pra cima!', island:'Ilha Deserta! Você não tem nada. Complete os objetivos pra ser resgatado', maze:'Labirinto Amarelo! Ache a porta verde de saída... e cuidado com o zumbido'};
+const XM_NAME = {lava:'Chão é Lava', island:'Ilha Deserta', maze:'Labirinto Amarelo', forest:'Floresta Sombria'};
+const XM_TXT = {forest:'Floresta Sombria! Mantenha a fogueira acesa com madeira e não fique no escuro à noite', lava:'Chão é Lava! Em 1 minuto a lava começa a subir. Construa pra cima!', island:'Ilha Deserta! Você não tem nada. Complete os objetivos pra ser resgatado', maze:'Labirinto Amarelo! Ache a porta verde de saída... e cuidado com o zumbido'};
 function xmNew(type){
   if (type === 'lava') return {type, t:0, lv:SEA-2, won:false, burnT:0, mobT:0};
   if (type === 'island') return {type, t:0, done:[0,0,0,0,0,0,0], night:1, lastWT:0.08, chk:0, won:false};
+  if (type === 'forest') return {type, t:0, night:1, lastWT:0.08, fuel:70, won:false, fx:0, fy:0, fz:0, pd:0};
   const a = Math.random()*6.283; return {type, t:0, ex:Math.round(Math.cos(a)*28), ez:Math.round(Math.sin(a)*28), won:false, mobT:40, dist:0};
 }
 const fmtT = s => Math.floor(s/60) + ':' + String(Math.floor(s%60)).padStart(2,'0');
@@ -3298,12 +3302,15 @@ function nearIt(id){ const px = Math.floor(player.pos.x), py = Math.floor(player
   for (let dx=-5; dx<=5; dx++) for (let dy=-3; dy<=3; dy++) for (let dz=-5; dz<=5; dz++) if (getBlock(px+dx,py+dy,pz+dz) === id) return true; return false; }
 function xmKit(){ inv = new Array(36).fill(null); armor = [null,null,null,null]; offhand = null;
   const kit = xm.type === 'lava' ? [[toolId(1,0),1],[toolId(1,2),1],[B.COBBLE,64],[B.COBBLE,64],[B.PLANKS,64],[B.DIRT,64],[I.STEAK,10],[B.TORCH,8]]
-    : xm.type === 'island' ? [[I.APPLE,3]] : [[I.BREAD,6]];
-  for (const [id,n] of kit) addItem(id, n); sel = 0; renderHotbar(); }
+    : xm.type === 'island' ? [[I.APPLE,3]] : xm.type === 'forest' ? [[toolId(1,1),1],[B.TORCH,4],[B.LOG,6],[I.APPLE,5],[I.BREAD,3]] : [[I.BREAD,6]];
+  for (const [id,n] of kit) addItem(id, n); sel = 0; renderHotbar(); if (xm.type === 'forest') frSetup(); }
 function xmTick(dt){ xm.t += dt;
-  if (xm.type === 'lava') lavaTick(dt); else if (xm.type === 'island') islTick(dt); else mazeTick(dt);
+  if (xm.type === 'lava') lavaTick(dt); else if (xm.type === 'island') islTick(dt); else if (xm.type === 'forest') frTick(dt); else mazeTick(dt);
   if ((xm.hudT = (xm.hudT || 0) - dt) <= 0) { xm.hudT = 0.25; xmHud(); } }
 function xmHud(){ const e = $('xmhud'); if (!xm) { e.classList.add('hidden'); if (lavaPlane) lavaPlane.visible = false; return; } e.classList.remove('hidden');
+  if (xm.type === 'forest') { const n = Math.min(FR_NIGHTS, xm.night), w = Math.round(xm.fuel), dark = dayF < 0.45 && xm.pd > frR();
+    e.innerHTML = (xm.won ? '<b>Você venceu a Floresta Sombria!</b>' : `<b>Noite ${n} de ${FR_NIGHTS}</b>`) + ` · Fogueira <span class="wbar"><i style="width:${w}%;background:${w > 40 ? '#ffb84a' : w > 15 ? '#ff7a2a' : '#d8401a'}"></i></span>`
+      + (dark ? ' <b style="color:#ff8a8a">Volte pra luz!</b>' : xm.pd < 3 ? ' <small>segure madeira pra alimentar</small>' : ''); return; }
   if (xm.type === 'lava') { const left = 60 - xm.t;
     e.innerHTML = xm.won ? '<b>Você venceu a lava!</b>' : left > 0 ? `A lava sobe em <b>${Math.ceil(left)}s</b> · construa pra cima!`
       : `Lava: <b>${Math.floor(xm.lv)}</b> de ${LAVA_TOP} · você: <b>${Math.floor(player.pos.y)}</b> · ${fmtT(xm.t)}`; }
@@ -3316,10 +3323,12 @@ function xmHud(){ const e = $('xmhud'); if (!xm) { e.classList.add('hidden'); if
 function xmDeath(why){ const el = $('deadWhy');
   if (xm.type === 'lava') { const b = Math.max(Math.round(xm.t), +(localStorage.getItem('blocraft_lbest') || 0)); localStorage.setItem('blocraft_lbest', b);
     el.textContent = `Você durou ${fmtT(Math.round(xm.t))} no Chão é Lava. Recorde: ${fmtT(b)}. Renascer começa a lava de novo.`; }
+  else if (xm.type === 'forest') el.textContent = (why === 'Raizudo' ? 'O Raizudo te pegou no escuro' : 'A floresta foi demais') + ` na noite ${Math.min(FR_NIGHTS, xm.night)}. Recorde: ${localStorage.getItem('blocraft_fbest') || 0} noites. Fique perto da fogueira!`;
   else if (xm.type === 'maze') el.textContent = (why === 'Zumbidor' ? 'O Zumbidor te achou no labirinto.' : 'Você se perdeu no labirinto.') + ' Renasça e tente de novo!';
   else el.textContent = 'A ilha foi difícil hoje. Renasça e continue os objetivos, eles não se perdem!'; }
 function xmRespawn(){ if (xm.type === 'lava') { xm.t = 0; xm.lv = SEA-2; xm.won = false; }
-  if (xm.type === 'maze') { for (const m of mobs) if (m.type === 'zumbidor') m.gone = true; xm.mobT = 25; } }
+  if (xm.type === 'maze') { for (const m of mobs) if (m.type === 'zumbidor') m.gone = true; xm.mobT = 25; }
+  if (xm.type === 'forest') { for (const m of mobs) if (m.type === 'raizudo' && m.dying === undefined) m.dying = 0; xm.rzT = 20; } }
 // Chão é Lava: um mar de lava que sobe 1 bloco a cada 16 segundos
 const LAVA_TOP = 60; let lavaPlane = null;
 function lavaMesh(){ if (lavaPlane) return lavaPlane;
@@ -3393,6 +3402,69 @@ function updateZumbidor(m, dt){
   if ((m.buzz = (m.buzz || 0) - dt) <= 0 && dist < 18) { m.buzz = 0.35 + dist*0.07; sfx.zap(); }
   if (dist < 1.1 && !dead && Math.abs(player.pos.y - 11) < 2.5) { damage(7, m.pos, 'Zumbidor'); const a = Math.random()*6.283; m.pos.x = player.pos.x + Math.cos(a)*32; m.pos.z = player.pos.z + Math.sin(a)*32; if (!dead) toast('O Zumbidor te pegou e sumiu nas paredes...'); }
   return null; }
+// Floresta Sombria: sobreviva 40 noites protegendo a fogueira. O Raizudo caça quem fica no escuro
+const FR_NIGHTS = 40, FR_FUEL = {[B.LOG]:15, [B.PLANKS]:4, [I.STICK]:1, [B.LEAVES]:1, [B.PINK]:1};
+const frR = () => xm.fuel > 0 ? 5 + xm.fuel*0.09 : 0;
+function frSetup(){ const fx = Math.floor(spawn.x) + 3, fz = Math.floor(spawn.z); let gy = heightAt(fx, fz);
+  for (let dx=-4; dx<=4; dx++) for (let dz=-4; dz<=4; dz++) { if (dx*dx + dz*dz > 18) continue; const h = heightAt(fx+dx, fz+dz);
+    for (let y=h+1; y<=h+12; y++) { const id = getBlock(fx+dx, y, fz+dz); if (id === B.LOG || id === B.LEAVES || id === B.PINK || id === B.SPRUCE) setBlock(fx+dx, y, fz+dz, 0); } }
+  for (const [dx,dz] of [[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]]) setBlock(fx+dx, gy, fz+dz, B.COBBLE);
+  setBlock(fx, gy, fz, B.LAMP); setBlock(fx, gy+1, fz, 0); xm.fx = fx; xm.fy = gy; xm.fz = fz; }
+MOBS.fogueira = {name:'Fogueira', custom:true, hp:1e9, hw:.6, h:.9, speed:0, fireproof:true, update:updateFogueira, drops:[]};
+BUILD.fogueira = (m, g, mt) => { m.glow = new THREE.MeshBasicMaterial({vertexColors:true, fog:false});
+  part(g, [[1.3,.22,.24,'#6a4428',0,.1,-.3],[1.3,.22,.24,'#5a3820',0,.1,.3],[.24,.22,1.3,'#6a4428',-.3,.3,0],[.24,.22,1.3,'#7a5030',.3,.3,0]], [0,0,0], mt);
+  m.flame = part(g, [[.7,.5,.7,'#ff8a1a',0,0,0],[.5,.7,.5,'#ffb43a',0,.15,0],[.28,.9,.28,'#fff09a',0,.25,0]], [0,.55,0], m.glow); };
+function updateFogueira(m, dt){ if (!xm || xm.type !== 'forest') return 'remove';
+  const k = xm.fuel > 0 ? 0.45 + xm.fuel/100*0.75 : 0; m.flame.visible = k > 0;
+  m.flame.scale.set(k*(1 + Math.sin(gameTime*11)*0.08), k*(1 + Math.sin(gameTime*7.3)*0.18), k*(1 + Math.cos(gameTime*9)*0.08)); m.flame.rotation.y += dt*1.5;
+  if (k > 0 && Math.random() < dt*8) burst(m.pos.x-0.1, m.pos.y+0.9*k+0.3, m.pos.z-0.1, [1,0.6,0.15], 1, .2,.3,.2, 2, -2);
+  m.group.position.copy(m.pos); return null; }
+MOBS.raizudo = {name:'Raizudo', hostile:true, custom:true, hp:1e9, hw:.5, h:2.4, speed:0, fireproof:true, update:updateRaizudo, drops:[]};
+BUILD.raizudo = (m, g, mt) => { m.glow = new THREE.MeshBasicMaterial({vertexColors:true, fog:false});
+  part(g, [[.8,1.1,.5,'#2a1d14',0,0,0],[.3,.5,.3,'#3a2a1c',.25,.6,.1],[.2,.4,.2,'#3a2a1c',-.3,.55,-.1]], [0,1.45,0], mt);
+  for (const [x,z] of [[-.25,0],[.25,0],[0,-.15]]) part(g, [[.18,1,.18,'#24180f',0,-.45,0],[.34,.12,.12,'#24180f',.12,-.92,.06]], [x,.95,z], mt);
+  m.arms = [-1,1].map(s => part(g, [[.16,1.5,.16,'#2a1d14',0,-.7,0],[.1,.4,.1,'#2a1d14',s*.08,-1.55,.08],[.1,.35,.1,'#2a1d14',-s*.05,-1.5,-.06]], [s*.5,2,0], mt));
+  m.head = new THREE.Group(); m.head.position.set(0, 2.25, .12); g.add(m.head);
+  part(m.head, [[.62,.55,.55,'#33241a',0,0,0],[.12,.4,.12,'#2a1d14',-.22,.4,-.05],[.1,.5,.1,'#2a1d14',.2,.45,0],[.08,.3,.08,'#2a1d14',.05,.4,-.15]], [0,0,0], mt);
+  part(m.head, [[.14,.08,.04,'#b6ff5a',-.14,.05,.28],[.14,.08,.04,'#b6ff5a',.14,.05,.28]], [0,0,0], m.glow); };
+function updateRaizudo(m, dt){
+  if (!xm || xm.type !== 'forest') return 'remove';
+  if (m.dying !== undefined || dayF > 0.45) { m.dying = (m.dying || 0) + dt; m.pos.y -= dt*2; m.group.position.copy(m.pos); if (Math.random() < dt*20) burst(m.pos.x-0.4, m.pos.y+2, m.pos.z-0.4, [0.25,0.18,0.1], 2, .8,.3,.8, 3, 2); return m.dying > 1.4 ? 'remove' : null; }
+  const px = player.pos.x, pz = player.pos.z, dx = px - m.pos.x, dz = pz - m.pos.z, dist = Math.hypot(dx, dz) || 0.01;
+  const R = frR(), pf = Math.hypot(px - xm.fx - 0.5, pz - xm.fz - 0.5), safe = pf < R;
+  const torch = (inv[sel] && inv[sel].id === B.TORCH) || (offhand && offhand.id === B.TORCH);
+  m.flee = Math.max(0, (m.flee || 0) - dt);
+  let tx, tz, sp = Math.min(5.6, 3.3 + xm.night*0.06);
+  if (dead || m.flee > 0) { tx = m.pos.x - dx/dist*10; tz = m.pos.z - dz/dist*10; sp = 4.5; }
+  else if (safe || torch) { // espera na beira da luz, so olhando
+    const keep = safe ? R + 3 : 6, a = Math.atan2(m.pos.z - (safe ? xm.fz : pz), m.pos.x - (safe ? xm.fx : px)) + dt*0.15;
+    tx = (safe ? xm.fx : px) + Math.cos(a)*keep; tz = (safe ? xm.fz : pz) + Math.sin(a)*keep; sp = 2.2; }
+  else { tx = px; tz = pz; }
+  const mx = tx - m.pos.x, mz = tz - m.pos.z, md = Math.hypot(mx, mz);
+  if (md > 0.2) { const s = Math.min(md, sp*dt); m.pos.x += mx/md*s; m.pos.z += mz/md*s; }
+  const fx = m.pos.x - xm.fx - 0.5, fz = m.pos.z - xm.fz - 0.5, fd = Math.hypot(fx, fz); // nunca entra na luz da fogueira
+  if (R > 0 && fd < R) { m.pos.x = xm.fx + 0.5 + fx/(fd || 1)*R; m.pos.z = xm.fz + 0.5 + fz/(fd || 1)*R; }
+  const gy = heightAt(Math.floor(m.pos.x), Math.floor(m.pos.z)) + 1; m.pos.y += (gy - m.pos.y)*Math.min(1, dt*8);
+  m.group.position.copy(m.pos); m.group.rotation.y = Math.atan2(dx, dz);
+  const sw = Math.sin(gameTime*(m.flee > 0 || (!safe && !torch) ? 9 : 3)); m.arms[0].rotation.x = sw*0.5; m.arms[1].rotation.x = -sw*0.5;
+  m.head.rotation.z = Math.sin(gameTime*1.7)*0.15; m.glow.color.setScalar(0.8 + Math.random()*0.3);
+  if ((m.growlT = (m.growlT || 3) - dt) <= 0) { m.growlT = 4 + Math.random()*5; if (dist < 20) sfx.growl(); }
+  if (!dead && !safe && !torch && m.flee <= 0 && dist < 1.4 && Math.abs(player.pos.y - m.pos.y) < 2.5) { sfx.screech(); damage(5, m.pos, 'Raizudo'); m.flee = 3; }
+  return null; }
+function frTick(dt){
+  if (dim !== 0) return;
+  worldTime = (worldTime + dt/DAY) % 1; // o tempo corre 2x
+  if (worldTime < xm.lastWT - 0.5) { if (xm.night >= FR_NIGHTS) { xm.won = true; localStorage.setItem('blocraft_fbest', FR_NIGHTS); toast('Você sobreviveu às ' + FR_NIGHTS + ' noites! A floresta te deixou ir!'); sfx.roar(); }
+    else { if (xm.night > +(localStorage.getItem('blocraft_fbest') || 0)) localStorage.setItem('blocraft_fbest', xm.night); toast('Você sobreviveu à noite ' + xm.night + '! Junte lenha antes de escurecer'); xm.night++; sfx.pop(); } saveGame(); }
+  xm.lastWT = worldTime;
+  const night = dayF < 0.45; xm.fuel = Math.max(0, xm.fuel - dt*(night ? 0.42 : 0.22));
+  const lit = xm.fuel > 0; if (lit !== (getBlock(xm.fx, xm.fy, xm.fz) === B.LAMP) && loadedAt(xm.fx, xm.fz)) { setBlock(xm.fx, xm.fy, xm.fz, lit ? B.LAMP : B.COBBLE); if (!lit) toast('A fogueira apagou! Coloque madeira nela rápido!'); }
+  if (!mobs.some(o => o.type === 'fogueira') && loadedAt(xm.fx, xm.fz)) spawnMob('fogueira', xm.fx + 0.5, xm.fy + 1, xm.fz + 0.5);
+  const pd = Math.hypot(player.pos.x - xm.fx - 0.5, player.pos.z - xm.fz - 0.5); xm.pd = pd;
+  if ((xm.feedT = (xm.feedT || 0) - dt) <= 0 && pd < 3 && !dead) { const s = inv[sel], v = s && FR_FUEL[s.id];
+    if (v && xm.fuel < 99) { xm.feedT = 0.35; xm.fuel = Math.min(100, xm.fuel + v); if (mode === 'survival') { s.count--; if (!s.count) inv[sel] = null; renderHotbar(); } sfx.pop(); burst(xm.fx + 0.3, xm.fy + 1.5, xm.fz + 0.3, [1,0.7,0.2], 10, .4,.6,.4, 3, -3); } }
+  if (night && !xm.won && !mobs.some(o => o.type === 'raizudo' && o.dying === undefined)) { if ((xm.rzT = (xm.rzT ?? 8) - dt) <= 0) { xm.rzT = 12;
+    const a = Math.random()*6.283, x = player.pos.x + Math.cos(a)*28, z = player.pos.z + Math.sin(a)*28; spawnMob('raizudo', x, heightAt(Math.floor(x), Math.floor(z)) + 1, z); toast('Algo se mexe entre as árvores...'); sfx.growl(); } } }
 // ================= modo Apocalipse Zumbi: ondas, moedas, loja e zumbis especiais =================
 let zm = null, shopOpen = false, zhudTxt = '';
 const zmNew = () => ({wave:0, phase:'prep', t:40, toSpawn:0, spawnT:0, coins:0, kills:0});
@@ -4355,6 +4427,7 @@ function placeDoor(hit){
 }
 function sleepIn(x,y,z){
   if (dim !== 0) { toast('A cama não funciona aqui'); return; }
+  if (xm && xm.type === 'forest') { spawn.set(x+0.5, y+1, z+0.5); toast('Ninguém consegue dormir na Floresta Sombria... ponto de renascer marcado'); return; }
   spawn.set(x+0.5, y+1, z+0.5);
   if (dayF > 0.35) { toast('Ponto de renascer marcado! Só dá pra dormir de noite'); return; }
   if (mode === 'survival' && mobs.some(m => m.def.hostile && !m.def.boss && m.dying === undefined && m.pos.distanceTo(player.pos) < 9)) { toast('Não dá pra dormir: tem monstros por perto!'); return; }
@@ -4760,7 +4833,7 @@ function startWorld(save, newMode, seedIn){
     spawn.fromArray(save.spawn); player.pos.fromArray(save.pos); player.yaw = save.yaw || 0; player.pitch = save.pitch || 0;
   } else {
     const sd = seedFrom(seedIn ?? ''); const seed = sd === null ? (Math.random()*2**31)|0 : sd; seedText = sd === null ? String(seed) : String(seedIn).trim();
-    ws = newMode === 'winter' ? wsNew() : null; dv = newMode === 'devour' ? dvNew() : null; xm = XM_NAME[newMode] ? xmNew(newMode) : null; initNoise(seed); mode = ['zombie','winter','devour','lava','island','maze'].includes(newMode) ? 'survival' : newMode; zm = newMode === 'zombie' ? zmNew() : null; worldTime = 0.08; player.hp = 20; player.food = 20; player.fly = false;
+    ws = newMode === 'winter' ? wsNew() : null; dv = newMode === 'devour' ? dvNew() : null; xm = XM_NAME[newMode] ? xmNew(newMode) : null; initNoise(seed); mode = ['zombie','winter','devour','lava','island','maze','forest'].includes(newMode) ? 'survival' : newMode; zm = newMode === 'zombie' ? zmNew() : null; worldTime = 0.08; player.hp = 20; player.food = 20; player.fly = false;
     inv = new Array(36).fill(null); armor = [null,null,null,null]; offhand = null;
     if (mode === 'creative') [toolId(6,0),toolId(6,3),toolId(7,5),I.BOW,B.PLANKS,B.COBBLE,B.TABLE,B.LOG,I.STEAK].forEach((id,i) => { inv[i] = {id, count:stackOf(id)}; if (IT[id].dur) inv[i].dur = IT[id].dur; });
     const [sx,sz] = findSpawn();
