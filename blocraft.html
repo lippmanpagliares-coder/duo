@@ -213,6 +213,7 @@ img,.pi{image-rendering:pixelated}
         <button class="mode" data-mode="lava"><img class="pi" data-pi="lava"><b>Chão é Lava</b><small>a lava sobe, construa pra cima</small></button>
         <button class="mode" data-mode="island"><img class="pi" data-pi="island"><b>Ilha Deserta</b><small>comece sem nada e seja resgatado</small></button>
         <button class="mode" data-mode="forest"><img class="pi" data-pi="forest"><b>Floresta Sombria</b><small>40 noites, fogueira e o Raizudo</small></button>
+        <button class="mode" data-mode="caves"><img class="pi" data-pi="caves"><b>Cavernas do Eco</b><small>terror no fundo da terra</small></button>
         <button class="mode" data-mode="maze"><img class="pi" data-pi="maze"><b>Labirinto Amarelo</b><small>ache a saída e fuja do zumbido</small></button>
         <button class="mode" data-mode="zombie"><img class="pi" data-pi="sword"><b>Apocalipse Zumbi</b><small>ondas de zumbis e loja</small></button>
       </div>
@@ -963,7 +964,7 @@ const PI = {
   play: bitmap(['a....','aaa..','aaaaa','aaa..','a....'].map(r => r), {a:'#ffffff'}, '#0005'),
   dice: bitmap(['wwwwwww','wkwwwkw','wwwwwww','wwwkwww','wwwwwww','wkwwwkw','wwwwwww'], {w:'#ffffff', k:'#3a3f6a'}, '#3a3f6a'),
   sapling: bitmap(['..ll...','.llgl..','..lgll.','...g...','...g...','.ddddd.'], {l:'#7cc887', g:'#4f9c5a', d:'#a8784e'}, '#2a4a2a'),
-  pick: ICONS[toolId(6,0)], crystal: ICONS[I.CRYSTAL], grass: ICONS[B.GRASS], bow: ICONS[I.BOW], chest: ICONS[B.CHEST], snow: ICONS[B.SNOW], eye: ICONS[I.SAPPHIRE], lava: ICONS[B.MAGMA], island: ICONS[B.SAND], maze: ICONS[B.WALLPAPER], forest: ICONS[B.LEAVES], sword: ICONS[toolId(2,3)],
+  pick: ICONS[toolId(6,0)], crystal: ICONS[I.CRYSTAL], grass: ICONS[B.GRASS], bow: ICONS[I.BOW], chest: ICONS[B.CHEST], snow: ICONS[B.SNOW], eye: ICONS[I.SAPPHIRE], lava: ICONS[B.MAGMA], island: ICONS[B.SAND], maze: ICONS[B.WALLPAPER], forest: ICONS[B.LEAVES], caves: ICONS[B.CRYSTAL], sword: ICONS[toolId(2,3)],
 };
 document.querySelectorAll('img.pi').forEach(im => im.src = PI[im.dataset.pi]);
 
@@ -1275,7 +1276,7 @@ function genChunk(c){
       }
       if (y > 1 && y <= h && id !== B.WATER && id !== B.BEDROCK && !(h <= SEA+2 && y > h-5)) {
         const c1 = perlin3(wx/26, y/14, wz/26), c2 = perlin3(wx/26+57, y/14+11, wz/26-31);
-        if ((Math.abs(c1) < 0.075 && Math.abs(c2) < 0.075) || perlin3(wx/45-90, y/22, wz/45) > 0.42) id = 0;
+        if ((Math.abs(c1) < 0.075 && Math.abs(c2) < 0.075) || perlin3(wx/45-90, y/22, wz/45) > 0.42 || (xm && xm.type === 'caves' && y < h-5 && Math.abs(c1) < 0.17 && Math.abs(c2) < 0.17)) id = 0;
       }
       d[lx + lz*CS + y*256] = id;
     }
@@ -1313,6 +1314,7 @@ function genChunk(c){
       } }
   }
   buildStructures(c);
+  if (xm && xm.type === 'caves') cvGen(c, d);
   const e = edits.get(ck(c.cx,c.cz)); if (e) for (const [i,id] of e) d[i] = id;
 }
 
@@ -3288,11 +3290,12 @@ function wsHud(){ const e = $('wshud'); if (!ws) { e.classList.add('hidden'); $(
 function wsDeath(why){ const best = wsBest();
   $('deadWhy').textContent = (why === 'frio' ? 'Você congelou' : 'A tempestade foi demais') + ` na noite ${Math.min(10, ws.night)}. Recorde: ${best} noites. Fique perto de tochas e fornalhas!`; }
 // ================= modos extras: Chão é Lava, Ilha Deserta e Labirinto Amarelo =================
-const XM_NAME = {lava:'Chão é Lava', island:'Ilha Deserta', maze:'Labirinto Amarelo', forest:'Floresta Sombria'};
-const XM_TXT = {forest:'Floresta Sombria! Mantenha a fogueira acesa com madeira e não fique no escuro à noite', lava:'Chão é Lava! Em 1 minuto a lava começa a subir. Construa pra cima!', island:'Ilha Deserta! Você não tem nada. Complete os objetivos pra ser resgatado', maze:'Labirinto Amarelo! Ache a porta verde de saída... e cuidado com o zumbido'};
+const XM_NAME = {lava:'Chão é Lava', island:'Ilha Deserta', maze:'Labirinto Amarelo', forest:'Floresta Sombria', caves:'Cavernas do Eco'};
+const XM_TXT = {caves:'Cavernas do Eco! Ache 5 cristais e suba pra superfície. Não fique olhando pro escuro...', forest:'Floresta Sombria! Mantenha a fogueira acesa com madeira e não fique no escuro à noite', lava:'Chão é Lava! Em 1 minuto a lava começa a subir. Construa pra cima!', island:'Ilha Deserta! Você não tem nada. Complete os objetivos pra ser resgatado', maze:'Labirinto Amarelo! Ache a porta verde de saída... e cuidado com o zumbido'};
 function xmNew(type){
   if (type === 'lava') return {type, t:0, lv:SEA-2, won:false, burnT:0, mobT:0};
   if (type === 'island') return {type, t:0, done:[0,0,0,0,0,0,0], night:1, lastWT:0.08, chk:0, won:false};
+  if (type === 'caves') { const cr = []; for (let k=0;k<5;k++) { const a = k/5*6.283 + Math.random()*0.9, r = 16 + Math.random()*22; cr.push([Math.round(Math.cos(a)*r), 7 + Math.floor(Math.random()*10), Math.round(Math.sin(a)*r)]); } return {type, t:0, cr, got:0, won:false, up:false, nd:-1, seen:0}; }
   if (type === 'forest') return {type, t:0, night:1, lastWT:0.08, fuel:70, won:false, fx:0, fy:0, fz:0, pd:0};
   const a = Math.random()*6.283; return {type, t:0, ex:Math.round(Math.cos(a)*28), ez:Math.round(Math.sin(a)*28), won:false, mobT:40, dist:0};
 }
@@ -3302,12 +3305,17 @@ function nearIt(id){ const px = Math.floor(player.pos.x), py = Math.floor(player
   for (let dx=-5; dx<=5; dx++) for (let dy=-3; dy<=3; dy++) for (let dz=-5; dz<=5; dz++) if (getBlock(px+dx,py+dy,pz+dz) === id) return true; return false; }
 function xmKit(){ inv = new Array(36).fill(null); armor = [null,null,null,null]; offhand = null;
   const kit = xm.type === 'lava' ? [[toolId(1,0),1],[toolId(1,2),1],[B.COBBLE,64],[B.COBBLE,64],[B.PLANKS,64],[B.DIRT,64],[I.STEAK,10],[B.TORCH,8]]
-    : xm.type === 'island' ? [[I.APPLE,3]] : xm.type === 'forest' ? [[toolId(1,1),1],[B.TORCH,4],[B.LOG,6],[I.APPLE,5],[I.BREAD,3]] : [[I.BREAD,6]];
-  for (const [id,n] of kit) addItem(id, n); sel = 0; renderHotbar(); if (xm.type === 'forest') frSetup(); }
+    : xm.type === 'island' ? [[I.APPLE,3]] : xm.type === 'forest' ? [[toolId(1,1),1],[B.TORCH,4],[B.LOG,6],[I.APPLE,5],[I.BREAD,3]] : xm.type === 'caves' ? [[toolId(6,0),1],[toolId(1,3),1],[B.TORCH,24],[B.COBBLE,32],[I.BREAD,6]] : [[I.BREAD,6]];
+  for (const [id,n] of kit) addItem(id, n); sel = 0; renderHotbar(); if (xm.type === 'forest') frSetup(); if (xm.type === 'caves') { spawn.set(0.5, 9, 0.5); player.pos.copy(spawn); } }
 function xmTick(dt){ xm.t += dt;
-  if (xm.type === 'lava') lavaTick(dt); else if (xm.type === 'island') islTick(dt); else if (xm.type === 'forest') frTick(dt); else mazeTick(dt);
+  if (xm.type === 'lava') lavaTick(dt); else if (xm.type === 'island') islTick(dt); else if (xm.type === 'forest') frTick(dt); else if (xm.type === 'caves') cvTick(dt); else mazeTick(dt);
   if ((xm.hudT = (xm.hudT || 0) - dt) <= 0) { xm.hudT = 0.25; xmHud(); } }
 function xmHud(){ const e = $('xmhud'); if (!xm) { e.classList.add('hidden'); if (lavaPlane) lavaPlane.visible = false; return; } e.classList.remove('hidden');
+  if (xm.type === 'caves') { const eco = mobs.find(o => o.type === 'eco'), chase = eco && eco.st === 'chase', near = eco && eco.pos.distanceTo(player.pos) < 16;
+    const tail = chase ? ' <b style="color:#ff8a8a">CORRA!</b>' : near ? ' <small>algo te observa...</small>' : '';
+    if (xm.won) e.innerHTML = '<b>Você escapou das Cavernas do Eco!</b>';
+    else if (xm.got >= 5) e.innerHTML = 'Você tem os 5 cristais! <b>Suba até a superfície</b>' + tail;
+    else e.innerHTML = `Cristais: <b>${xm.got}/5</b>` + (xm.nd >= 0 ? ` · mais perto: <b>${Math.round(xm.nd)}</b> blocos, <b>${wayTo(xm.near[0] + 0.5 - player.pos.x, xm.near[1] + 0.5 - player.pos.z)}</b>` : '') + tail; return; }
   if (xm.type === 'forest') { const n = Math.min(FR_NIGHTS, xm.night), w = Math.round(xm.fuel), dark = dayF < 0.45 && xm.pd > frR();
     e.innerHTML = (xm.won ? '<b>Você venceu a Floresta Sombria!</b>' : `<b>Noite ${n} de ${FR_NIGHTS}</b>`) + ` · Fogueira <span class="wbar"><i style="width:${w}%;background:${w > 40 ? '#ffb84a' : w > 15 ? '#ff7a2a' : '#d8401a'}"></i></span>`
       + (dark ? ' <b style="color:#ff8a8a">Volte pra luz!</b>' : xm.pd < 3 ? ' <small>segure madeira pra alimentar</small>' : ''); return; }
@@ -3323,12 +3331,14 @@ function xmHud(){ const e = $('xmhud'); if (!xm) { e.classList.add('hidden'); if
 function xmDeath(why){ const el = $('deadWhy');
   if (xm.type === 'lava') { const b = Math.max(Math.round(xm.t), +(localStorage.getItem('blocraft_lbest') || 0)); localStorage.setItem('blocraft_lbest', b);
     el.textContent = `Você durou ${fmtT(Math.round(xm.t))} no Chão é Lava. Recorde: ${fmtT(b)}. Renascer começa a lava de novo.`; }
+  else if (xm.type === 'caves') el.textContent = (why === 'O Eco' ? 'O Eco te pegou no escuro.' : 'As cavernas foram demais.') + ' Seus cristais continuam com você. Renasça e tente subir!';
   else if (xm.type === 'forest') el.textContent = (why === 'Raizudo' ? 'O Raizudo te pegou no escuro' : 'A floresta foi demais') + ` na noite ${Math.min(FR_NIGHTS, xm.night)}. Recorde: ${localStorage.getItem('blocraft_fbest') || 0} noites. Fique perto da fogueira!`;
   else if (xm.type === 'maze') el.textContent = (why === 'Zumbidor' ? 'O Zumbidor te achou no labirinto.' : 'Você se perdeu no labirinto.') + ' Renasça e tente de novo!';
   else el.textContent = 'A ilha foi difícil hoje. Renasça e continue os objetivos, eles não se perdem!'; }
 function xmRespawn(){ if (xm.type === 'lava') { xm.t = 0; xm.lv = SEA-2; xm.won = false; }
   if (xm.type === 'maze') { for (const m of mobs) if (m.type === 'zumbidor') m.gone = true; xm.mobT = 25; }
-  if (xm.type === 'forest') { for (const m of mobs) if (m.type === 'raizudo' && m.dying === undefined) m.dying = 0; xm.rzT = 20; } }
+  if (xm.type === 'forest') { for (const m of mobs) if (m.type === 'raizudo' && m.dying === undefined) m.dying = 0; xm.rzT = 20; }
+  if (xm.type === 'caves') { for (const m of mobs) if (m.type === 'eco') { m.st = 'stalk'; m.stT = -25; m.pos.y -= 60; } } }
 // Chão é Lava: um mar de lava que sobe 1 bloco a cada 16 segundos
 const LAVA_TOP = 60; let lavaPlane = null;
 function lavaMesh(){ if (lavaPlane) return lavaPlane;
@@ -3465,6 +3475,56 @@ function frTick(dt){
     if (v && xm.fuel < 99) { xm.feedT = 0.35; xm.fuel = Math.min(100, xm.fuel + v); if (mode === 'survival') { s.count--; if (!s.count) inv[sel] = null; renderHotbar(); } sfx.pop(); burst(xm.fx + 0.3, xm.fy + 1.5, xm.fz + 0.3, [1,0.7,0.2], 10, .4,.6,.4, 3, -3); } }
   if (night && !xm.won && !mobs.some(o => o.type === 'raizudo' && o.dying === undefined)) { if ((xm.rzT = (xm.rzT ?? 8) - dt) <= 0) { xm.rzT = 12;
     const a = Math.random()*6.283, x = player.pos.x + Math.cos(a)*28, z = player.pos.z + Math.sin(a)*28; spawnMob('raizudo', x, heightAt(Math.floor(x), Math.floor(z)) + 1, z); toast('Algo se mexe entre as árvores...'); sfx.growl(); } } }
+// Cavernas do Eco: ache 5 cristais no fundo da terra e suba pra superficie. O Eco te observa no escuro
+const wayTo = (dx, dz) => { const f = -dx*Math.sin(player.yaw) - dz*Math.cos(player.yaw), r = dx*Math.cos(player.yaw) - dz*Math.sin(player.yaw);
+  return f > Math.abs(r) ? 'em frente' : -f > Math.abs(r) ? 'atrás de você' : r > 0 ? 'à direita' : 'à esquerda'; };
+function cvGen(c, d){ const ox = c.cx*CS, oz = c.cz*CS;
+  const put = (wx, y, wz, id) => { const lx = wx - ox, lz = wz - oz; if (lx < 0 || lz < 0 || lx >= CS || lz >= CS || y < 1 || y >= CH) return; d[lx + lz*CS + y*256] = id; };
+  for (let x=-2; x<=2; x++) for (let z=-2; z<=2; z++) { put(x, 8, z, B.STONE); for (let y=9; y<=12; y++) put(x, y, z, 0); }
+  put(2, 9, 2, B.TORCH); put(-2, 9, -2, B.TORCH);
+  for (const [cx, cy, cz] of xm.cr) { for (let x=-1; x<=1; x++) for (let y=-1; y<=1; y++) for (let z=-1; z<=1; z++) put(cx+x, cy+y, cz+z, 0);
+    put(cx, cy-1, cz, B.CRYSTAL); put(cx+1, cy-1, cz, B.STONE); } }
+MOBS.eco = {name:'O Eco', hostile:true, custom:true, hp:1e9, hw:.4, h:2.6, speed:0, fireproof:true, update:updateEco, drops:[]};
+BUILD.eco = (m, g, mt) => { m.glow = new THREE.MeshBasicMaterial({vertexColors:true, fog:false});
+  part(g, [[.42,1.15,.26,'#d8d4cc',0,0,0],[.3,.3,.22,'#c4c0b8',0,-.68,0],[.5,.1,.3,'#c4c0b8',0,.5,0]], [0,1.6,0], mt);
+  m.legs2 = [-1,1].map(s => part(g, [[.13,1.05,.13,'#c8c4bc',0,-.52,0],[.16,.06,.26,'#b4b0a8',0,-1.03,.05]], [s*.12,1.05,0], mt));
+  m.arms = [-1,1].map(s => part(g, [[.11,1.55,.11,'#d0ccc4',0,-.78,0],[.07,.32,.07,'#bcb8b0',-s*.03,-1.66,.06],[.07,.28,.07,'#bcb8b0',s*.04,-1.62,-.04]], [s*.3,2.1,0], mt));
+  m.head = new THREE.Group(); m.head.position.set(0, 2.18, .04); g.add(m.head);
+  part(m.head, [[.12,.3,.12,'#c8c4bc',0,.1,0],[.4,.48,.38,'#e6e2da',0,.44,.04]], [0,0,0], mt);
+  part(m.head, [[.11,.15,.03,'#050505',-.1,.5,.24],[.11,.15,.03,'#050505',.1,.5,.24],[.2,.2,.03,'#120606',0,.27,.24]], [0,0,0], mt);
+  part(m.head, [[.03,.03,.02,'#ffffff',-.1,.5,.26],[.03,.03,.02,'#ffffff',.1,.5,.26]], [0,0,0], m.glow); };
+const ecoAway = (m, r) => { const a = Math.random()*6.283; m.pos.set(player.pos.x + Math.cos(a)*r, player.pos.y, player.pos.z + Math.sin(a)*r); };
+function updateEco(m, dt){
+  if (!xm || xm.type !== 'caves' || xm.won || m.gone) return 'remove';
+  m.st = m.st || 'stalk'; m.stT = (m.stT ?? 0) + dt;
+  const tx = player.pos.x, ty = player.pos.y, tz = player.pos.z, dx = tx - m.pos.x, dy = ty - m.pos.y, dz = tz - m.pos.z, dist = Math.hypot(dx, dy, dz) || 0.01;
+  camera.getWorldDirection(camDir); const vx = m.pos.x - camera.position.x, vy = m.pos.y + 1.8 - camera.position.y, vz = m.pos.z - camera.position.z, vl = Math.hypot(vx, vy, vz) || 1;
+  const seen = (camDir.x*vx + camDir.y*vy + camDir.z*vz)/vl > 0.94 && vl < 22;
+  if (xm.up) { if (m.st === 'chase') { m.st = 'stalk'; m.stT = -15; } ecoAway(m, 40); }
+  else if (m.st === 'stalk') {
+    const want = dist > 15 ? 1 : dist < 10 ? -1 : 0, sp = want > 0 ? 3 : 2;
+    if (want) { m.pos.x += dx/dist*sp*dt*want; m.pos.y += dy/dist*sp*dt*want; m.pos.z += dz/dist*sp*dt*want; }
+    if (seen && m.stT > 1.5) { xm.seen = (xm.seen || 0) + 1; sfx.hmm(); ecoAway(m, 24); m.stT = 0; if (xm.seen === 1) toast('Tinha alguma coisa ali no escuro...'); }
+    if ((m.fakeT = (m.fakeT ?? 6) - dt) <= 0) { m.fakeT = 7 + Math.random()*9; if (dist < 24) (Math.random() < 0.5 ? sfx.brk : sfx.place)(); }
+    if ((xm.seen || 0) >= 3 || m.stT > 55) { m.st = 'chase'; m.stT = 0; xm.seen = 0; ecoAway(m, 16); sfx.screech(); toast('ELE ESTÁ VINDO! CORRA!'); } }
+  else { const sp = Math.min(5.8, 4.6 + xm.t/600);
+    m.pos.x += dx/dist*sp*dt; m.pos.y += dy/dist*sp*dt; m.pos.z += dz/dist*sp*dt;
+    if ((m.scrT = (m.scrT || 0) - dt) <= 0) { m.scrT = 2.5; sfx.screech(); }
+    if (dist < 1.3 && !dead) { damage(6, m.pos, 'O Eco'); m.st = 'stalk'; m.stT = -20; ecoAway(m, 26); if (!dead) toast('O Eco te arranhou e sumiu nas pedras...'); }
+    else if (m.stT > 15) { m.st = 'stalk'; m.stT = -10; ecoAway(m, 26); toast('O som foi sumindo... por enquanto'); } }
+  m.group.position.copy(m.pos); m.group.rotation.y = Math.atan2(dx, dz);
+  const run = m.st === 'chase', sw = Math.sin(gameTime*(run ? 14 : 4));
+  m.legs2[0].rotation.x = sw*(run ? 0.8 : 0.3); m.legs2[1].rotation.x = -sw*(run ? 0.8 : 0.3); m.arms[0].rotation.x = -sw*(run ? 1 : 0.2) - (run ? 0.6 : 0); m.arms[1].rotation.x = sw*(run ? 1 : 0.2) - (run ? 0.6 : 0);
+  m.head.rotation.z = Math.sin(gameTime*(run ? 20 : 0.9))*(run ? 0.25 : 0.35); m.glow.color.setScalar(run ? 1.5 : 0.7);
+  return null; }
+function cvTick(dt){ if (dim !== 0) return;
+  xm.got = Math.min(5, inv.reduce((a, s) => a + (s && s.id === I.CRYSTAL ? s.count : 0), 0));
+  if ((xm.upT = (xm.upT || 0) - dt) <= 0) { xm.upT = 0.3; xm.up = skyExposed(player.pos.x, player.pos.y + 1.6, player.pos.z);
+    let best = 1e9; for (const [x, y, z] of xm.cr) { if (loadedAt(x, z) && getBlock(x, y-1, z) !== B.CRYSTAL) continue; const d = Math.hypot(x + 0.5 - player.pos.x, z + 0.5 - player.pos.z, y - player.pos.y); if (d < best) { best = d; xm.near = [x, z]; } }
+    xm.nd = best < 1e9 ? best : -1; }
+  if (xm.got >= 5 && xm.up && !xm.won && !dead) { xm.won = true; const s = Math.round(xm.t), b = +(localStorage.getItem('blocraft_cbest') || 0); if (!b || s < b) localStorage.setItem('blocraft_cbest', s);
+    toast('Você escapou das Cavernas do Eco em ' + fmtT(s) + '!'); sfx.roar(); xmHud(); saveGame(); return; }
+  if (!xm.won && xm.t > 25 && !xm.up && !mobs.some(o => o.type === 'eco')) { const e = spawnMob('eco', player.pos.x, player.pos.y, player.pos.z); ecoAway(e, 20); e.stT = 0; } }
 // ================= modo Apocalipse Zumbi: ondas, moedas, loja e zumbis especiais =================
 let zm = null, shopOpen = false, zhudTxt = '';
 const zmNew = () => ({wave:0, phase:'prep', t:40, toSpawn:0, spawnT:0, coins:0, kills:0});
@@ -3734,7 +3794,7 @@ function spawner(dt){
   const px = player.pos.x, pz = player.pos.z;
   if (pendingWolves.length && loadedAt(px, pz)) { for (const [c,s] of pendingWolves) { nextWolfCoat = c; const wm = spawnMob('wolf', px + (Math.random()-.5)*2, standY(Math.floor(px), Math.floor(player.pos.y), Math.floor(pz)), pz + (Math.random()-.5)*2); tameWolf(wm, true); wm.sit = !!s; } pendingWolves = []; }
   if (pendingPets.length && loadedAt(px, pz)) { for (const [t,s] of pendingPets) { if (!MOBS[t]) continue; const pm = spawnMob(t, px + (Math.random()-.5)*2, standY(Math.floor(px), Math.floor(player.pos.y), Math.floor(pz)), pz + (Math.random()-.5)*2); tamePet(pm, true); pm.sit = !!s; } pendingPets = []; }
-  if (zm || (xm && xm.type === 'maze')) return;
+  if (zm || (xm && (xm.type === 'maze' || xm.type === 'caves'))) return;
   if (dim === 1) { skySpawner(passive, hostile); return; }
   if (dim === 2) { soulSpawner(hostile); return; }
   bossSpawner(); structSpawner();
@@ -4811,7 +4871,7 @@ function usePortal(px,py,pz,soul){
   saveGame();
 }
 function findSpawn(){
-  if (xm && xm.type === 'maze') return [2,2];
+  if (xm && (xm.type === 'maze' || xm.type === 'caves')) return xm.type === 'maze' ? [2,2] : [0,0];
   for (let r=0; r<400; r+=8) for (let a=0; a<8; a++) {
     const x = Math.round(Math.cos(a*Math.PI/4)*r), z = Math.round(Math.sin(a*Math.PI/4)*r);
     if (heightAt(x,z) > SEA+2) return [x,z];
@@ -4833,7 +4893,7 @@ function startWorld(save, newMode, seedIn){
     spawn.fromArray(save.spawn); player.pos.fromArray(save.pos); player.yaw = save.yaw || 0; player.pitch = save.pitch || 0;
   } else {
     const sd = seedFrom(seedIn ?? ''); const seed = sd === null ? (Math.random()*2**31)|0 : sd; seedText = sd === null ? String(seed) : String(seedIn).trim();
-    ws = newMode === 'winter' ? wsNew() : null; dv = newMode === 'devour' ? dvNew() : null; xm = XM_NAME[newMode] ? xmNew(newMode) : null; initNoise(seed); mode = ['zombie','winter','devour','lava','island','maze','forest'].includes(newMode) ? 'survival' : newMode; zm = newMode === 'zombie' ? zmNew() : null; worldTime = 0.08; player.hp = 20; player.food = 20; player.fly = false;
+    ws = newMode === 'winter' ? wsNew() : null; dv = newMode === 'devour' ? dvNew() : null; xm = XM_NAME[newMode] ? xmNew(newMode) : null; initNoise(seed); mode = ['zombie','winter','devour','lava','island','maze','forest','caves'].includes(newMode) ? 'survival' : newMode; zm = newMode === 'zombie' ? zmNew() : null; worldTime = 0.08; player.hp = 20; player.food = 20; player.fly = false;
     inv = new Array(36).fill(null); armor = [null,null,null,null]; offhand = null;
     if (mode === 'creative') [toolId(6,0),toolId(6,3),toolId(7,5),I.BOW,B.PLANKS,B.COBBLE,B.TABLE,B.LOG,I.STEAK].forEach((id,i) => { inv[i] = {id, count:stackOf(id)}; if (IT[id].dur) inv[i].dur = IT[id].dur; });
     const [sx,sz] = findSpawn();
