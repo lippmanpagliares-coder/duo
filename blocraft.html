@@ -419,6 +419,27 @@ blk(166,'Papel de Parede Amarelo',106,Infinity,{drop:0});
 blk(167,'Forro',107,Infinity,{drop:0});
 blk(168,'Luz Fluorescente',108,Infinity,{drop:0,light:15});
 blk(169,'Porta de Saída',109,Infinity,{drop:0,light:12});
+// mais blocos de construcao e decoracao
+Object.assign(B, {DARKPLANKS:170, PINKPLANKS:171, CUTSAND:172, MARBLE:173, MARBLEBRICK:174, CHECKER:175, GOLDBLOCK:176, IRONBLOCK:177, DIAMONDBLOCK:178,
+  CRYLAMP:179, BLUEGLASS:180, MOSS:181, ROOF:182, CRACKBRICK:183, OBSBRICK:184, PINKGLASS:185, COALBLOCK:186, RUBYBLOCK:187});
+blk(170,'Tábuas Escuras',110,2.0,{tool:'axe'});
+blk(171,'Tábuas de Cerejeira',111,2.0,{tool:'axe'});
+blk(172,'Arenito Lapidado',112,1.6,{tool:'pick',lvl:0});
+blk(173,'Mármore',113,1.8,{tool:'pick',lvl:0});
+blk(174,'Tijolos de Mármore',114,1.8,{tool:'pick',lvl:0});
+blk(175,'Piso Xadrez',115,1.8,{tool:'pick',lvl:0});
+blk(176,'Bloco de Ouro',116,4,{tool:'pick',lvl:2});
+blk(177,'Bloco de Ferro',117,5,{tool:'pick',lvl:1});
+blk(178,'Bloco de Diamante',118,5,{tool:'pick',lvl:2});
+blk(179,'Lâmpada de Cristal',119,0.5,{light:15});
+blk(180,'Vitral Azul',120,0.4,{glass:true});
+blk(181,'Bloco de Musgo',121,0.6,{tool:'hoe'});
+blk(182,'Telhas',122,2.0,{tool:'pick',lvl:0});
+blk(183,'Tijolos Rachados',123,1.8,{tool:'pick',lvl:0});
+blk(184,'Tijolos de Obsidiana',124,8,{tool:'pick',lvl:3});
+blk(185,'Vitral Rosa',125,0.4,{glass:true});
+blk(186,'Bloco de Carvão',126,3,{tool:'pick',lvl:0});
+blk(187,'Bloco de Rubi',127,5,{tool:'pick',lvl:2});
 const BIO_ORE = {ice:80, lava:81, mount:82, desert:83, plains:84};
 const BL = IT;
 function item(id, name, o) { IT[id] = Object.assign({id, name, kind:'item', stack:64}, o || {}); }
@@ -601,6 +622,41 @@ const RETEX = {};
   RETEX[109] = c => { base(c, '#2ab84a', .05); for (let i=0;i<16;i++) { c.P(i,0,'#1a7a30'); c.P(0,i,'#1a7a30'); c.P(i,15,'#1a7a30'); c.P(15,i,'#1a7a30'); }
     for (let y=2;y<14;y++) for (let x=2;x<14;x++) c.P(x, y, '#5ae07a', (c.r()-.5)*.04);
     for (let x=4;x<10;x++) { c.P(x, 7, '#ffffff'); c.P(x, 8, '#ffffff'); } for (const [x,y] of [[10,5],[11,6],[12,7],[12,8],[11,9],[10,10],[10,6],[10,7],[10,8],[10,9],[11,7],[11,8]]) c.P(x, y, '#ffffff'); c.P(3,8,'#ffd24a'); };
+  // blocos novos de decoracao
+  const planksT = (c, a, b, d, l) => { base(c, a, .06); for (let y=0;y<16;y++) for (let x=0;x<16;x++) { const off = ((y>>2)%2)*8;
+    if (y%4 === 3) c.P(x,y,d); else if (y%4 === 0) c.P(x,y,l,(c.r()-.5)*.04); else if ((x+off)%16 === 0) c.P(x,y,d); else if (c.r() < .16) c.P(x,y,b); } };
+  const metalT = (c, m, d, l) => { base(c, m, .03); for (let i=0;i<16;i++) { c.P(i,0,l); c.P(0,i,l); c.P(i,15,d); c.P(15,i,d); }
+    for (let i=2;i<14;i++) { c.P(i,2,d,.1); c.P(2,i,d,.1); c.P(i,13,l,-.05); c.P(13,i,l,-.05); }
+    for (let k=0;k<4;k++) { c.P(4+k, 8-k, l); c.P(5+k, 8-k, l, -.04); } c.P(10,5,l); c.P(9,11,l,-.04); };
+  const marbleT = c => { base(c, '#eceef3', .03); for (let k=0;k<2;k++) { let x = c.ri(16), y = 0; for (let s=0;s<18;s++) { c.P(x, y, k ? '#c8ccd6' : '#b4b8c4'); c.P(x+1, y, '#dfe2ea'); x = (x + (c.r() < .5 ? 1 : 15)) % 16; y = (y + (c.r() < .7 ? 1 : 0)) % 16; } } };
+  const glassT = (c, m, d, l) => { for (let i=0;i<16;i++) { c.P(i,0,l); c.P(0,i,l); c.P(i,15,d); c.P(15,i,d); c.P(i,1,m); c.P(1,i,m); c.P(i,14,m); c.P(14,i,m); c.P(i,7,m); c.P(i,8,d); c.P(7,i,m); c.P(8,i,d); }
+    for (let k=0;k<3;k++) { c.P(3+k, 5-k, '#ffffff'); c.P(11+k, 13-k, l); } };
+  const bricksT = (c, a, m, l, h=4) => { base(c, a, .06); for (let y=0;y<16;y++) for (let x=0;x<16;x++) { const row = Math.floor(y/h), off = (row%2)*4;
+    if (y%h === h-1 || (x+off)%8 === 7) c.P(x,y,m); else if (y%h === 0) c.P(x,y,l,(c.r()-.5)*.05); } };
+  RETEX[110] = c => planksT(c, '#6a4428', '#5a3820', '#3a2412', '#7e5434');
+  RETEX[111] = c => planksT(c, '#f0b4c2', '#e4a0b0', '#b46e82', '#fcd2dc');
+  RETEX[112] = c => { base(c, '#e8d49a', .04); for (let i=0;i<16;i++) { c.P(i,0,'#f6e8bc'); c.P(i,1,'#f0dea8'); c.P(i,14,'#cdb478'); c.P(i,15,'#b89c62'); }
+    for (let i=3;i<13;i++) { c.P(i,4,'#c8ac6e'); c.P(i,11,'#f4e4b4'); c.P(3,i-0,'#c8ac6e'); c.P(12,i,'#f4e4b4'); } c.P(7,7,'#c8ac6e'); c.P(8,8,'#c8ac6e'); c.P(7,8,'#f4e4b4'); c.P(8,7,'#f4e4b4'); };
+  RETEX[113] = c => marbleT(c);
+  RETEX[114] = c => { marbleT(c); for (let y=0;y<16;y++) for (let x=0;x<16;x++) { if (y%8 === 7 || x === (y < 8 ? 7 : 15)) c.P(x,y,'#bcc0cc'); else if (y%8 === 0) c.P(x,y,'#f8f9fc'); } };
+  RETEX[115] = c => { for (let y=0;y<16;y++) for (let x=0;x<16;x++) { const w = ((x>>2) + (y>>2)) % 2 === 0, e = x%4 === 0 || y%4 === 0, s = x%4 === 3 || y%4 === 3;
+    c.P(x, y, w ? (e ? '#ffffff' : s ? '#d8dae4' : '#f0f1f6') : (e ? '#4a4e62' : s ? '#1e2030' : '#30334a'), (c.r()-.5)*.03); } };
+  RETEX[116] = c => metalT(c, '#ffd84a', '#c99a10', '#fff2a8');
+  RETEX[117] = c => metalT(c, '#dcdce4', '#9c9cab', '#f8f8fc');
+  RETEX[118] = c => metalT(c, '#62ece4', '#25a8a2', '#d0fffc');
+  RETEX[119] = c => { base(c, '#e8c4ff', .05); blob(c, 7, 7, 4, 4, '#fbeaff'); blob(c, 7, 7, 2, 2, '#ffffff');
+    for (let i=0;i<16;i++) { c.P(i,0,'#7a4ab8'); c.P(0,i,'#7a4ab8'); c.P(i,15,'#5a3290'); c.P(15,i,'#5a3290'); c.P(i,1,'#9a6ad8'); c.P(1,i,'#9a6ad8'); }
+    for (const [x,y] of [[4,4],[11,4],[4,11],[11,11]]) c.P(x, y, '#b47aff'); };
+  RETEX[120] = c => glassT(c, '#4a7cf0', '#2a50b8', '#a8c4ff');
+  RETEX[121] = c => { base(c, '#5e9e3c', .08); for (let i=0;i<10;i++) blob(c, c.ri(16), c.ri(16), 1, 1, c.r() < .5 ? '#4a862e' : '#74b84c'); for (let i=0;i<14;i++) c.P(c.ri(16), c.ri(16), '#8ed060'); };
+  RETEX[122] = c => { base(c, '#c8503a', .05); for (let y=0;y<16;y++) for (let x=0;x<16;x++) { const off = ((y>>2)%2)*2, sx = (x+off)%4, sy = y%4;
+    if (sy === 3) c.P(x,y,'#7e281a'); else if (sx === 3 && sy >= 1) c.P(x,y,'#9a3626'); else if (sy === 0) c.P(x,y,'#e47a60'); else if (sx === 0 && sy === 1) c.P(x,y,'#d8644c'); } };
+  RETEX[123] = c => { bricksT(c, '#a8acba', '#7a7e8e', '#c4c8d4', 8);
+    for (let k=0;k<2;k++) { let x = 2 + c.ri(12), y = k*8 + 1; for (let s=0;s<6;s++) { c.P(x, y, '#5a5e6e'); x += c.r() < .5 ? 1 : -1; y++; if (y%8 === 7) break; } } };
+  RETEX[124] = c => { bricksT(c, '#2c1f42', '#120a20', '#4a3870', 8); for (let i=0;i<6;i++) c.P(c.ri(16), c.ri(16), '#8a5ad8'); };
+  RETEX[125] = c => glassT(c, '#f08ab0', '#c25a84', '#ffd0e2');
+  RETEX[126] = c => metalT(c, '#3a3d48', '#202228', '#6a6e7c');
+  RETEX[127] = c => metalT(c, '#e8384f', '#9e1a30', '#ffa8b6');
   RETEX[49] = c => { base(c, '#e2d8c8', .04);
     for (let row=0;row<4;row++) { const y0 = row*4, off = row % 2 ? 4 : 0;
       for (let bx=-1;bx<3;bx++) { const x0 = bx*8 + off, col = ['#c8624a','#d06e52','#bc5a44'][c.ri(3)];
@@ -4401,6 +4457,21 @@ rec([[B.LOG,1]], B.PLANKS, 4, null, true);
 rec([[B.PLANKS,2]], I.STICK, 4, null, true);
 rec([[B.PLANKS,4]], B.TABLE, 1, null, true);
 rec([[B.COBBLE,8]], B.FURNACE, 1, 'table');
+// receitas dos blocos novos
+rec([[B.PLANKS,4],[I.COAL,1]], B.DARKPLANKS, 4, 'table');
+rec([[B.PLANKS,4],[16,1]], B.PINKPLANKS, 4, 'table');
+rec([[B.SANDSTONE,4]], B.CUTSAND, 4, 'table');
+rec([[B.SMOOTH,2],[B.SALT,1]], B.MARBLE, 2, 'table');
+rec([[B.MARBLE,4]], B.MARBLEBRICK, 4, 'table');
+rec([[B.MARBLE,2],[I.COAL,1]], B.CHECKER, 4, 'table');
+rec([[B.GLASS,1],[I.CRYSTAL,1]], B.CRYLAMP, 1, 'table');
+rec([[B.GLASS,4],[I.SAPPHIRE,1]], B.BLUEGLASS, 4, 'table');
+rec([[B.GLASS,4],[16,1]], B.PINKGLASS, 4, 'table');
+rec([[B.DIRT,1],[B.LEAVES,1]], B.MOSS, 2, 'table');
+rec([[B.BRICKS,4],[B.SAND,1]], B.ROOF, 4, 'table');
+rec([[B.STONEBRICK,1],[I.COAL,1]], B.CRACKBRICK, 1, 'furnace');
+rec([[B.OBSIDIAN,4]], B.OBSBRICK, 4, 'table');
+for (const [it, bl] of [[I.GOLD, B.GOLDBLOCK], [I.IRON, B.IRONBLOCK], [I.DIAMOND, B.DIAMONDBLOCK], [I.COAL, B.COALBLOCK], [I.RUBY, B.RUBYBLOCK]]) { rec([[it,9]], bl, 1, 'table'); rec([[bl,1]], it, 9, 'table'); }
 TIERS.forEach((t, ti) => TYPES.forEach((ty, ki) => rec([[t.mat, ty.m],[I.STICK, ty.s]], toolId(ti,ki), 1, 'table')));
 rec([[I.STICK,3],[I.STRING,3]], I.BOW, 1, 'table');
 rec([[I.STICK,1],[B.COBBLE,1]], I.ARROW, 4, 'table');
@@ -4475,6 +4546,7 @@ const CREATIVE_LIST = [1,2,3,15,4,6,8,7,16,14,22,20,21,9,10,11,17,18,12,19,13,23
   37,44,38,39,40,41,42,43,53,66,64,65,68,69,70,58,59,60,61,62,63,I.DOOR,I.SEEDS,I.WHEAT,I.BREAD,I.FANG,I.SHIELD,I.AMU_RUBY,I.AMU_SAPH,I.AMU_CRYS,I.AMU_URAN,I.AMU_DIAM,71,72,73,74,76,77,78,79,I.FISH,I.FISH_C,I.APPLE,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,97,98,I.SOULSHARD,I.SOULCLAW,I.SOULHEART,I.AQUA,I.OPAL,I.JADE,I.AMET,I.AMBER,I.BERRY,I.PEPPER,I.COCONUT,I.PIE,I.ICECREAM,I.SUSHI,I.STEW,I.CAKE,
   I.CRYSTAL,I.SPORE,I.BOMB,I.JELLY,I.STICK,I.COAL,I.RAW_IRON,I.RAW_GOLD,I.IRON,I.GOLD,I.SAPPHIRE,I.RUBY,I.DIAMOND,I.URANIUM,I.BONE,I.STRING,I.ARROW,I.BOW,I.LEATHER,
   I.BEEF,I.STEAK,I.PORK,I.PORK_C,I.RABBIT,I.RABBIT_C,I.MUTTON,I.MUTTON_C,I.CHICKEN,I.CHICKEN_C,I.EGG,I.FEATHER,I.ROTTEN,I.SCALE,I.SPEAR,I.CLAW];
+CREATIVE_LIST.push(170,171,172,173,174,175,182,183,184,181,180,185,179,186,177,176,178,187);
 TIERS.forEach((t, ti) => TYPES.forEach((ty, ki) => CREATIVE_LIST.push(toolId(ti,ki))));
 ARMAT.forEach((a, mi) => ARPIECE.forEach((p, pi) => CREATIVE_LIST.push(armorId(mi,pi))));
 let stations = {table:false, furnace:false};
