@@ -34,6 +34,7 @@ img{image-rendering:pixelated}
 #food{flex-direction:row-reverse;font-size:17px}
 #food .e{opacity:.25;filter:grayscale(1)}#food .h{opacity:.6}
 #itemName{position:absolute;bottom:118px;left:50%;transform:translateX(-50%);color:#fff;font-weight:900;font-size:18px;text-shadow:0 2px 0 #0006;opacity:0;transition:opacity .3s;white-space:nowrap}
+#heldInfo{position:absolute;bottom:146px;left:50%;transform:translateX(-50%);color:#fff;font-weight:700;font-size:16px;background:#3a3f6acc;padding:5px 14px;border-radius:12px;white-space:nowrap}#heldInfo:empty{display:none}
 #boss{position:absolute;top:14px;left:50%;transform:translateX(-50%);width:420px;text-align:center}
 #bossName{color:#fff;font-weight:900;font-size:17px;text-shadow:0 2px 0 #0008;margin-bottom:4px}
 #bossBar{height:12px;border-radius:6px;background:#0007;border:2px solid #fff8;overflow:hidden}
@@ -198,6 +199,7 @@ img,.pi{image-rendering:pixelated}
   <div id="frost"></div>
   <div id="toast"></div>
   <div id="itemName"></div>
+  <div id="heldInfo"></div>
   <div id="armorBar"></div>
   <div id="offPow"></div>
   <div id="stats"><div id="hearts"></div><div id="food"></div></div>
@@ -465,6 +467,19 @@ blk(184,'Tijolos de Obsidiana',124,8,{tool:'pick',lvl:3});
 blk(185,'Vitral Rosa',125,0.4,{glass:true});
 blk(186,'Bloco de Carvão',126,3,{tool:'pick',lvl:0});
 blk(187,'Bloco de Rubi',127,5,{tool:'pick',lvl:2});
+// camadas da caverna: pedra funda, pedra abissal e o que vive la embaixo
+Object.assign(B, {DEEP:188, ABYSS:189, LUMITA_ORE:190, GLOWMOSS:191, BLUESHROOM:192, QUARTZ:193, CALCITE:194, DEEPBRICK:195, DEEPSMOOTH:196});
+Object.assign(I, {LUMITA:600, BLUESOUP:601, COMPASS:602, CLOCK:603});
+blk(188,'Pedra Funda',128,2.6,{tool:'pick',lvl:0});
+blk(189,'Pedra Abissal',129,4,{tool:'pick',lvl:1});
+blk(190,'Minério de Lumita',130,4.5,{tool:'pick',lvl:2,light:7,drop:600});
+blk(191,'Musgo Luminoso',131,0.6,{tool:'hoe',light:9});
+blk(192,'Cogumelo Azul',132,0,{shape:'cross',flat:true,noCol:true,light:10});
+blk(193,'Quartzo Rosa',133,1.5,{tool:'pick',lvl:0,light:5});
+blk(194,'Calcita',134,1.2,{tool:'pick',lvl:0});
+blk(195,'Tijolos Fundos',135,2.6,{tool:'pick',lvl:0});
+blk(196,'Pedra Funda Polida',136,2.6,{tool:'pick',lvl:0});
+item(600,'Lumita',{}); item(601,'Sopa de Cogumelo Azul',{food:8,stack:16}); item(602,'Bússola',{stack:1}); item(603,'Relógio',{stack:1});
 const BIO_ORE = {ice:80, lava:81, mount:82, desert:83, plains:84};
 const BL = IT;
 function item(id, name, o) { IT[id] = Object.assign({id, name, kind:'item', stack:64}, o || {}); }
@@ -526,6 +541,7 @@ const TIERS = [
   {n:'de Ametista', mat:I.AMET, speed:10, lvl:3, dur:800, dmg:2, c:'#b46af0', d:'#7a3ac8', fx:'leech'},
   {n:'de Âmbar', mat:I.AMBER, speed:15, lvl:2, dur:500, dmg:1, c:'#e0a040', d:'#9a5a20', fx:'luck'},
 ];
+TIERS.push({n:'de Lumita', mat:600, speed:13, lvl:4, dur:2000, dmg:4, c:'#5af0ff', d:'#1a9ab8'});
 const TYPES = [
   {n:'Picareta', k:'pick',   m:3, s:2},
   {n:'Machado',  k:'axe',    m:3, s:2},
@@ -569,7 +585,7 @@ function hash3(x,y,z,s){let h=(Math.imul(x,374761393)+Math.imul(y,668265263)+Mat
   h=Math.imul(h^(h>>>13),1274126177);h^=h>>>16;return (h>>>0)/4294967296;}
 
 // ================= texturas dos blocos (atlas 8x4 de 16px) =================
-const atlas = document.createElement("canvas"); atlas.width = 128; atlas.height = 256;
+const atlas = document.createElement("canvas"); atlas.width = 128; atlas.height = 512;
 const ax = atlas.getContext('2d');
 const TILE_AVG = [];
 const hexRgb = h => { const n = parseInt(h.slice(1),16); return [n>>16&255, n>>8&255, n&255]; };
@@ -682,13 +698,28 @@ const RETEX = {};
   RETEX[125] = c => glassT(c, '#f08ab0', '#c25a84', '#ffd0e2');
   RETEX[126] = c => metalT(c, '#3a3d48', '#202228', '#6a6e7c');
   RETEX[127] = c => metalT(c, '#e8384f', '#9e1a30', '#ffa8b6');
+  // camadas da caverna
+  const deepT = (c, a, b, l, s) => { base(c, a, .05); for (let i=0;i<9;i++) { const x = c.ri(16), y = c.ri(16); blob(c, x, y, 1 + c.ri(2), 1, b); c.P(x, (y+15)%16, l); }
+    for (let y=0;y<16;y+=4) for (let x=0;x<16;x++) if (c.r() < .35) c.P(x, (y + (x>>2)%2)%16, s); };
+  RETEX[128] = c => deepT(c, '#5a5e70', '#4c5062', '#6e7284', '#43465a');
+  RETEX[129] = c => { deepT(c, '#2e2838', '#241f2e', '#3e3650', '#1c1826'); for (let i=0;i<5;i++) c.P(c.ri(16), c.ri(16), '#8a6ad8'); };
+  RETEX[130] = c => { deepT(c, '#2e2838', '#241f2e', '#3e3650', '#1c1826'); const sh = [[0,0],[1,0],[0,1],[1,1],[2,1],[1,2]];
+    for (const [sx,sy] of [[2,2],[10,3],[3,10],[11,11]]) for (const [dx,dy] of sh) c.P(sx+dx, sy+dy, dx+dy < 2 ? '#c8fcff' : '#5af0ff'); };
+  RETEX[131] = c => { base(c, '#2e6e4a', .08); for (let i=0;i<9;i++) blob(c, c.ri(16), c.ri(16), 1, 1, '#3e8a5a'); for (let i=0;i<12;i++) c.P(c.ri(16), c.ri(16), c.r() < .5 ? '#9affc8' : '#e8ff8a'); };
+  RETEX[132] = c => { for (let y=9;y<15;y++) { c.P(7,y,'#d8e8f0'); c.P(8,y,'#b8c8d8'); }
+    for (let y=4;y<9;y++) { const w = y < 6 ? 2 + (y-4) : 4; for (let x=8-w; x<8+w; x++) c.P(x, y, y === 8 ? '#2a5ab8' : (x+y)%3 ? '#3a8cff' : '#8ac8ff'); }
+    c.P(5,5,'#ffffff'); c.P(9,6,'#ffffff'); c.P(6,7,'#ffffff'); };
+  RETEX[133] = c => { base(c, '#f4b4cc', .05); for (let k=0;k<5;k++) { const x = c.ri(13), y = c.ri(12); for (let i=0;i<4;i++) { c.P(x+i, y+i, '#ffe0ec'); c.P(x+i+1, y+i, '#e494b0'); } } for (let i=0;i<6;i++) c.P(c.ri(16), c.ri(16), '#ffffff'); };
+  RETEX[134] = c => { base(c, '#e8e6e0', .05); for (let i=0;i<7;i++) blob(c, c.ri(16), c.ri(16), 1, 1, '#d6d4cc'); for (let i=0;i<10;i++) c.P(c.ri(16), c.ri(16), '#c4c2ba'); };
+  RETEX[135] = c => bricksT(c, '#5a5e70', '#34364a', '#727690', 4);
+  RETEX[136] = c => { base(c, '#646878', .03); for (let i=0;i<16;i++) { c.P(i,0,'#7c8092'); c.P(0,i,'#7c8092'); c.P(i,15,'#46495a'); c.P(15,i,'#46495a'); } for (let i=0;i<6;i++) c.P(1+c.ri(14), 1+c.ri(14), '#6e7284'); };
   RETEX[49] = c => { base(c, '#e2d8c8', .04);
     for (let row=0;row<4;row++) { const y0 = row*4, off = row % 2 ? 4 : 0;
       for (let bx=-1;bx<3;bx++) { const x0 = bx*8 + off, col = ['#c8624a','#d06e52','#bc5a44'][c.ri(3)];
         for (let y=0;y<3;y++) for (let x=1;x<8;x++) { const px = x0 + x; if (px < 0 || px > 15) continue; c.P(px, y0+y, y === 0 ? '#e08870' : y === 2 ? '#a64c3a' : col, (c.r()-.5)*.06); } } } };
 }
 function drawTiles(){
-  for (let t = 0; t < 128; t++) {
+  for (let t = 0; t < 256; t++) {
     const ox = (t%8)*16, oy = Math.floor(t/8)*16, r = mulberry(1000 + t*77);
     const P = (x,y,c,k=0) => { if(x<0||y<0||x>15||y>15) return; const [R,G,Bc]=hexRgb(c); const f=1+k;
       ax.fillStyle=`rgb(${Math.min(255,R*f)|0},${Math.min(255,G*f)|0},${Math.min(255,Bc*f)|0})`; ax.fillRect(ox+x,oy+y,1,1); };
@@ -824,7 +855,7 @@ function drawTiles(){
 }
 drawTiles();
 function tileUV(t){ const tx=t%8, ty=Math.floor(t/8), e=0.02;
-  return [(tx*16+e)/128, 1-((ty+1)*16-e)/256, ((tx+1)*16-e)/128, 1-(ty*16+e)/256]; }
+  return [(tx*16+e)/128, 1-((ty+1)*16-e)/512, ((tx+1)*16-e)/128, 1-(ty*16+e)/512]; }
 
 // ================= icones =================
 const ICONS = [], ICON_CANVAS = [], ARMOR_EMPTY = [];
@@ -901,6 +932,10 @@ function makeItemIcons(){
   set(I.IRON, ingotI('#d8d8e0','#9c9cab','#f6f6fa'));
   set(I.GOLD, ingotI('#ffd84a','#c99a10','#fff2a8'));
   set(I.DIAMOND, gemI('#62ece4','#25a8a2','#c8fffb'));
+  set(600, gemI('#5af0ff','#1a9ab8','#d0fcff'));
+  set(601, pix(P => { for (let x=2;x<14;x++) { P(x,8,'#3a8cff'); P(x,9,x%3 ? '#5aa8ff' : '#a8d8ff'); } for (let y=10;y<14;y++) for (let x=3+(y-10);x<13-(y-10);x++) P(x,y,y === 13 ? '#7a5030' : '#a8784e'); P(6,7,'#8ac8ff'); P(9,6,'#8ac8ff'); }));
+  set(602, pix(P => { for (let y=0;y<16;y++) for (let x=0;x<16;x++) { const d = Math.hypot(x-7.5,y-7.5); if (d < 6.5) P(x,y, d > 5.3 ? '#9c9cab' : '#f4f4ea'); } for (let i=0;i<4;i++) { P(7,3+i,'#e8384f'); P(8,3+i,'#e8384f'); P(7,8+i,'#4a4e62'); P(8,8+i,'#4a4e62'); } P(7,7,'#ffd84a'); P(8,7,'#ffd84a'); }));
+  set(603, pix(P => { for (let y=0;y<16;y++) for (let x=0;x<16;x++) { const d = Math.hypot(x-7.5,y-7.5); if (d < 6.5) P(x,y, d > 5.3 ? '#c99a10' : (y < 8 ? '#8ac8ff' : '#3a3f6a')); } for (let i=0;i<4;i++) P(7+i,7,'#ffffff'); for (let i=0;i<3;i++) P(7,4+i,'#ffffff'); P(5,4,'#ffd84a'); P(10,11,'#f4f4ea'); }));
   set(I.SAPPHIRE, gemI('#4a7cf0','#2445a8','#a8c4ff'));
   set(I.RUBY, gemI('#e8384f','#9e1a30','#ffa8b6'));
   set(I.URANIUM, gemI('#8aff52','#3fb51a','#e0ffcc'));
@@ -1158,23 +1193,46 @@ function buildVillage(V, S){
     S(x+dx,y+4,z+dz,B.PLANKS);
   }
   for (const h of V.houses) buildHouse(h, S);
+  villageExtras(V, S);
+}
+// mais coisas na vila: postes de luz, barracas de feira, plantacoes com feno e um jardim de flores na praca
+function villageExtras(V, S){ const {x, z} = V, R = n => hash3(x, 90+n, z, 778), n = V.houses.length;
+  const flat = (cx, cz, r, top) => { const hh = heightAt(cx, cz); if (hh <= SEA) return -1;
+    for (let dx=-r; dx<=r; dx++) for (let dz=-r; dz<=r; dz++) { for (let yy=hh-2; yy<hh; yy++) S(cx+dx, yy, cz+dz, B.DIRT); S(cx+dx, hh, cz+dz, top); for (let yy=hh+1; yy<=hh+5; yy++) S(cx+dx, yy, cz+dz, 0); } return hh; };
+  const post = (px, pz) => { const hh = heightAt(px, pz); if (hh <= SEA) return; S(px, hh+1, pz, B.FENCE); S(px, hh+2, pz, B.FENCE); S(px, hh+3, pz, B.LAMP); };
+  const a0 = Math.atan2(V.houses[0].z - z, V.houses[0].x - x), step = 6.283/n;
+  for (let i=0; i<n; i++) { const a = a0 + (i + 0.5)*step;
+    if (i % 2 === 0) { // barraca de feira
+      const sx = Math.round(x + Math.cos(a)*8), sz = Math.round(z + Math.sin(a)*8), hh = flat(sx, sz, 1, B.PATH); if (hh < 0) continue;
+      for (const [dx,dz] of [[-1,-1],[1,-1],[-1,1],[1,1]]) { S(sx+dx, hh+1, sz+dz, B.FENCE); S(sx+dx, hh+2, sz+dz, B.FENCE); }
+      for (let dx=-1; dx<=1; dx++) for (let dz=-1; dz<=1; dz++) S(sx+dx, hh+3, sz+dz, (dx+dz+2) % 2 ? B.WOOL_R : B.WOOL);
+      S(sx, hh+1, sz, B.TABLE); S(sx + (R(i) < .5 ? 1 : 0), hh+1, sz + (R(i) < .5 ? 0 : 1), R(i+9) < .5 ? B.HAY : B.CHEST); }
+    else post(Math.round(x + Math.cos(a)*6), Math.round(z + Math.sin(a)*6)); }
+  V.houses.forEach((h, i) => { if (h.smith || R(20+i) > 0.65) return; // plantacao atras da casa
+    const a = Math.atan2(h.z - z, h.x - x), d = Math.hypot(h.x - x, h.z - z) + h.r + 5, fx = Math.round(x + Math.cos(a)*d), fz = Math.round(z + Math.sin(a)*d), hh = flat(fx, fz, 2, B.FARM); if (hh < 0) return;
+    for (let dx=-2; dx<=2; dx++) for (let dz=-2; dz<=2; dz++) { const edge = Math.abs(dx) === 2 || Math.abs(dz) === 2;
+      if (edge) S(fx+dx, hh, fz+dz, B.LOG); else if (dx === 0) S(fx+dx, hh, fz+dz, B.WATER); else S(fx+dx, hh+1, fz+dz, B.WHEAT + 3); }
+    S(fx + 3, hh+1, fz, B.HAY); S(fx + 3, hh+2, fz, B.HAY); S(fx - 3, hh+1, fz + 1, B.HAY); });
+  for (const [dx,dz] of [[3,0],[-3,0],[0,3],[0,-3]]) { const hh = heightAt(x+dx, z+dz); if (hh > SEA && R(40+dx*3+dz) < 0.5) S(x+dx, hh+1, z+dz, B.BLUESHROOM); }
 }
 function buildHouse(h, S){
   if (h.smith) return buildSmithy(h, S);
-  const {x,z,y,r} = h;
+  const {x,z,y,r} = h, sty = hash3(x, 7, z, 401), wallId = sty < 0.3 ? B.DARKPLANKS : B.PLANKS, roofId = sty > 0.55 ? B.ROOF : sty < 0.3 ? B.PLANKS : B.DARKPLANKS;
   for (let dx=-r-1;dx<=r+1;dx++) for (let dz=-r-1;dz<=r+1;dz++) for (let yy=y+1; yy<=y+r+7; yy++) S(x+dx,yy,z+dz,0);
   for (let dx=-r;dx<=r;dx++) for (let dz=-r;dz<=r;dz++) {
     for (let yy=y-3; yy<=y; yy++) S(x+dx,yy,z+dz,B.COBBLE);
     const ex = Math.abs(dx) === r, ez = Math.abs(dz) === r;
-    if (ex || ez) for (let yy=y+1; yy<=y+3; yy++) S(x+dx,yy,z+dz,(ex && ez) ? B.LOG : B.PLANKS);
+    if (ex || ez) for (let yy=y+1; yy<=y+3; yy++) S(x+dx,yy,z+dz,(ex && ez) ? B.LOG : wallId);
     if ((ex && dz === 0) || (ez && dx === 0)) S(x+dx,y+2,z+dz,B.GLASS);
   }
   for (let L=0; L<=r+1; L++) { const rr = r+1-L;
-    for (let dx=-rr;dx<=rr;dx++) for (let dz=-rr;dz<=rr;dz++) if (Math.abs(dx) === rr || Math.abs(dz) === rr) S(x+dx,y+4+L,z+dz,L === 0 ? B.LOG : B.PLANKS); }
+    for (let dx=-rr;dx<=rr;dx++) for (let dz=-rr;dz<=rr;dz++) if (Math.abs(dx) === rr || Math.abs(dz) === rr) S(x+dx,y+4+L,z+dz,L === 0 ? B.LOG : roofId); }
   const [sx,sz] = DOOR[h.side];
   S(x+sx*r,y+1,z+sz*r,B.DOOR+(sx ? 4 : 0)); S(x+sx*r,y+2,z+sz*r,B.DOOR+(sx ? 5 : 1)); S(x+sx*(r-1)+sz*(r-1), y+1, z+sz*(r-1)+sx*(r-1), B.TORCH);
   if (h.chest) S(x-sx*(r-1)+sz*(r-1), y+1, z-sz*(r-1)+sx*(r-1), B.CHEST);
   if (h.table) S(x-sx*(r-1)-sz*(r-1), y+1, z-sz*(r-1)-sx*(r-1), r === 3 ? B.FURNACE : B.TABLE);
+  if (sty > 0.2 && sty < 0.75) { S(x+sx*(r-1)-sz*(r-1), y+1, z+sz*(r-1)-sx*(r-1), B.SHELF); S(x+sx*(r-1)-sz*(r-1), y+2, z+sz*(r-1)-sx*(r-1), B.SHELF); }
+  S(x, y+3, z, B.LAMP);
 }
 function buildSmithy(h, S){
   const {x,z,y} = h, r = 3, [sx,sz] = DOOR[h.side];
@@ -1297,6 +1355,7 @@ function genChunk(c){
           else if (cr >= 0.0775 && cr < 0.0825 && y < 42) id = BIO_ORE[bio];
         }
       }
+      if (id === B.STONE) { const j = y + (hash3(wx,y,wz,301) - 0.5)*3; if (j < 9) id = (hash3(wx>>1,y>>1,wz>>1,303) < 0.035 && hash3(wx,y,wz,304) < 0.55) ? B.LUMITA_ORE : B.ABYSS; else if (j < 21) id = B.DEEP; }
       if (y > 1 && y <= h && id !== B.WATER && id !== B.BEDROCK && !(h <= SEA+2 && y > h-5)) {
         const c1 = perlin3(wx/26, y/14, wz/26), c2 = perlin3(wx/26+57, y/14+11, wz/26-31);
         if ((Math.abs(c1) < 0.075 && Math.abs(c2) < 0.075) || perlin3(wx/45-90, y/22, wz/45) > 0.42 || (xm && xm.type === 'caves' && y < h-5 && Math.abs(c1) < 0.17 && Math.abs(c2) < 0.17)) id = 0;
@@ -1307,6 +1366,15 @@ function genChunk(c){
     if (lavaB && h > SEA+1 && h < CH-2 && perlin2(wx/13+40, wz/13-70) > 0.3) {
       const b = lx + lz*CS; d[b+h*256] = B.LAVA; d[b+(h-1)*256] = B.LAVA; if (d[b+(h-2)*256]) d[b+(h-2)*256] = B.MAGMA; }
   }
+  // enfeites das camadas fundas: musgo que brilha, cogumelos azuis, lava no fundo e geodos de quartzo
+  for (let lz=0; lz<CS; lz++) for (let lx=0; lx<CS; lx++) { const col = lx + lz*CS, h = H[col], wx = ox+lx, wz = oz+lz;
+    for (let y=2; y<Math.min(h-4, 24); y++) { const i = col + y*256; if (d[i] !== 0) continue; const below = d[i-256];
+      if (y <= 4 && (below === B.ABYSS || below === B.LAVA)) { d[i] = B.LAVA; continue; }
+      if (below !== B.DEEP && below !== B.ABYSS) continue; const r = hash3(wx, y, wz, 311);
+      if (r < 0.08) d[i-256] = B.GLOWMOSS; else if (r < 0.12) d[i] = B.BLUESHROOM; } }
+  if (hash3(c.cx, 0, c.cz, 321) < 0.1) { const gx = 4 + Math.floor(hash3(c.cx,1,c.cz,322)*8), gz = 4 + Math.floor(hash3(c.cx,2,c.cz,323)*8), gy = 11 + Math.floor(hash3(c.cx,3,c.cz,324)*8);
+    if (gy < H[gx + gz*CS] - 6) for (let x=-3; x<=3; x++) for (let y=-3; y<=3; y++) for (let z=-3; z<=3; z++) { const r = Math.hypot(x, y, z); if (r > 3.3) continue;
+      d[(gx+x) + (gz+z)*CS + (gy+y)*256] = r > 2.5 ? B.CALCITE : r > 1.7 ? B.QUARTZ : 0; } }
   for (let lz=2; lz<CS-2; lz++) for (let lx=2; lx<CS-2; lx++) {
     const h = H[lx+lz*CS], wx = ox+lx, wz = oz+lz;
     // pinheiros no gelo e nas montanhas
@@ -3498,6 +3566,14 @@ function frTick(dt){
     if (v && xm.fuel < 99) { xm.feedT = 0.35; xm.fuel = Math.min(100, xm.fuel + v); if (mode === 'survival') { s.count--; if (!s.count) inv[sel] = null; renderHotbar(); } sfx.pop(); burst(xm.fx + 0.3, xm.fy + 1.5, xm.fz + 0.3, [1,0.7,0.2], 10, .4,.6,.4, 3, -3); } }
   if (night && !xm.won && !mobs.some(o => o.type === 'raizudo' && o.dying === undefined)) { if ((xm.rzT = (xm.rzT ?? 8) - dt) <= 0) { xm.rzT = 12;
     const a = Math.random()*6.283, x = player.pos.x + Math.cos(a)*28, z = player.pos.z + Math.sin(a)*28; spawnMob('raizudo', x, heightAt(Math.floor(x), Math.floor(z)) + 1, z); toast('Algo se mexe entre as árvores...'); sfx.growl(); } } }
+// bussola e relogio: mostram uma informacao enquanto estao na mao
+let heldT = 0;
+function heldInfo(dt){ if ((heldT -= dt) > 0) return; heldT = 0.2; const s = inv[sel], e = $('heldInfo'); let t = '';
+  if (s && s.id === I.COMPASS) { const dx = spawn.x - player.pos.x, dz = spawn.z - player.pos.z, d = Math.hypot(dx, dz);
+    t = dim !== 0 ? 'A bússola gira sem parar...' : d < 3 ? 'Você está em casa!' : `Casa: ${Math.round(d)} blocos, ${wayTo(dx, dz)}`; }
+  else if (s && s.id === I.CLOCK) { const m = Math.floor(((worldTime + 0.25) % 1)*1440), hh = Math.floor(m/60), mm = m % 60;
+    t = dim !== 0 ? 'O relógio parou aqui' : `${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')} · ${dayF > 0.5 ? 'dia' : 'noite'}`; }
+  if (e.textContent !== t) e.textContent = t; }
 // Cavernas do Eco: ache 5 cristais no fundo da terra e suba pra superficie. O Eco te observa no escuro
 const wayTo = (dx, dz) => { const f = -dx*Math.sin(player.yaw) - dz*Math.cos(player.yaw), r = dx*Math.cos(player.yaw) - dz*Math.sin(player.yaw);
   return f > Math.abs(r) ? 'em frente' : -f > Math.abs(r) ? 'atrás de você' : r > 0 ? 'à direita' : 'à esquerda'; };
@@ -4627,6 +4703,12 @@ rec([[B.DIRT,1],[B.LEAVES,1]], B.MOSS, 2, 'table');
 rec([[B.BRICKS,4],[B.SAND,1]], B.ROOF, 4, 'table');
 rec([[B.STONEBRICK,1],[I.COAL,1]], B.CRACKBRICK, 1, 'furnace');
 rec([[B.OBSIDIAN,4]], B.OBSBRICK, 4, 'table');
+rec([[B.DEEP,4]], B.DEEPBRICK, 4, 'table');
+rec([[B.DEEP,4]], B.DEEPSMOOTH, 4, 'table');
+rec([[B.BLUESHROOM,3]], I.BLUESOUP, 1, 'table');
+rec([[I.IRON,4],[I.SAPPHIRE,1]], I.COMPASS, 1, 'table');
+rec([[I.GOLD,4],[I.LUMITA,1]], I.CLOCK, 1, 'table');
+rec([[B.QUARTZ,4]], B.CRYLAMP, 2, 'table');
 for (const [it, bl] of [[I.GOLD, B.GOLDBLOCK], [I.IRON, B.IRONBLOCK], [I.DIAMOND, B.DIAMONDBLOCK], [I.COAL, B.COALBLOCK], [I.RUBY, B.RUBYBLOCK]]) { rec([[it,9]], bl, 1, 'table'); rec([[bl,1]], it, 9, 'table'); }
 TIERS.forEach((t, ti) => TYPES.forEach((ty, ki) => rec([[t.mat, ty.m],[I.STICK, ty.s]], toolId(ti,ki), 1, 'table')));
 rec([[I.STICK,3],[I.STRING,3]], I.BOW, 1, 'table');
@@ -4702,7 +4784,7 @@ const CREATIVE_LIST = [1,2,3,15,4,6,8,7,16,14,22,20,21,9,10,11,17,18,12,19,13,23
   37,44,38,39,40,41,42,43,53,66,64,65,68,69,70,58,59,60,61,62,63,I.DOOR,I.SEEDS,I.WHEAT,I.BREAD,I.FANG,I.SHIELD,I.AMU_RUBY,I.AMU_SAPH,I.AMU_CRYS,I.AMU_URAN,I.AMU_DIAM,71,72,73,74,76,77,78,79,I.FISH,I.FISH_C,I.APPLE,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,97,98,I.SOULSHARD,I.SOULCLAW,I.SOULHEART,I.AQUA,I.OPAL,I.JADE,I.AMET,I.AMBER,I.BERRY,I.PEPPER,I.COCONUT,I.PIE,I.ICECREAM,I.SUSHI,I.STEW,I.CAKE,
   I.CRYSTAL,I.SPORE,I.BOMB,I.JELLY,I.STICK,I.COAL,I.RAW_IRON,I.RAW_GOLD,I.IRON,I.GOLD,I.SAPPHIRE,I.RUBY,I.DIAMOND,I.URANIUM,I.BONE,I.STRING,I.ARROW,I.BOW,I.LEATHER,
   I.BEEF,I.STEAK,I.PORK,I.PORK_C,I.RABBIT,I.RABBIT_C,I.MUTTON,I.MUTTON_C,I.CHICKEN,I.CHICKEN_C,I.EGG,I.FEATHER,I.ROTTEN,I.SCALE,I.SPEAR,I.CLAW];
-CREATIVE_LIST.push(170,171,172,173,174,175,182,183,184,181,180,185,179,186,177,176,178,187);
+CREATIVE_LIST.push(170,171,172,173,174,175,182,183,184,181,180,185,179,186,177,176,178,187,188,189,190,191,192,193,194,195,196,600,601,602,603);
 TIERS.forEach((t, ti) => TYPES.forEach((ty, ki) => CREATIVE_LIST.push(toolId(ti,ki))));
 ARMAT.forEach((a, mi) => ARPIECE.forEach((p, pi) => CREATIVE_LIST.push(armorId(mi,pi))));
 let stations = {table:false, furnace:false};
@@ -4991,7 +5073,7 @@ function frame(now){
       gameTime += dt;
       physics(dt);
       if (document.pointerLockElement === canvas) interact(dt); else { hl.visible = false; }
-      updateMobs(dt); spawner(dt); updateArrows(dt); survivalTick(dt); torchFx(dt); updateFx(dt); updateSoul(dt); if (zm) zmTick(dt); if (ws) wsTick(dt); if (dv) dvTick(dt); if (xm) xmTick(dt);
+      updateMobs(dt); spawner(dt); updateArrows(dt); survivalTick(dt); torchFx(dt); updateFx(dt); updateSoul(dt); if (zm) zmTick(dt); if (ws) wsTick(dt); if (dv) dvTick(dt); if (xm) xmTick(dt); heldInfo(dt);
       worldTime = (worldTime + dt/DAY) % 1;
     }
     updateChunks(); updateDrops(dt); updateParts(dt); updateHand(dt);
