@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Rumo ao Sítio</title>
+<title>Zpocalipse</title>
 <style>
   * { box-sizing:border-box; }
   html,body { margin:0; height:100%; overflow:hidden; background:#000; font-family:'Trebuchet MS',system-ui,sans-serif; color:#fff; user-select:none; -webkit-user-select:none; touch-action:none; }
@@ -97,6 +97,14 @@
   #crouchBtn.active { background:rgba(255,200,60,.5); }
   .touch #cross, .touch #lockHint, .touch #ctlHint { display:none !important; }
 
+  #road { position:fixed; left:50%; bottom:86px; transform:translateX(-50%); display:flex; gap:6px; z-index:10; flex-wrap:wrap; justify-content:center; width:max-content; max-width:96vw; }
+  #road div { background:rgba(0,0,0,.62); padding:5px 11px; border-radius:8px; font-size:16px; font-weight:bold; white-space:nowrap; }
+  #road div.low { background:rgba(150,20,20,.75); animation:blink 0.8s infinite; }
+  #shop { position:fixed; left:50%; top:48%; transform:translate(-50%,-50%); background:rgba(20,16,10,.95); border:2px solid #a87a3a; border-radius:14px; padding:14px 16px; z-index:25; width:min(420px,92vw); text-align:center; }
+  #shop h3 { margin:0 0 4px; color:#ffcf5a; }
+  #shop .it { display:flex; justify-content:space-between; align-items:center; gap:8px; background:rgba(255,255,255,.06); border-radius:8px; padding:7px 10px; margin:6px 0; font-size:15px; text-align:left; }
+  #gasBtn { right:22px; bottom:80px; font-size:26px; } #brakeBtn { right:104px; bottom:80px; font-size:26px; } #exitBtn { right:22px; bottom:160px; font-size:26px; }
+  .touch #gasBtn.on, .touch #brakeBtn.on, .touch #exitBtn.on { display:block; }
   #endScreen .stats { font-size:17px; color:#e8d9bf; line-height:1.7; background:rgba(0,0,0,.35); padding:10px 20px; border-radius:10px; }
   #endScreen .cont { font-size:clamp(28px,5vw,48px); color:#fff; font-style:italic; letter-spacing:3px; }
 </style>
@@ -124,9 +132,9 @@
   <h3>ESQUADRÕES</h3>
   <div class="sq">
     <div><b>🔍 Reconhecimento</b>Miguel<br>Davi</div>
-    <div><b>💪 Treino</b>Nicolas<br>Caio<br>Gabriel<br>João<br>Rafael</div>
-    <div><b>🛡️ Defesa</b>Lorenzo L<br>Helena<br>Duda<br>Isa</div>
-    <div><b>👀 Observação</b>Lorenzo R<br>Ana<br>Beatriz<br>Laura<br>Sofia</div>
+    <div><b>💪 Treino</b>Nicolas<br>Eduardo<br>Pedro<br>Josias</div>
+    <div><b>🛡️ Defesa</b>Lorenzo L<br>Duda<br>Manuela<br>Liz</div>
+    <div><b>👀 Observação</b>Lorenzo R<br>Ana<br>Amanda<br>Sophia<br>Isabela</div>
   </div>
 </div>
 <div id="dlg"><div id="dlgName"></div><div id="dlgText"></div><div id="dlgHint">clique / espaço ▶</div></div>
@@ -135,9 +143,14 @@
 <button class="tbtn" id="atkBtn">⚔️</button>
 <button class="tbtn" id="crouchBtn">🧎</button>
 <button class="tbtn" id="swapBtn">🔁</button>
+<button class="tbtn" id="gasBtn">⬆️</button>
+<button class="tbtn" id="brakeBtn">⬇️</button>
+<button class="tbtn" id="exitBtn">🚪</button>
+<div id="road" class="hidden"><div id="rFuel"></div><div id="rMoney"></div><div id="rClock"></div><div id="rDist"></div></div>
+<div id="shop" class="hidden"><h3>⛽ Posto de gasolina</h3><div id="shopMoney"></div><div id="shopItems"></div><button class="btn small" id="shopClose">Fechar</button></div>
 
 <div id="menu">
-  <h1>Rumo ao Sítio</h1>
+  <h1>Zpocalipse</h1>
   <h2>A história do Miguel</h2>
   <button class="btn" id="playBtn">▶ Começar</button>
   <div id="chapters"></div>
@@ -151,10 +164,10 @@
 </div>
 
 <div id="endScreen" class="hidden">
-  <h1>Fim da Parte 1</h1>
-  <h2>A Fuga da Cidade</h2>
+  <h1>Vocês chegaram!</h1>
+  <h2>Zpocalipse — Fim</h2>
   <div class="stats" id="endStats"></div>
-  <div class="cont">Continua... a estrada até o sítio</div>
+  <div class="cont">Bem-vindos ao paraíso</div>
   <button class="btn" onclick="location.reload()">↻ Voltar ao menu</button>
 </div>
 
@@ -229,6 +242,7 @@ const rand = (a,b) => a + Math.random() * (b - a);
 const pick = a => a[Math.floor(Math.random() * a.length)];
 function lerpAng(a,b,k){ let d = ((b - a + Math.PI) % (Math.PI*2) + Math.PI*2) % (Math.PI*2) - Math.PI; return a + d * k; }
 const dist2d = (a,b) => Math.hypot(a.x - b.x, a.z - b.z);
+const _yAxis = new THREE.Vector3(0,1,0);
 const tweens = [];
 function tween(dur, fn){ return new Promise(res => tweens.push({ t:0, dur, fn, res })); }
 const waiters = [];
@@ -478,8 +492,8 @@ function makeRoom(x0,z0,x1,z1,side,dc,dw,name){
   const roof = box(x1-x0+0.6,0.25,z1-z0+0.6,0x8a5a3a,(x0+x1)/2,h+0.12,(z0+z1)/2); roof.receiveShadow = true;
   const fl = new THREE.Mesh(new THREE.PlaneGeometry(x1-x0,z1-z0), new THREE.MeshLambertMaterial({ map:repTex(floorTex,(x1-x0)/2,(z1-z0)/2) }));
   fl.rotation.x = -Math.PI/2; fl.position.set((x0+x1)/2,0.012,(z0+z1)/2); fl.receiveShadow = true; scene.add(fl);
-  const lamp = new THREE.PointLight(0xfff0d0, 0, 9, 1.5); lamp.position.set((x0+x1)/2, 2.6, (z0+z1)/2); scene.add(lamp); roomLamps.push(lamp);
   // placa em cima da porta
+  if (!name) return;
   if (side === 's') signPlane(name, 2.4, 0.45, '#1f3a5a', '#fff', dc, 2.62, z1+0.17, 0);
   if (side === 'n') signPlane(name, 2.4, 0.45, '#1f3a5a', '#fff', dc, 2.62, z0-0.17, Math.PI);
   if (side === 'e') signPlane(name, 2.4, 0.45, '#1f3a5a', '#fff', x1+0.17, 2.62, dc, Math.PI/2);
@@ -520,7 +534,6 @@ function bench(x,z,rot=0){
     wallSeg(-26,9,-23.4,9,h,roomWallMat); wallSeg(-17.6,9,-15,9,h,roomWallMat); box(5.8,0.8,0.3,roomWallMat,-20.5,h-0.4,9);
     const roof = box(11.6,0.25,7.4,0x6a6a6a,-20.5,h+0.12,12.4); roof.receiveShadow = true;
     signPlane('GARAGEM', 2.6, 0.5, '#5a1f1f', '#fff', -20.5, 2.95, 8.83, Math.PI);
-    const lamp = new THREE.PointLight(0xfff0d0, 0, 10, 1.5); lamp.position.set(-20.5,2.8,12.5); scene.add(lamp); roomLamps.push(lamp);
     box(1.2,1.0,0.5,0x8a3a2a,-25.2,0.5,15.2); box(0.6,0.6,0.6,0x3a5a8a,-16,0.3,15.1); solid(-25.8,14.9,-24.6,15.6); }
   // cantina
   box(2.6,1.0,0.6,new THREE.MeshLambertMaterial({ map:darkWoodTex }),-12.8,0.5,3.2); solid(-14.1,2.9,-11.5,3.5);
@@ -633,6 +646,94 @@ const pedroSign = { obj:null };
 }
 
 // ======================================================================
+// A ESTRADA (capítulo 6): do fim da cidade até o sítio
+// ======================================================================
+const ROAD_START = -470, SITIO_Z = -3560, LANE_X = CX + 2.2;
+const STOPS = [];
+{
+  const z0 = -520, z1 = -3700, len = z0 - z1, zc = (z0 + z1) / 2;
+  const gr = new THREE.Mesh(new THREE.PlaneGeometry(400,len), new THREE.MeshLambertMaterial({ map:repTex(grassTex,50,len/8) }));
+  gr.rotation.x = -Math.PI/2; gr.position.set(CX,-0.03,zc); gr.receiveShadow = true; scene.add(gr);
+  const rd = new THREE.Mesh(new THREE.PlaneGeometry(10,len), new THREE.MeshLambertMaterial({ map:repTex(asphaltTex,1,len/10) }));
+  rd.rotation.x = -Math.PI/2; rd.position.set(CX,0.008,zc); rd.receiveShadow = true; scene.add(rd);
+  // árvores (instanciadas, são muitas)
+  const N = 520, trunkG = new THREE.CylinderGeometry(0.18,0.26,2.4,7), leafG = new THREE.IcosahedronGeometry(1.5,0);
+  const trunks = new THREE.InstancedMesh(trunkG, M(0x6b4a2b), N), leaves = new THREE.InstancedMesh(leafG, M(0x3f7f2e), N), leaves2 = new THREE.InstancedMesh(leafG, M(0x4f8f36), N);
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3();
+  for (let i=0;i<N;i++) {
+    const side = Math.random() < 0.5 ? -1 : 1, x = CX + side*rand(16,110), z = rand(-540,-3650), s = rand(0.9,1.7);
+    q.setFromAxisAngle(_yAxis, Math.random()*6.28);
+    m4.compose(ps.set(x,1.2*s,z), q, sc.set(s,s,s)); trunks.setMatrixAt(i, m4);
+    m4.compose(ps.set(x,3.0*s,z), q, sc.set(s,s*1.1,s)); leaves.setMatrixAt(i, m4);
+    m4.compose(ps.set(x+0.5*s,3.9*s,z-0.3*s), q, sc.set(s*0.7,s*0.7,s*0.7)); leaves2.setMatrixAt(i, m4);
+  }
+  for (const im of [trunks, leaves, leaves2]) { im.castShadow = true; im.receiveShadow = true; scene.add(im); }
+  // cerca de arame dos dois lados
+  const posts = new THREE.InstancedMesh(boxGeo(0.12,1.2,0.12), M(0x7a5a3a), 800); let pi = 0;
+  for (let z = -540; z > -3540 && pi < 800; z -= 8) for (const sx of [-8, 8]) { if (pi >= 800) break; m4.compose(ps.set(CX+sx,0.6,z), q.identity(), sc.set(1,1,1)); posts.setMatrixAt(pi++, m4); }
+  posts.count = pi; posts.castShadow = true; scene.add(posts);
+  // placas de km
+  for (let k=1;k<=3;k++) signPlane(`SÍTIO ${4-k} km`, 2.4, 0.6, '#1f6a2a', '#fff', CX+6.6, 2.0, ROAD_START - (k-1)*1000 - 120, -Math.PI/2);
+  // paradas: casas e postos
+  for (let i=0;i<11;i++) {
+    const z = -680 - i*262, side = i % 2 ? 1 : -1, type = (i === 2 || i === 6 || i === 9) ? 'posto' : 'casas';
+    const stop = { z, side, type, spawned:false, loot:[], zspots:[] };
+    const door = side < 0 ? 'e' : 'w';
+    // estradinha de terra até as casas
+    const dirt = new THREE.Mesh(new THREE.PlaneGeometry(14,6), M(0x9a7a52)); dirt.rotation.x = -Math.PI/2; dirt.position.set(CX + side*12, 0.012, z); dirt.receiveShadow = true; scene.add(dirt);
+    // abre a cerca na frente da parada (a cerca é só visual)
+    if (type === 'casas') {
+      for (const dz of [-5, 5]) {
+        const hx = CX + side*22, hz = z + dz*1.6;
+        const x0 = hx - 3.5, x1 = hx + 3.5, zz0 = hz - 3, zz1 = hz + 3;
+        makeRoom(x0, zz0, x1, zz1, door, hz, 1.4, '');
+        const rf = new THREE.Mesh(new THREE.ConeGeometry(5.4,2,4), M(pick([0xa0432a,0x8a3a2a,0x6a4a3a]))); rf.rotation.y = Math.PI/4; rf.position.set(hx,4.1,hz); rf.castShadow = true; scene.add(rf);
+        stop.loot.push([hx - side*1.0, hz - 1.6], [hx + side*1.8, hz + 1.5]);
+        stop.zspots.push([hx, hz]);
+        box(1.4,0.8,0.6,pick([0x5a3a2a,0x3a4a6a]),hx + side*2.6,0.4,hz - 2.4); solid(hx + side*2.6 - 0.7, hz - 2.7, hx + side*2.6 + 0.7, hz - 2.1);
+      }
+    } else {
+      const px = CX + side*15;
+      box(9,0.4,7,0xd8d8d8,px,4.2,z); box(9.1,0.5,7.1,0xd9302a,px,3.85,z);
+      for (const [a,b] of [[-4,-3],[4,-3],[-4,3],[4,3]]) { box(0.25,4,0.25,0xdddddd,px+a,2,z+b); solid(px+a-0.15,z+b-0.15,px+a+0.15,z+b+0.15); }
+      for (const b of [-1.5,1.5]) { box(0.7,1.5,0.5,0xd9302a,px,0.75,z+b); box(0.5,0.35,0.05,0x1a2a3a,px - side*0.27,1.15,z+b); solid(px-0.35,z+b-0.25,px+0.35,z+b+0.25); }
+      signPlane('POSTO', 3, 0.8, '#d9302a', '#fff', px, 4.6, z + 3.6, 0);
+      const sx0 = px + side*6, hx = sx0 + side*3;
+      makeRoom(Math.min(sx0,hx+side*3)-0, z - 3, Math.max(sx0,hx+side*3), z + 3, door, z, 1.6, '');
+      stop.shopPos = [hx, z]; stop.pump = [px - side*1.2, z];
+      stop.loot.push([hx + side*1.5, z + 2]);
+      stop.zspots.push([hx + side*1.0, z - 1.5]);
+    }
+    STOPS.push(stop);
+  }
+  // o sítio
+  { const z = SITIO_Z;
+    // muro de tijolo em volta do sítio, com passarela em cima
+    const brick = new THREE.MeshLambertMaterial({ map:repTex(brickTex,18,1) }), brickS = new THREE.MeshLambertMaterial({ map:repTex(brickTex,20,1) });
+    box(36,3.2,0.6,brick,CX - 22.5,1.6,z); box(36,3.2,0.6,brick,CX + 22.5,1.6,z);
+    box(0.6,3.2,80,brickS,CX - 40.5,1.6,z - 40); box(0.6,3.2,80,brickS,CX + 40.5,1.6,z - 40); box(81.6,3.2,0.6,brick,CX,1.6,z - 80);
+    for (let x = CX - 40; x <= CX + 40; x += 2.5) if (Math.abs(x - CX) > 5) box(0.5,0.4,0.7,0x9a4a3a,x,3.4,z);
+    box(36,0.2,1.4,0x6a5a4a,CX - 22.5,2.6,z - 0.9); box(36,0.2,1.4,0x6a5a4a,CX + 22.5,2.6,z - 0.9);   // passarela
+    solid(CX - 41, z - 0.3, CX - 4.5, z + 0.3); solid(CX + 4.5, z - 0.3, CX + 41, z + 0.3);
+    const gate = new THREE.Group(); gate.position.set(CX - 4.5, 0, z); scene.add(gate);
+    for (let i=0;i<10;i++) box(0.12, 3, 0.12, 0x3a3a3a, 0.45 + i*0.9, 1.5, 0, gate);
+    box(9, 0.18, 0.18, 0x3a3a3a, 4.5, 0.4, 0, gate); box(9, 0.18, 0.18, 0x3a3a3a, 4.5, 2.6, 0, gate);
+    STOPS.gate = gate;
+    box(1,4.4,1,brick,CX-5,2.2,z); box(1,4.4,1,brick,CX+5,2.2,z); box(11,0.5,1,0x6a4a2a,CX,4.6,z);
+    signPlane('SÍTIO', 4, 1, '#6a4a2a', '#ffe9a8', CX, 4.6, z + 0.55, 0);
+    const dirt = new THREE.Mesh(new THREE.PlaneGeometry(8,60), M(0x9a7a52)); dirt.rotation.x = -Math.PI/2; dirt.position.set(CX,0.015,z - 30); dirt.receiveShadow = true; scene.add(dirt);
+    box(10,3.4,8,new THREE.MeshLambertMaterial({ map:repTex(plasterTex,2,1), color:0xfff2d8 }),CX - 10,1.7,z - 40);
+    const rf = new THREE.Mesh(new THREE.ConeGeometry(7.6,2.6,4), M(0xa0432a)); rf.rotation.y = Math.PI/4; rf.position.set(CX - 10,4.7,z - 40); rf.castShadow = true; scene.add(rf);
+    box(5,0.15,2.5,0x8a6a3a,CX - 10,0.08,z - 35.2); box(1.1,2.1,0.06,new THREE.MeshLambertMaterial({ map:darkWoodTex }),CX - 10,1.05,z - 35.97);
+    box(12,5,9,0x9a2a20,CX + 12,2.5,z - 44); box(12.4,0.4,9.4,0x5a5a5a,CX + 12,5.1,z - 44); box(4,3.5,0.1,0xf2f2f2,CX + 12,1.75,z - 39.45);
+    for (let i=0;i<4;i++) { const cw = new THREE.Group(); cw.position.set(CX + rand(-25,25), 0, z - rand(15,60)); cw.rotation.y = Math.random()*6; scene.add(cw);
+      box(0.7,0.7,1.5,0xf4f4f4,0,0.9,0,cw); box(0.35,0.3,0.4,0x222222,0.1,1.0,0.2,cw); box(0.4,0.45,0.5,0xf4f4f4,0,1.3,0.9,cw);
+      for (const [a,b] of [[-0.25,-0.5],[0.25,-0.5],[-0.25,0.5],[0.25,0.5]]) box(0.14,0.55,0.14,0xf4f4f4,a,0.28,b,cw); }
+    for (let i=0;i<14;i++) tree(CX + (Math.random()<0.5?-1:1)*rand(8,40), z - rand(8,70), rand(1,1.5));
+  }
+}
+
+// ======================================================================
 // pessoas
 // ======================================================================
 function makePerson(o){
@@ -735,10 +836,10 @@ const playerDesk = deskAt(2.8,2.2);
 seatAt(nic, deskAt(5.6,2.2)); seatAt(lr, deskAt(2.8,4.2)); seatAt(ll, deskAt(0,2.2));
 const emptyDesks = [deskAt(-5.6,4.2), deskAt(-2.8,4.2), deskAt(5.6,4.2), deskAt(0,4.2)];
 const KIDS = [
-  ['Ana', 0xf4cfae, 0xe84d8a, 0x3b2314, 'long'], ['Caio', 0x8d5a3b, 0xf2c230, 0x111111, 'short'], ['Beatriz', 0xf6d3b5, 0x8e5bd8, 0xd8b04a, 'long'],
-  ['Davi', 0xc58c63, 0x30a0c0, 0x22140a, 'curly', true], ['Duda', 0xf0c9a6, 0xff8a3d, 0x5a3014, 'long'], ['Gabriel', 0xe9bd95, 0x555f6e, 0x2a1a0c, 'spiky'],
-  ['Helena', 0x7a4a2e, 0x4fc48a, 0x0e0806, 'curly'], ['Isa', 0xf7d8bc, 0xd94c4c, 0x2b1a10, 'long'], ['João', 0xd9a57c, 0x3a66c4, 0x6b4426, 'short'],
-  ['Laura', 0xf3cba8, 0xf5e04a, 0x8a5a2a, 'long'], ['Rafael', 0xa8714c, 0xc43f3f, 0x120a05, 'short'], ['Sofia', 0xf6d2b0, 0x6ac5e8, 0x1a1008, 'bun'],
+  ['Ana', 0xf4cfae, 0xe84d8a, 0x3b2314, 'long'], ['Eduardo', 0x8d5a3b, 0xf2c230, 0x111111, 'short'], ['Amanda', 0xf6d3b5, 0x8e5bd8, 0xd8b04a, 'long'],
+  ['Davi', 0xc58c63, 0x30a0c0, 0x22140a, 'curly', true], ['Duda', 0xf0c9a6, 0xff8a3d, 0x5a3014, 'long'], ['Pedro', 0xe9bd95, 0x555f6e, 0x2a1a0c, 'spiky'],
+  ['Manuela', 0x7a4a2e, 0x4fc48a, 0x0e0806, 'curly'], ['Isabela', 0xf7d8bc, 0xd94c4c, 0x2b1a10, 'long'], ['Josias', 0xd9a57c, 0x3a66c4, 0x6b4426, 'short'],
+  ['Liz', 0xf3cba8, 0xf5e04a, 0x8a5a2a, 'long'], ['Sophia', 0xf6d2b0, 0x6ac5e8, 0x1a1008, 'bun'],
 ];
 const classmates = [];
 const freeDesks = desks.filter(d => d !== playerDesk && !emptyDesks.includes(d) && ![nic,lr,ll].some(n => Math.abs(n.g.position.x - d.x) < 0.01 && Math.abs(n.g.position.z - d.z - 0.55) < 0.01));
@@ -747,7 +848,8 @@ KIDS.forEach(([name, skin, shirt, hair, style, glasses], i) => {
   seatAt(k, freeDesks[i]); k.desk = freeDesks[i]; classmates.push(k);
 });
 const kid = name => classmates.find(k => k.name === name);
-const davi = kid('Davi');
+const davi = kid('Davi'), josias = kid('Josias'), ana = kid('Ana');
+josias.color = '#ffc38a';
 for (const n of [nic,lr,ll]) n.label = textSprite(n.name, { fg:n.color, font:36, scale:0.22 });
 
 // lancheiras
@@ -897,7 +999,12 @@ function spawnZombie(x, z, o = {}){
   scene.add(p.g); p.g.position.set(x,0,z); p.g.rotation.y = Math.random()*6.28;
   const zb = { p, g:p.g, hp:o.hp || 100, state:o.state || 'wander', home:new THREE.Vector3(x,0,z), target:new THREE.Vector3(x,0,z), wanderR:o.r ?? 4,
     phase:Math.random()*6, alertT:0, atkT:0.6, dead:false, deadT:0, burn:0, groanT:rand(2,8), bubble:null, bubbleUntil:0, hitT:0, lunge:0,
-    chaseSpeed:o.speed || 2.45, waitT:0, moving:false };
+    chaseSpeed:o.speed || 2.45, waitT:0, moving:false, dmg:1 };
+  if (o.mutant) {   // zumbi mutante: grandão, roxo, com espinhos nas costas
+    zb.mutant = true; zb.hp = 420; zb.chaseSpeed = 3.3; zb.dmg = 2.2; p.g.scale.set(1.55,1.55,1.55);
+    p.g.traverse(m => { if (m.isMesh && m.material && m.material.color) { m.material = m.material.clone(); m.material.color.lerp(new THREE.Color(0x7a2a9a), 0.45); } });
+    for (let i=0;i<5;i++) { const sp = new THREE.Mesh(new THREE.ConeGeometry(0.06,0.3,5), M(0xd8d0b0)); sp.position.set(rand(-0.15,0.15), 0.85 + i*0.1, -0.16); sp.rotation.x = -1.2; p.g.add(sp); }
+  }
   if (zb.state === 'chase') { zb.target.copy(player.pos); zb.alertT = 6; }
   zombies.push(zb); return zb;
 }
@@ -916,11 +1023,11 @@ function damageZombie(zb, amt, from, quiet){
     if (from) { const dx = zb.g.position.x - from.x, dz = zb.g.position.z - from.z, d = Math.hypot(dx,dz) || 1; zb.g.position.x += dx/d*0.45; zb.g.position.z += dz/d*0.45; resolveCircle(zb.g.position, 0.3, solids); }
     for (let i=0;i<6;i++) spawnPart(_v.copy(zb.g.position).setY(1.2), _v2.set(rand(-1.5,1.5),rand(0.5,2.5),rand(-1.5,1.5)), 0.5, 0.12, 0x4a8a2a, false, 0.5);
   }
-  zb.state = 'chase'; zb.target.copy(player.pos); zb.alertT = 3;
-  if (zb.hp <= 0) { zb.dead = true; killCount++; zb.burn = 0; if (zb.bubble) { scene.remove(zb.bubble); zb.bubble = null; } }
+  zb.state = 'chase'; zb.target.copy(player.inTruck ? truck.g.position : player.pos); zb.alertT = 3;
+  if (zb.hp <= 0) { zb.dead = true; killCount++; zb.burn = 0; if (zb.bubble) { scene.remove(zb.bubble); zb.bubble = null; } if (road.active) { addMoney(zb.mutant ? 50 : 5); if (zb.mutant) { big('MUTANTE DERROTADO!', 'bang', 2); toast('💰 +R$ 50'); } } }
 }
 function hurtPlayer(d){
-  if (mode !== 'roam' || dying) return;
+  if ((mode !== 'roam' && mode !== 'drive') || dying) return;
   player.hp -= d; player.lastHurt = gameTime; shake = Math.max(shake, 0.12);
   const v = $('vig'); v.style.opacity = 1; setTimeout(() => v.style.opacity = player.hp < 35 ? 0.55 : 0, 220);
   if (player.hp <= 0) { player.hp = 0; die(); }
@@ -928,6 +1035,13 @@ function hurtPlayer(d){
 }
 let dying = false;
 async function die(){
+  if (player.inTruck) {      // na caminhonete: os amigos espantam os zumbis
+    dying = true; mode = 'cut';
+    caption('Seus amigos espantaram os zumbis da caminhonete!', 3);
+    for (const zb of zombies) if (!zb.dead && dist2d(zb.g.position, truck.g.position) < 10) damageZombie(zb, 999, truck.g.position);
+    player.hp = 100; renderHUD(); await wait(1);
+    mode = 'drive'; dying = false; return;
+  }
   dying = true; mode = 'cut'; player.firing = false;
   await fadeTo(1, 0.8);
   caption('Você foi pego... mas seus amigos te puxaram de volta!', 3);
@@ -951,15 +1065,21 @@ function updateZombie(zb, dt, t){
   }
   if (zb.burn > 0) { zb.burn -= dt; damageZombie(zb, 16*dt, null, true); if (Math.random() < dt*30) spawnPart(_v.copy(g.position).add(_v2.set(rand(-0.25,0.25), rand(0.4,1.6), rand(-0.25,0.25))), _v2.set(rand(-0.2,0.2),1.6,rand(-0.2,0.2)), 0.45, 0.3, pick([0xff7a20,0xffb030]), true, 1.5); }
   zb.hitT -= dt; zb.lunge = Math.max(0, zb.lunge - dt);
-  const pp = player.pos, dx = pp.x - g.position.x, dz = pp.z - g.position.z, dp = Math.hypot(dx,dz);
-  const here = mode === 'roam' && !player.inTruck && !dying;
-  if (here && dp < (player.crouch ? 1.25 : 2.3)) { zb.state = 'chase'; zb.target.copy(pp); zb.alertT = 3; }
+  const inT = player.inTruck && mode === 'drive';
+  const pp = inT ? truck.g.position : player.pos, dx = pp.x - g.position.x, dz = pp.z - g.position.z, dp = Math.hypot(dx,dz);
+  const here = ((mode === 'roam' && !player.inTruck) || inT) && !dying;
+  if (here && dp < (inT ? 4 : player.crouch ? 1.25 : 2.3)) { zb.state = 'chase'; zb.target.copy(pp); zb.alertT = 3; }
+  if (inT && zb.state === 'chase') zb.target.copy(pp);
   let goal = null, spd = 0;
   if (zb.state === 'chase') {
     zb.alertT -= dt; goal = zb.target; spd = zb.chaseSpeed;
-    if (here && dp < 1.05) {
+    if (inT && dp < 2.6 && truck.speed > 4) {    // atropelou!
+      if (zb.mutant) { if (zb.hitT <= 0) { damageZombie(zb, 140, pp); truck.speed *= 0.3; shake = 0.35; caption('O MUTANTE AGUENTOU A PANCADA!', 1.8); } }
+      else { damageZombie(zb, 999, pp); shake = Math.max(shake, 0.15); if (Math.random() < 0.4) caption('POW! Atropelou!', 1.2); return; }
+    }
+    if (here && dp < (inT ? 2.5 : 1.05)) {
       goal = null; zb.faceYaw = Math.atan2(dx,dz);
-      zb.atkT -= dt; if (zb.atkT <= 0) { zb.atkT = 1.0; zb.lunge = 0.3; hurtPlayer(11); }
+      zb.atkT -= dt; if (zb.atkT <= 0) { zb.atkT = 1.0; zb.lunge = 0.3; hurtPlayer((inT ? 7 : 11) * zb.dmg); }
     } else if (dist2d(g.position, zb.target) < 0.5) { goal = null; if (zb.alertT <= 0) { zb.state = 'wander'; pickWander(zb); } }
   } else {
     goal = zb.target; spd = 0.55;
@@ -1061,6 +1181,8 @@ const SPK = {
   lr:  { name:()=>'Lorenzo R', color:'#8ef0a0', npc:lr },
   ll:  { name:()=>'Lorenzo L', color:'#ff8f6b', npc:ll },
   davi:{ name:()=>'Davi', color:'#7fe0ff', npc:davi },
+  ana: { name:()=>'Ana', color:'#ffa6c9', npc:ana },
+  josias:{ name:()=>'Josias', color:'#ffc38a', npc:josias },
   leo: { name:()=>'Leo C', color:'#d6a2ff', npc:leo },
   pedro:{ name:()=>'Pedro', color:'#ff6b6b', npc:pedro },
   todos:{ name:()=>'Todos', color:'#ffe08a' },
@@ -1153,6 +1275,7 @@ const keys = {};
 addEventListener('keydown', e => {
   keys[e.code] = true;
   if (mode === 'menu') { if (e.code === 'Enter') startFrom(1); return; }
+  if (mode === 'drive' && e.code === 'KeyE') { e.preventDefault(); if (!e.repeat) { if (truck.speed < 0.8) exitTruck(); else toast('Pare a caminhonete primeiro (S)'); } return; }
   if (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyE') {
     e.preventDefault();
     if (advance()) return;
@@ -1341,6 +1464,7 @@ function frame(){
   const eyeWant = player.seated ? 1.12 : player.crouch ? 0.82 : 1.32;
   player.eye += (eyeWant - player.eye) * Math.min(1, dt*8);
   updateTruck(dt);
+  if (road.active) updateRoad(dt);
   if (camOverride) camOverride(dt);
   else {
     camera.position.set(player.pos.x, player.eye + (moving ? Math.sin(gameTime*(running?13:9))*0.025 : 0), player.pos.z);
@@ -1725,9 +1849,9 @@ function applyAfterCh1(){
 // ---------------- Capítulo 2: Os Esquadrões ----------------
 const WIN_IN = new THREE.Vector3(-7.35, 0, 0), WIN_OUT = new THREE.Vector3(-9.0, 0, 0);
 const SQUAD_SPOTS = {
-  treino: [['Caio',-6.0,-4.7,0],['Gabriel',-4.8,-4.7,0],['João',-6.0,-3.3,Math.PI],['Rafael',-4.8,-3.3,Math.PI]],
-  defesa: [['Helena',5.4,-3.0,Math.PI/2],['Duda',5.4,-5.3,Math.PI/2],['Isa',4.6,-4.2,Math.PI/2]],
-  obs:    [['Ana',-7.05,-2.6,-Math.PI/2],['Beatriz',-7.05,-1.4,-Math.PI/2],['Laura',-7.05,2.0,-Math.PI/2],['Sofia',-7.05,3.2,-Math.PI/2]],
+  treino: [['Eduardo',-6.0,-4.7,0],['Pedro',-4.8,-4.7,0],['Josias',-5.4,-3.3,Math.PI]],
+  defesa: [['Duda',5.4,-3.0,Math.PI/2],['Manuela',5.4,-5.3,Math.PI/2],['Liz',4.6,-4.2,Math.PI/2]],
+  obs:    [['Ana',-7.05,-2.6,-Math.PI/2],['Amanda',-7.05,-1.4,-Math.PI/2],['Sophia',-7.05,2.0,-Math.PI/2],['Isabela',-7.05,3.2,-Math.PI/2]],
 };
 function placeSquads(){
   for (const grp of Object.values(SQUAD_SPOTS)) for (const [nm,x,z,yaw] of grp) { const k = kid(nm); standAt(k, x, z, yaw); }
@@ -1781,6 +1905,9 @@ async function chapter2(fromStart){
   for (const k of classmates) k.anim = null;
   await say('davi', 'Escutem. Eu li sobre isso. Todo animal com essa doença fica cego...');
   await say('davi', '...mas escuta MUITO bem. Se a gente fizer barulho, eles vêm.');
+  lookTarget = () => headPos(ana);
+  await say('ana', 'É verdade! Eu também li sobre isso.');
+  lookTarget = () => headPos(davi);
   await wait(0.6);
   lookTarget = DOOR.clone();
   for (const k of [...classmates, nic, lr, ll]) k.headLook = DOOR;
@@ -1866,10 +1993,26 @@ async function chapter2(fromStart){
   await wait(0.6);
   giveWeapon('pistola', false); player.ammo = 12; toast('+ 🔫 Pistola (12 balas)');
   await say('nic', 'Toma, essa é sua. Só tem 12 balas, então usa com cuidado.');
-  for (const n of [...classmates, nic, lr, ll]) n.headLook = player.pos;
+  for (const n of [...classmates, nic, lr, ll]) { n.headLook = player.pos; n.anim = null; }
+  const squadKids = g => SQUAD_SPOTS[g].map(([nm]) => kid(nm));
+  lookTarget = () => headPos(nic);
+  await say('eu', 'Treino, vocês estão prontos?');
+  for (const n of [nic, ...squadKids('treino')]) bubble(n, 'Prontos!', 2.2);
+  await say('nic', 'Treino pronto! A gente treinou o dia inteiro.');
+  lookTarget = () => headPos(ll);
+  await say('eu', 'Defesa?');
+  for (const n of [ll, ...squadKids('defesa')]) bubble(n, 'Prontos!', 2.2);
+  await say('ll', 'Defesa pronta! Ninguém passa por aquela porta.');
+  lookTarget = () => headPos(lr);
+  await say('eu', 'Observação?');
+  for (const n of [lr, ...squadKids('obs')]) bubble(n, 'Prontos!', 2.2);
+  await say('lr', 'Observação pronta! A gente vê tudo pela janela.');
+  lookTarget = () => headPos(davi);
+  await say('davi', 'E o Reconhecimento você já sabe.');
   lookTarget = new THREE.Vector3(-2, 1.0, -3);
-  await say('eu', 'Vocês estão prontos?');
-  for (const n of [...classmates, nic, lr, ll]) bubble(n, 'PRONTOS!', 2.2);
+  await say('eu', 'Então... vocês estão prontos?');
+  for (const n of [...classmates, nic, lr, ll]) bubble(n, 'PRONTOS!', 2.4);
+  shake = 0.05;
   await say('todos', '(sussurrando bem forte) PRONTOS!');
   for (const n of [...classmates, nic, lr, ll]) n.headLook = null;
   // primeira noite
@@ -1945,9 +2088,9 @@ async function chapter3(fromStart){
   setTime('dawn'); for (const p of lightPanels) p.material.color.setHex(0x222222);
   caption('Madrugada', 2.5); await wait(1);
   // conversa com os amigos
-  standAt(nic, -4.6, -0.5, Math.PI/2); standAt(lr, -4.6, 0.8, Math.PI/2); standAt(ll, -4.2, 1.8, Math.PI);
-  teleport(-6.4, 0.4, -Math.PI/2); player.yaw = Math.PI/2*-1 + Math.PI;
-  for (const n of [nic, lr, ll]) { n.crouch = true; n.headLook = player.pos; }
+  standAt(nic, -4.6, -0.5, Math.PI/2); standAt(lr, -4.6, 0.8, Math.PI/2); standAt(ll, -4.2, 1.8, Math.PI); standAt(josias, -4.3, -1.6, Math.PI/2);
+  teleport(-6.4, 0.4, -Math.PI/2);
+  for (const n of [nic, lr, ll, josias]) { n.crouch = true; n.headLook = player.pos; }
   player.crouchToggle = true;
   lookTarget = () => headPos(nic);
   await fadeTo(0, 1.2);
@@ -1960,13 +2103,16 @@ async function chapter3(fromStart){
   lookTarget = () => headPos(ll);
   await say('ll', 'Reforços?');
   await say('eu', 'Vocês vão ver.');
+  lookTarget = () => headPos(josias);
+  await say('josias', 'Eu ouvi. Eu vou com você também, {N}.');
+  await say('eu', 'Fechou, Josias. Quanto mais gente, melhor.');
   standAt(teacher, -3.2, -1.6, -Math.PI/2); standAt(davi, -3.4, 0.0, -Math.PI/2);
   lookTarget = () => headPos(teacher);
   await say('prof', 'Eu ouvi tudo. Vão com cuidado... eu, o Davi e o resto da turma seguramos a sala.');
   lookTarget = () => headPos(davi);
   await say('davi', 'Eu cuido deles. Vai, {N}.');
   player.crouchToggle = false;
-  for (const n of [nic, lr, ll]) { n.crouch = false; n.headLook = null; }
+  for (const n of [nic, lr, ll, josias]) { n.crouch = false; n.headLook = null; }
   await fadeTo(1, 1.2);
   caption('5h da manhã', 3); await wait(2.5);
 }
@@ -1988,7 +2134,7 @@ async function chapter4(fromStart){
   $('fade').style.opacity = 1;
   await chapterCard(4, 'A Fuga');
   teleport(WIN_OUT.x - 0.3, 0, Math.PI/2);
-  const squad = [nic, lr, ll];
+  const squad = [nic, lr, ll, josias]; giveBat(josias); if (!josias.label) josias.label = textSprite("Josias", { fg:josias.color, font:36, scale:0.22 });
   squad.forEach((n,i) => { standAt(n, WIN_OUT.x - 0.9 - i*0.6, 1 + i*0.7, -Math.PI/2); n.follow = true; n.fight = true; n.collide = true; n.crouch = false; n.anim = null; });
   if (!nic.held) nicSpear();
   spawnZombie(-20,5.5,{r:3}); spawnZombie(-17,6.5,{r:2}); spawnZombie(-24,6.5,{r:2}); spawnZombie(-27,-6,{r:3});
@@ -2036,8 +2182,9 @@ async function chapter4(fromStart){
   await d2;
   const d3 = drive([[CX, LEO_Z + 8]], 10);
   await say('eu', 'Primeira parada: a casa do Leo C.');
-  await say('ll', 'O Leo da escola antiga?');
-  await say('eu', 'Ele mesmo. Ele e o Pedro eram da minha escola antiga. Por isso não tavam na sala com a gente.');
+  await say('ll', 'Leo C? Quem é esse?');
+  await say('eu', 'Um amigo meu da escola antiga. Ele e o Pedro. Vocês não conhecem, mas eles são gente boa.');
+  await say('nic', 'Se é seu amigo, é nosso amigo também.');
   // Leo lutando sozinho
   standAt(leo, CX + 11.5, LEO_Z, -Math.PI/2); giveBat(leo); leo.fight = true; leo.guard = new THREE.Vector3(CX + 12, 0, LEO_Z); leo.collide = true;
   const lz = [[CX+10,LEO_Z-3],[CX+13,LEO_Z+3],[CX+9.5,LEO_Z+2],[CX+14,LEO_Z-4],[CX+4,LEO_Z-6],[CX+3,LEO_Z+5],[CX+15,LEO_Z+6]];
@@ -2066,7 +2213,12 @@ async function chapter4(fromStart){
   standAt(leo, player.pos.x + 1.6, player.pos.z - 0.4, 0);
   leo.faceYaw = Math.atan2(player.pos.x - leo.g.position.x, player.pos.z - leo.g.position.z);
   lookTarget = () => headPos(leo);
-  await say('leo', '{N}?! Vocês vieram! Eu tava lutando sozinho desde ontem!');
+  await say('leo', '{N}?! Você veio! Eu tava lutando sozinho desde ontem!');
+  await say('leo', 'E quem são esses aí?');
+  await say('eu', 'Meus amigos da escola nova: Nicolas, Lorenzo R, Lorenzo L e Josias. Eles são profissionais nisso.');
+  lookTarget = () => headPos(nic);
+  await say('nic', 'Prazer, Leo! Bela tacada aquela.');
+  lookTarget = () => headPos(leo);
   await say('eu', 'Entra na caminhonete, Leo. A gente tem um plano.');
   await say('leo', 'Pera... a gente tem que ir pra casa do Pedro!');
   await say('eu', 'Lá tem muita coisa... e zumbi também.');
@@ -2081,7 +2233,7 @@ async function chapter5(fromStart){
   if (fromStart) { applyAfterCh3(); if (player.ammo <= 0) player.ammo = 12; giveBat(leo); }
   player.fuel = Math.max(player.fuel, 70);
   setTime('dawn');
-  const squad = [nic, lr, ll, leo];
+  const squad = [nic, lr, ll, josias, leo]; giveBat(josias); if (!josias.label) josias.label = textSprite("Josias", { fg:josias.color, font:36, scale:0.22 });
   mode = 'cut'; hudOn = false; renderHUD(); setObj(''); clearZombies();
   board(squad);
   truck.g.position.set(CX, 0, LEO_Z + 4); truck.g.rotation.y = 0; updateTruckSolid();
@@ -2156,7 +2308,7 @@ async function chapter5(fromStart){
   await say('pedro', 'Essa é minha irmã. Ela tem 3 aninhos. Ela vem com a gente.');
   await say('eu', 'Claro que vem. Todo mundo pra caminhonete!');
   await fadeTo(1, 0.8);
-  board([nic, lr, ll, leo, pedro, irma]);
+  board([nic, lr, ll, josias, leo, pedro, irma]);
   truck.g.position.set(CX, 0, JAC_Z); truck.g.rotation.y = 0;
   player.inTruck = true; updateVM(); hudOn = false; renderHUD(); clearZombies();
   truckCamPos.set(0,0,0); camOverride = truckCam;
@@ -2175,11 +2327,285 @@ async function chapter5(fromStart){
   await fadeTo(1, 2);
 }
 
+// ---------------- Capítulo 6: A Estrada (gasolina, noite e zumbis) ----------------
+const road = { active:false, fuel:55, money:0, clock:8, spawnT:3, allyT:0, hudT:0, noiseT:0, lowWarned:false, outWarned:false, gas:false, brake:false, nightSaid:false };
+const _v3 = new THREE.Vector3();
+let frentista = null;
+function addMoney(v){ road.money += v; }
+// a família do Miguel: em cima do muro do sítio, armada
+function makeRifle(){ const g = new THREE.Group(); box(0.06,0.08,0.95,0x2a2a2a,0,0,0.25,g); box(0.08,0.14,0.32,0x6a4a2a,0,-0.04,-0.28,g); box(0.05,0.1,0.06,0x2a2a2a,0,-0.08,0.1,g); return g; }
+const pai = makeNPC('pai', 'Pai', { h:1.16, skin:0xe8b892, shirt:0x3a5a3a, pants:0x2a2f45, hair:0x2a1a0c, style:'short', cap:0x4a5a2a }, '#9fd38a');
+const mae = makeNPC('mae', 'Mãe', { h:1.1, skin:0xf0c8a0, shirt:0x8a3a5a, pants:0x2a2f45, hair:0x4a2a17, style:'long', long:true }, '#ffb3d1');
+const vo  = makeNPC('vo',  'Vô',  { h:1.08, skin:0xe0b090, shirt:0x8a6a4a, pants:0x3a3a3a, hair:0xdddddd, style:'bald', glasses:true }, '#e8d29a');
+const familia = [pai, mae, vo];
+{ const r1 = makeRifle(); r1.rotation.x = Math.PI/2; pai.p.hand.add(r1); const r2 = makeRifle(); r2.rotation.x = Math.PI/2; vo.p.hand.add(r2); giveBat(mae); }
+function placeFamily(onWall){
+  const z = SITIO_Z;
+  if (onWall) { [[CX - 8, pai], [CX + 7.5, mae], [CX + 10, vo]].forEach(([x,n]) => { standAt(n, x, z - 0.9, 0); n.g.position.y = 2.7; n.p.armR && (n.p.armR.rotation.x = -1.2); }); }
+  else familia.forEach(n => n.g.position.y = 0);
+  familia.forEach(n => n.g.visible = true);
+}
+familia.forEach(n => n.g.visible = false);
+
+// o cervo gigante de patas finas (não ataca... mas que susto!)
+const deer = new THREE.Group(); deer.visible = false; scene.add(deer);
+{ const fur = M(0x5a4a3a), dark = M(0x2a221a);
+  box(1.0,1.1,3.0,fur,0,6.4,0,deer); box(0.5,1.6,0.5,fur,0,7.4,1.4,deer).rotation.x = -0.5;
+  box(0.5,0.55,1.1,fur,0,8.2,1.95,deer);
+  for (const sx of [-0.18,0.18]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.07,8,6), new THREE.MeshBasicMaterial({ color:0xfff4c0 })); e.position.set(sx,8.3,2.45); deer.add(e); }
+  for (const sx of [-1,1]) { for (let i=0;i<4;i++) { const a = box(0.06,0.9,0.06,M(0xd8ccb0),sx*(0.2 + i*0.28),8.9 + i*0.25,1.8 - i*0.1,deer); a.rotation.z = sx*(0.3 + i*0.25); } }
+  deer.legs = [];
+  for (const [x,z] of [[-0.35,1.2],[0.35,1.2],[-0.35,-1.2],[0.35,-1.2]]) { const l = new THREE.Group(); l.position.set(x,5.9,z); deer.add(l); box(0.07,5.9,0.07,dark,0,-2.95,0,l); box(0.12,0.12,0.16,dark,0,-5.9,0.05,l); deer.legs.push(l); }
+}
+const deerEv = { done:false, t:0, on:false };
+function updateDeer(dt){
+  const T = truck.g.position;
+  if (!deerEv.done && T.z < -1650) {
+    deerEv.done = true; deerEv.on = true; deerEv.t = 0;
+    deer.position.set(CX - 40, 0, T.z - 55); deer.rotation.y = Math.PI/2; deer.visible = true;
+    shake = 0.25; big('O QUE É AQUILO?!', 'growl', 2.4);
+    setTimeout(() => { bubble(ll, 'AAAHHH!', 2); bubble(pedro, 'É um cervo?!', 2.2); bubble(irma, '😱', 2); }, 400);
+    setTimeout(() => caption('Um cervo gigante, de patas finíssimas... ele só olha pra vocês e atravessa a estrada.', 5), 1800);
+  }
+  if (!deerEv.on) return;
+  deerEv.t += dt;
+  const k = deerEv.t, stopT = 3.5, walkSpd = 3.2;
+  const x = deer.position.x;
+  if (k < stopT || k > stopT + 3) { deer.position.x += walkSpd*dt; const ph = k*3.2; deer.legs.forEach((l,i) => l.rotation.x = Math.sin(ph + (i % 3 ? Math.PI : 0))*0.35); }
+  if (k > stopT && k < stopT + 3) { deer.rotation.y += ((Math.atan2(T.x - x, T.z - deer.position.z)) - deer.rotation.y) * Math.min(1, dt*2); }   // para e encara
+  else deer.rotation.y += (Math.PI/2 - deer.rotation.y) * Math.min(1, dt*2);
+  if (deer.position.x > CX + 60) { deer.visible = false; deerEv.on = false; bubble(nic, 'Nunca mais quero ver isso...', 2.5); }
+}
+let mutantSpawned = 0;
+const headLight = new THREE.SpotLight(0xfff2d0, 0, 70, 0.55, 0.5, 1); headLight.position.set(0,1.3,-2.9); truck.g.add(headLight);
+{ const t = new THREE.Object3D(); t.position.set(0,0,-25); truck.g.add(t); headLight.target = t; }
+const LOOT = {
+  galao: { name:'Galão de gasolina', icon:'⛽', make:() => { const g = new THREE.Group(); box(0.32,0.42,0.2,0xd9302a,0,0.21,0,g); box(0.08,0.1,0.08,0x222222,0.08,0.47,0,g); box(0.2,0.05,0.04,0x222222,-0.04,0.45,0,g); return g; },
+    take:() => { road.fuel = Math.min(100, road.fuel + 25); return '+25% de gasolina'; } },
+  grana: { name:'Dinheiro', icon:'💰', make:() => { const g = new THREE.Group(); for (let i=0;i<3;i++) box(0.3,0.03,0.15,0x3a9a4a,rand(-0.03,0.03),0.02+i*0.03,rand(-0.03,0.03),g); return g; },
+    take:() => { const v = 10 + Math.floor(Math.random()*4)*5; addMoney(v); return `+R$ ${v}`; } },
+  balas: { name:'Caixa de balas', icon:'🔫', make:() => { const g = new THREE.Group(); box(0.25,0.15,0.18,0x3a3a2a,0,0.08,0,g); box(0.26,0.04,0.19,0xe0b030,0,0.1,0,g); return g; },
+    take:() => { player.ammo += 6; if (!player.weapons.includes('pistola')) giveWeapon('pistola', false); return '+6 balas'; } },
+  spray: { name:'Desodorante', icon:'🧴', make:() => { const g = new THREE.Group(); const c = new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,0.2,10), M(0x2a6ad8)); c.position.y = 0.1; g.add(c); return g; },
+    take:() => { player.fuel = Math.min(100, player.fuel + 50); player.fuelWarned = false; return '+50% de lança-chamas'; } },
+};
+function rollLoot(){ const r = Math.random(); return r < 0.4 ? 'galao' : r < 0.74 ? 'grana' : r < 0.88 ? 'balas' : 'spray'; }
+function spawnStop(stop){
+  stop.spawned = true;
+  for (const [x,z] of stop.loot) {
+    const L = LOOT[rollLoot()], obj = L.make(); obj.position.set(x, 0, z); scene.add(obj);
+    const it = { taken:false };
+    interactables.push({ pos:() => obj.position, label:() => `Pegar ${L.icon} ${L.name}`, cond:() => !it.taken && road.active, act:() => { it.taken = true; scene.remove(obj); toast(`${L.icon} ${L.take()}`); renderHUD(); renderRoadHUD(); } });
+  }
+  // de dia os zumbis ficam dentro das casas
+  if (!isNight()) for (const [x,z] of stop.zspots) { const n = Math.random() < 0.5 ? 2 : 1; for (let i=0;i<n;i++) spawnZombie(x + rand(-1,1), z + rand(-1,1), { r:1.6, speed:2.6 }); }
+  if (stop.type === 'posto') {
+    if (!frentista) {
+      frentista = makeNPC('frent', 'Frentista', { h:1.1, skin:0xd9a57c, shirt:0xd9302a, pants:0x22262f, hair:0x2a1a0c, style:'short', cap:0xd9302a }, '#ffd77a');
+      addNPCInteract(frentista, () => 'Falar com o frentista (loja)', () => road.active, async () => { frentista.headLook = () => player.pos; await say(frentista, 'Opa! Ainda tô vendendo. Pode escolher.'); await openShop(); frentista.headLook = null; });
+    }
+    standAt(frentista, stop.shopPos[0], stop.shopPos[1], stop.side < 0 ? Math.PI/2 : -Math.PI/2);
+    interactables.push({ pos:() => new THREE.Vector3(stop.pump[0], 0, stop.pump[1]), label:() => 'Bomba de gasolina (loja)', cond:() => road.active, act:() => openShop(), r:2.2 });
+  }
+}
+const SHOP = [
+  { name:'Galão de gasolina (+30%)', icon:'⛽', price:20, buy:() => { road.fuel = Math.min(100, road.fuel + 30); } },
+  { name:'6 balas', icon:'🔫', price:15, buy:() => { player.ammo += 6; if (!player.weapons.includes('pistola')) giveWeapon('pistola', false); } },
+  { name:'Desodorante (+50% lança-chamas)', icon:'🧴', price:10, buy:() => { player.fuel = Math.min(100, player.fuel + 50); player.fuelWarned = false; } },
+  { name:'Kit de primeiros socorros (vida cheia)', icon:'🩹', price:10, buy:() => { player.hp = 100; } },
+];
+function openShop(){
+  return new Promise(res => {
+    const draw = () => {
+      $('shopMoney').textContent = `💰 Você tem R$ ${road.money}  •  ⛽ ${Math.round(road.fuel)}%`;
+      $('shopItems').innerHTML = '';
+      SHOP.forEach(s => { const d = document.createElement('div'); d.className = 'it';
+        d.innerHTML = `<span>${s.icon} ${s.name}</span>`; const b = document.createElement('button'); b.className = 'btn small'; b.textContent = `R$ ${s.price}`;
+        b.disabled = road.money < s.price;
+        b.onclick = () => { if (road.money < s.price) return; road.money -= s.price; s.buy(); renderHUD(); renderRoadHUD(); toast(`Comprou: ${s.icon}`); draw(); };
+        d.appendChild(b); $('shopItems').appendChild(d); });
+    };
+    draw();
+    document.exitPointerLock?.();
+    $('shop').classList.remove('hidden');
+    $('shopClose').onclick = () => { $('shop').classList.add('hidden'); res(); };
+  });
+}
+const isNight = () => { const h = road.clock % 24; return h >= 19.3 || h < 5; };
+const ROAD_NIGHT = { ...TIMES.night, fog:[0x070a14, 10, 60] };
+const _ca = new THREE.Color(), _cb = new THREE.Color();
+function blendHex(a, b, k){ return _ca.setHex(a).lerp(_cb.setHex(b), k).getHex(); }
+function applyClock(){
+  const h = road.clock % 24; let A = TIMES.day, B = TIMES.day, k = 0;
+  if (h >= 17 && h < 18.5) { B = TIMES.dawn; k = (h - 17) / 1.5; }
+  else if (h >= 18.5 && h < 20) { A = TIMES.dawn; B = ROAD_NIGHT; k = (h - 18.5) / 1.5; }
+  else if (h >= 20 || h < 4.5) { A = B = ROAD_NIGHT; }
+  else if (h >= 4.5 && h < 6) { A = ROAD_NIGHT; B = TIMES.dawn; k = (h - 4.5) / 1.5; }
+  else if (h >= 6 && h < 7) { A = TIMES.dawn; B = TIMES.day; k = h - 6; }
+  hemi.color.setHex(blendHex(A.hs, B.hs, k)); hemi.groundColor.setHex(blendHex(A.hg, B.hg, k)); hemi.intensity = A.hi + (B.hi - A.hi)*k;
+  sun.color.setHex(blendHex(A.sc, B.sc, k)); sun.intensity = A.si + (B.si - A.si)*k;
+  sunOff.set(A.off[0] + (B.off[0]-A.off[0])*k, A.off[1] + (B.off[1]-A.off[1])*k, A.off[2] + (B.off[2]-A.off[2])*k);
+  skyDome.material.color.setHex(blendHex(A.sky, B.sky, k));
+  const fa = A.fog || [0xcfe6f7, 60, 320], fb = B.fog || [0xcfe6f7, 60, 320];
+  if (!scene.fog) scene.fog = new THREE.Fog(0xffffff, 10, 100);
+  scene.fog.color.setHex(blendHex(fa[0], fb[0], k)); scene.fog.near = fa[1] + (fb[1]-fa[1])*k; scene.fog.far = fa[2] + (fb[2]-fa[2])*k;
+  scene.background = scene.fog.color;
+  renderer.toneMappingExposure = A.exp + (B.exp - A.exp)*k;
+}
+function exitTruck(){
+  const T = truck.g.position;
+  player.inTruck = false; camOverride = null; teleport(T.x - 1.9, T.z, 0);
+  checkpoint = { pos:new THREE.Vector3(T.x - 1.9, 0, T.z + 0.5), yaw:0 };
+  mode = 'roam'; hudOn = true; updateVM(); renderHUD();
+  if (isNight()) player.flash = true;
+}
+function enterTruck(){ player.inTruck = true; player.firing = false; truckCamPos.set(0,0,0); camOverride = truckCam; mode = 'drive'; updateVM(); }
+function updateRoad(dt){
+  const T = truck.g.position;
+  if (mode === 'drive' || mode === 'roam') road.clock += dt / 25;
+  applyClock();
+  if (mode === 'drive') {
+    const gas = keys.KeyW || keys.ArrowUp || road.gas, brk = keys.KeyS || keys.ArrowDown || keys.Space || road.brake;
+    if (gas && road.fuel > 0) truck.speed = Math.min(14, truck.speed + 4.5*dt);
+    else if (brk) truck.speed = Math.max(0, truck.speed - 12*dt);
+    else truck.speed = Math.max(0, truck.speed - (road.fuel > 0 ? 1.2 : 3)*dt);
+    const d = truck.speed * dt;
+    if (T.z - d < SITIO_Z + 7) truck.speed = 0;
+    else { T.z -= d; for (const w of truck.wheels) w.rotation.x -= d/0.48; road.fuel = Math.max(0, road.fuel - d*0.04); }
+    T.x += (LANE_X - T.x) * Math.min(1, dt*2); truck.g.rotation.y = 0;
+    updateTruckSolid();
+    if (road.fuel <= 0 && !road.outWarned) { road.outWarned = true; big('ACABOU A GASOLINA!', 'bang', 2); caption('Pare, aperte E pra descer e procure ⛽ nas casas (ou compre no posto)', 5); }
+    if (road.fuel > 0) road.outWarned = false;
+    if (road.fuel < 15 && road.fuel > 0 && !road.lowWarned) { road.lowWarned = true; toast('⛽ Pouca gasolina!'); }
+    if (road.fuel >= 15) road.lowWarned = false;
+    road.noiseT -= dt; if (road.noiseT <= 0) { road.noiseT = 0.5; emitNoise(T, 6 + truck.speed); }
+  }
+  for (const s of STOPS) if (!s.spawned && T.z - s.z < 120 && T.z > s.z - 40) spawnStop(s);
+  updateDeer(dt);
+  if (!road.familySeen && T.z < SITIO_Z + 90) { road.familySeen = true; placeFamily(true); bubble(pai, 'É o Miguel!', 3); bubble(vo, 'Abram o portão!', 3); }
+  // zumbis: de noite saem de todo lado
+  const ref = player.inTruck ? T : player.pos, alive = aliveZombies().length;
+  road.spawnT -= dt;
+  if (road.spawnT <= 0 && (mode === 'drive' || mode === 'roam')) {
+    if (isNight()) {
+      road.spawnT = rand(1.5, 2.6);
+      if (!road.nightSaid) { road.nightSaid = true; big('A NOITE CHEGOU', 'growl', 2.2); caption('Os zumbis saíram das casas! Cuidado pra não ficar parado...', 4.5); }
+      if (alive < 14) { const side = Math.random() < 0.5 ? -1 : 1; spawnZombie(CX + side*rand(9,24), ref.z - rand(-15,45), { state:'chase', speed:rand(2.4,3.1), r:4 }); }
+      road.nightT = (road.nightT || 0) + 2;
+      if (!road.mutantThisNight && road.nightT > 14) {   // uma vez por noite: o MUTANTE
+        road.mutantThisNight = true; mutantSpawned++;
+        spawnZombie(CX + (Math.random() < 0.5 ? -1 : 1)*14, ref.z - 40, { state:'chase', r:4, mutant:true });
+        big('ZUMBI MUTANTE!', 'growl', 2.2); shake = 0.3; caption('Ele é enorme e aguenta muita pancada! Use o lança-chamas ou a pistola!', 4.5);
+      }
+    } else {
+      road.spawnT = rand(7,12);
+      road.nightT = 0; road.mutantThisNight = false;
+      if (road.nightSaid) { road.nightSaid = false; caption('Amanheceu! Os zumbis voltaram pras casas.', 3.5); for (const zb of zombies) if (!zb.dead && zb.state === 'chase' && dist2d(zb.g.position, ref) > 12) { zb.state = 'wander'; } }
+      if (alive < 5) spawnZombie(CX + (Math.random() < 0.5 ? -1 : 1)*rand(5,20), ref.z - rand(60,120), { r:5 });
+    }
+  }
+  for (let i = zombies.length - 1; i >= 0; i--) { const zb = zombies[i];
+    if (zb.g.position.z > ref.z + 70 || (zb.dead && zb.deadT > 7.5)) { scene.remove(zb.g); if (zb.bubble) scene.remove(zb.bubble); zombies.splice(i,1); } }
+  // os amigos atacam da caçamba
+  road.allyT -= dt;
+  if (road.allyT <= 0) { road.allyT = 0.9;
+    for (const n of npcs) { if (!n.riding || n === irma) continue;
+      let best = null, bd = 8; for (const zb of zombies) { if (zb.dead) continue; const d = dist2d(zb.g.position, T); if (d < bd) { bd = d; best = zb; } }
+      if (best && Math.random() < 0.5) { damageZombie(best, 30, T); if (Math.random() < 0.3) bubble(n, pick(['Toma!','Sai daqui!','Pega esse!','Acertei!']), 1.2); } } }
+  road.hudT -= dt; if (road.hudT <= 0) { road.hudT = 0.2; renderRoadHUD(); }
+  $('gasBtn').classList.toggle('on', mode === 'drive'); $('brakeBtn').classList.toggle('on', mode === 'drive'); $('exitBtn').classList.toggle('on', mode === 'drive' && truck.speed < 0.8);
+  const h = road.clock % 24; headLight.intensity = (h > 17.5 || h < 6.5) ? 45 : 0;
+}
+function renderRoadHUD(){
+  const h = road.clock % 24, hh = Math.floor(h), mm = Math.floor((h - hh)*60);
+  const left = Math.max(0, (truck.g.position.z - SITIO_Z) / 1000);
+  $('rFuel').textContent = `⛽ ${Math.round(road.fuel)}%`; $('rFuel').classList.toggle('low', road.fuel < 15);
+  $('rMoney').textContent = `💰 R$ ${road.money}`;
+  $('rClock').textContent = `${isNight() ? '🌙' : '☀️'} ${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}`;
+  $('rDist').textContent = `📍 faltam ${left.toFixed(1)} km`;
+}
+$('gasBtn').addEventListener('touchstart', e => { e.preventDefault(); road.gas = true; }, { passive:false });
+$('gasBtn').addEventListener('touchend', e => { e.preventDefault(); road.gas = false; }, { passive:false });
+$('brakeBtn').addEventListener('touchstart', e => { e.preventDefault(); road.brake = true; }, { passive:false });
+$('brakeBtn').addEventListener('touchend', e => { e.preventDefault(); road.brake = false; }, { passive:false });
+$('exitBtn').addEventListener('touchstart', e => { e.preventDefault(); if (mode === 'drive' && truck.speed < 0.8) exitTruck(); }, { passive:false });
+
+async function chapter6(fromStart){
+  newPhase();
+  if (fromStart) { applyAfterCh3(); if (player.ammo <= 0) player.ammo = 12; }
+  giveBat(leo); giveBat(josias);
+  if (!josias.label) josias.label = textSprite('Josias', { fg:josias.color, font:36, scale:0.22 });
+  clearZombies();
+  const group = [nic, lr, ll, josias, leo, pedro, irma];
+  board(group);
+  truck.g.position.set(LANE_X, 0, ROAD_START); truck.g.rotation.y = 0; truck.speed = 0; truck.path = null; updateTruckSolid();
+  player.inTruck = true; updateVM(); truckCamPos.set(0,0,0); camOverride = truckCam;
+  road.active = true; road.clock = 8; road.fuel = 55; road.money = 0; road.nightT = 0; road.mutantThisNight = false; road.familySeen = false; road.nightSaid = false;
+  deerEv.done = false; deerEv.on = false; deer.visible = false; STOPS.gate.rotation.y = 0;
+  familia.forEach(n => n.g.visible = false);
+  applyClock();
+  mode = 'cut'; hudOn = false; renderHUD(); setObj('');
+  $('fade').style.opacity = 1;
+  await chapterCard(6, 'A Estrada');
+  await fadeTo(0, 1);
+  await say('eu', 'Gente, escuta. Daqui até o sítio são uns 3 quilômetros de estrada.');
+  await say('eu', 'A gasolina não vai dar. A gente vai ter que parar nas casas e nos postos pra pegar mais.');
+  await say('leo', 'E os zumbis?');
+  await say('eu', 'De dia eles ficam dentro das casas. De noite eles saem... e aí não dá pra ficar parado.');
+  await say('eu', 'Vocês estão prontos?');
+  for (const n of group) bubble(n, n === irma ? 'pontos!' : 'PRONTOS!', 2.4);
+  await say('todos', 'PRONTOS!');
+  hudOn = true; renderHUD(); $('road').classList.remove('hidden'); renderRoadHUD();
+  setObj('Dirija até o sítio!<br><small style="color:#cdbfa5;letter-spacing:0">W acelera • S freia • parado, E desce pra pegar coisas<br>⛽ gasolina e 💰 dinheiro nas casas • 🏪 loja nos postos</small>');
+  interactables.push({ pos:() => _v3.set(truck.g.position.x - 1.6, 0, truck.g.position.z), label:() => 'Entrar na caminhonete', cond:() => road.active && !player.inTruck, act:() => enterTruck(), r:2.8 });
+  mode = 'drive';
+  await until(() => truck.g.position.z <= SITIO_Z + 9 && mode === 'drive' && truck.speed < 1);
+  // chegada no sítio
+  mode = 'cut'; road.active = false; $('road').classList.add('hidden'); setObj(''); hudOn = false; renderHUD();
+  for (const id of ['gasBtn','brakeBtn','exitBtn']) $(id).classList.remove('on');
+  headLight.intensity = 0;
+  for (const zb of zombies) if (!zb.dead) damageZombie(zb, 999, null, true);
+  placeFamily(true);
+  lookTarget = () => headPos(pai);
+  await say(pai, 'MIGUEL! Filho, é você!');
+  await say('eu', 'PAI! Vocês tão bem?!');
+  await say(pai, 'A gente fez esse muro assim que começou. Sabia que você ia achar o caminho.');
+  lookTarget = () => headPos(vo);
+  await say(vo, 'Esse é meu neto! Escoteiro de verdade!');
+  lookTarget = () => headPos(mae);
+  await say(mae, 'Quem são todos esses?');
+  await say('eu', 'Meus amigos, mãe. Eles me ajudaram a chegar até aqui.');
+  await say(mae, 'Então aqui é a casa deles também. ABRE O PORTÃO!');
+  await tween(1.6, k => STOPS.gate.rotation.y = -k*1.6);
+  await drive([[LANE_X, SITIO_Z - 20]], 5);
+  await fadeTo(1, 0.8);
+  clearZombies(); setTime('day');
+  camOverride = null; player.inTruck = false; updateVM();
+  group.forEach((n,i) => { n.riding = null; n.seated = false; standAt(n, CX - 6 + i*1.3, SITIO_Z - 31, 0); });
+  [pai, mae, vo].forEach((n,i) => { standAt(n, CX - 3 + i*1.6, SITIO_Z - 34.5, Math.PI); n.g.position.y = 0; });
+  teleport(CX - 2.2, SITIO_Z - 26.5, 0);
+  lookTarget = () => headPos(leo);
+  await fadeTo(0, 0.8);
+  await say('narr', '(o sítio... do jeito que o Miguel lembrava)');
+  await say('leo', 'Uau... é bonito aqui.');
+  lookTarget = () => headPos(pedro);
+  await say('pedro', 'E as cobras e as aranhas?');
+  await say('eu', 'Elas ficam no mato em volta. Lá a gente tá seguro.');
+  lookTarget = () => headPos(nic);
+  await say('nic', 'Então... a gente conseguiu?');
+  await say('eu', 'A gente conseguiu. Bem-vindos ao paraíso.');
+  lookTarget = () => headPos(pai);
+  await say(pai, 'Agora descansem. Aqui o muro segura, e a gente vigia de noite.');
+  for (const n of [...group, ...familia]) bubble(n, '🎉', 3);
+  await wait(1.5);
+  await fadeTo(1, 2);
+}
+
 // ======================================================================
 // início / salvar
 // ======================================================================
 const SAVE_KEY = 'rumoAoSitio_v1';
-const CHAPTERS = [null, ['A Sala de Aula', chapter1], ['Os Esquadrões', chapter2], ['A Segunda Noite', chapter3], ['A Fuga', chapter4], ['O Jacofer', chapter5]];
+const CHAPTERS = [null, ['A Sala de Aula', chapter1], ['Os Esquadrões', chapter2], ['A Segunda Noite', chapter3], ['A Fuga', chapter4], ['O Jacofer', chapter5], ['A Estrada', chapter6]];
 function loadSave(){ try { return JSON.parse(localStorage.getItem(SAVE_KEY)) || { cap:1 }; } catch (e) { return { cap:1 }; } }
 function saveCap(c){ try { const s = loadSave(); s.cap = Math.max(s.cap || 1, c); localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (e) {} }
 function buildMenu(){
@@ -2201,7 +2627,7 @@ async function startFrom(c){
   }
   mode = 'end'; hudOn = false; renderHUD(); camOverride = null; player.inTruck = false; updateVM();
   document.exitPointerLock?.();
-  $('endStats').innerHTML = `🧟 Zumbis derrotados: ${killCount}<br>👥 No grupo: Miguel, Nicolas, Lorenzo R, Lorenzo L, Leo C, Pedro e a irmã dele<br>🥪 Comida: ${inv.food} lanches • 🛏️ cobertores, travesseiros e laptops`;
+  $('endStats').innerHTML = `🧟 Zumbis derrotados: ${killCount}<br>👥 No grupo: Miguel, Nicolas, Lorenzo R, Lorenzo L, Josias, Leo C, Pedro e a irmã dele<br>💰 Dinheiro que sobrou: R$ ${road.money}<br>🥪 Comida: ${inv.food} lanches • 🛏️ cobertores, travesseiros e laptops`;
   $('endScreen').classList.remove('hidden');
 }
 buildMenu();
