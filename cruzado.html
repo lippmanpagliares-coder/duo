@@ -43,6 +43,8 @@
   .opp .num { font-size:24px; font-weight:bold; color:#ff7a2a; width:34px; text-align:center; font-style:italic; }
   .opp .info { flex:1; } .opp .info b { font-size:18px; } .opp .info div { font-size:13px; color:#9fb0c6; }
   .opp .st { font-size:13px; color:#7fe08a; white-space:nowrap; }
+  #betRow .chip { padding:6px 12px; border-radius:14px; background:#263046; cursor:pointer; font-size:14px; font-weight:bold; }
+  #betRow .chip.on { background:#ffd65a; color:#2a1a00; } #betRow .chip.off { opacity:.35; cursor:default; }
   #oppDesc { min-height:40px; color:#cfd8e3; max-width:520px; text-align:left; font-size:15px; }
 
   /* mapa */
@@ -200,6 +202,8 @@
   <div class="money" id="arMoney"></div>
   <div id="oppList"></div>
   <div id="oppDesc"></div>
+  <div id="arRule" style="color:#7ec8ff;font-weight:bold;font-size:15px"></div>
+  <div id="betRow" class="row"></div>
   <div class="row"><button class="btn" id="bFight">LUTAR!</button><button class="btn gray small" id="bArMap">🗺️ Mapa</button></div>
 </div>
 
@@ -282,8 +286,8 @@ const PARTS = {
     { id:'chifres',  name:'Chifres',    price:260 },
     { id:'gladiador',name:'Gladiador',  price:340 },
     { id:'caveira',  name:'Caveira',    price:420 },
-    { id:'coroa',    name:'Coroa',      price:0, req:12, why:'vença o Titã Supremo' },
-    { id:'atomica',  name:'Atômica',    price:0, req:13, why:'vença o Atômico' },
+    { id:'coroa',    name:'Coroa',      price:0, req:'Titã Supremo', why:'vença o Titã Supremo' },
+    { id:'atomica',  name:'Atômica',    price:0, req:'Atômico', why:'vença o Atômico' },
   ],
   torso: [
     { id:'padrao',   name:'Padrão',     price:0,   st:{} },
@@ -292,7 +296,7 @@ const PARTS = {
     { id:'esbelto',  name:'Esbelto',    price:380, st:{ spd:.04, move:.08, hp:-5 } },
     { id:'blindado', name:'Blindado',   price:480, st:{ arm:.05, spd:-.02, hp:12 } },
     { id:'reator',   name:'Reator',     price:700, st:{ sp:.3 } },
-    { id:'atomico',  name:'Reator Atômico', price:0, req:13, why:'vença o Atômico', st:{ sp:.4, pow:.06, hp:15 } },
+    { id:'atomico',  name:'Reator Atômico', price:0, req:'Atômico', why:'vença o Atômico', st:{ sp:.4, pow:.06, hp:15 } },
   ],
   arm: [
     { id:'padrao',   name:'Padrão',     price:0,   st:{} },
@@ -301,7 +305,7 @@ const PARTS = {
     { id:'pesado',   name:'Pesado',     price:320, st:{ pow:.1, spd:-.03 } },
     { id:'pistao',   name:'Pistão',     price:420, st:{ pow:.06, spd:.02 } },
     { id:'marreta',  name:'Marreta',    price:560, st:{ pow:.16, spd:-.07 } },
-    { id:'atomico',  name:'Atômico',    price:0, req:13, why:'vença o Atômico', st:{ pow:.1, spd:.04 } },
+    { id:'atomico',  name:'Atômico',    price:0, req:'Atômico', why:'vença o Atômico', st:{ pow:.1, spd:.04 } },
   ],
   legs: [
     { id:'padrao',   name:'Padrão',     price:0,   st:{} },
@@ -309,7 +313,7 @@ const PARTS = {
     { id:'finas',    name:'Finas',      price:200, st:{ move:.14, hp:-5 } },
     { id:'pesadas',  name:'Pesadas',    price:360, st:{ arm:.03, hp:12, move:-.1 } },
     { id:'molas',    name:'Molas',      price:460, st:{ move:.12, dodge:.5 } },
-    { id:'atomico',  name:'Atômicas',   price:0, req:13, why:'vença o Atômico', st:{ move:.1, arm:.02 } },
+    { id:'atomico',  name:'Atômicas',   price:0, req:'Atômico', why:'vença o Atômico', st:{ move:.1, arm:.02 } },
   ],
   pad: [
     { id:'nenhuma',  name:'Nenhuma',    price:0 },
@@ -325,7 +329,7 @@ const PARTS = {
     { id:'alvo',     name:'Alvo',       price:50 },
     { id:'numero',   name:'Número 7',   price:50 },
     { id:'caveira',  name:'Caveira',    price:120 },
-    { id:'atomo',    name:'Átomo',      price:0, req:13, why:'vença o Atômico' },
+    { id:'atomo',    name:'Átomo',      price:0, req:'Atômico', why:'vença o Atômico' },
   ],
   finish: [
     { id:'brilho',   name:'Brilhante',  price:0 },
@@ -362,9 +366,12 @@ const ARENAS = [
     { name:'Lata-Velha', desc:'Uma lata com braço. O braço esquerdo é fininho e rápido, o direito é um pesadão roubado.',
       bot:{ head:'lata', torso:'barril', armL:'leve', armR:'pesado', legs:'finas', pad:'nenhuma', finish:'ferrugem', a:'#9aa3ab', b:'#3d6fa8', m:'#333', eye:'#7fe08a', junk:1, cols:{ armR:'#8a4b22', legs:'#6b6b60' } },
       hp:90, pow:.72, spd:.95, arm:.02, reward:160, ai:AI({ aggr:.55, react:.2, dodge:.2, think:.75, weights:[6,3,1,.5], combo:2, blockLove:.1, counter:0 }) },
+    { name:'Catraca', desc:'Magrelo e barulhento, range a cada passo. Pula de um lado pro outro e bate com o braço de cano quando você menos espera.',
+      bot:{ head:'balde', torso:'esbelto', armL:'sucata', armR:'leve', legs:'finas', pad:'espinhos', padR:'nenhuma', finish:'ferrugem', a:'#5a7a4a', b:'#c7a020', m:'#2a2420', eye:'#ff6ad5', junk:1, bulk:.9, cols:{ head:'#9aa3ab', armL:'#7a2a10', legs:'#3d6fa8' } },
+      hp:95, pow:.78, spd:1.08, arm:.02, reward:190, ai:AI({ aggr:.55, react:.3, dodge:.4, think:.7, range:2.1, weights:[4,3,3,1], combo:2, blockLove:.1, counter:.1 }) },
     { name:'Sucatão', desc:'O rei do ferro-velho. Uma pilha de sucata do tamanho de um caminhão, com uma marreta no lugar da mão.',
       bot:{ head:'balde', torso:'sucata', armL:'marreta', armR:'sucata', legs:'pesadas', pad:'blocos', padR:'nenhuma', finish:'ferrugem', a:'#6b5a3a', b:'#a8862a', m:'#2a2420', eye:'#ff3b3b', junk:1, bulk:1.25, scale:1.1, cols:{ armR:'#4a4f55', head:'#8a8a80' } },
-      hp:135, pow:1.0, spd:.78, arm:.06, reward:220, ai:AI({ aggr:.45, react:.25, dodge:0, think:.95, range:1.9, weights:[2,3,3,3], combo:2, blockLove:.3, counter:.15 }) },
+      hp:135, pow:1.0, spd:.78, arm:.06, reward:230, ai:AI({ aggr:.45, react:.25, dodge:0, think:.95, range:1.9, weights:[2,3,3,3], combo:2, blockLove:.3, counter:.15 }) },
   ]},
   { id:'porto', name:'Galpão do Porto', type:'under', tag:'LUTA CLANDESTINA', desc:'Lutas escondidas num galpão entre os contêineres do porto. A torcida grita, aposta e não tem pena de ninguém.', opps:[
     { name:'Gambiarra', desc:'Tem um pistão num braço e um braço leve no outro. Ninguém sabe como ainda funciona.',
@@ -373,31 +380,56 @@ const ARENAS = [
     { name:'Parafuso Louco', desc:'Agitado e barulhento. Pernas de mola e jab atrás de jab, sem parar.',
       bot:{ head:'cupula', torso:'esbelto', armL:'leve', armR:'leve', legs:'molas', pad:'redondas', finish:'fosco', a:'#f2c230', b:'#26262a', m:'#26262a', eye:'#ff3b3b', junk:1 },
       hp:100, pow:.8, spd:1.15, arm:.02, reward:300, ai:AI({ aggr:.62, react:.25, dodge:.35, think:.6, range:2.1, weights:[8,3,1,.3], combo:3, blockLove:.12, counter:0 }) },
+    { name:'Âncora', desc:'Robô de estivador que carregava contêiner no porto. O braço esquerdo é uma marreta enferrujada que pesa uma tonelada.',
+      bot:{ head:'periscopio', torso:'barril', armL:'marreta', armR:'pesado', legs:'pesadas', pad:'nenhuma', padR:'blocos', finish:'ferrugem', a:'#1d4fa0', b:'#e8c21a', m:'#2a2c31', eye:'#ff3b3b', junk:1, bulk:1.15, scale:1.06, cols:{ armL:'#5a3018', legs:'#4a4f55' } },
+      hp:130, pow:1.0, spd:.82, arm:.07, reward:330, ai:AI({ aggr:.5, react:.25, dodge:0, think:.85, range:1.95, weights:[2,3,4,3], combo:2, blockLove:.3, counter:.2 }) },
     { name:'Remendo', desc:'Já foi destruído onze vezes. Cada pedaço tem uma cor. Paciente, espera você errar.',
       bot:{ head:'caveira', torso:'barril', armL:'pesado', armR:'sucata', legs:'sucata', pad:'blocos', padR:'escudo', finish:'ferrugem', a:'#3d6fa8', b:'#e0d8c0', m:'#333', eye:'#ff7a00', junk:1, cols:{ torso:'#7a2a10', armL:'#2f7a3a', armR:'#9aa3ab', legs:'#c7a020' } },
-      hp:125, pow:.95, spd:1.0, arm:.06, reward:360, ai:AI({ aggr:.4, react:.55, dodge:.15, think:.7, weights:[4,4,2,2], combo:2, blockLove:.4, counter:.5 }) },
+      hp:125, pow:.95, spd:1.0, arm:.06, reward:370, ai:AI({ aggr:.4, react:.55, dodge:.15, think:.7, weights:[4,4,2,2], combo:2, blockLove:.4, counter:.5 }) },
+  ]},
+  { id:'estacao', name:'Estação Abandonada', type:'under', tag:'LUTA CLANDESTINA', rule:'Regra da casa: as luzes piscam e às vezes apagam!', desc:'Uma estação de metrô fechada há anos. O ringue fica entre os trilhos, do lado de um vagão pichado. A luz vive falhando.', opps:[
+    { name:'Trilho', desc:'Feito com pedaços de vagão. Muito rápido, pula nas molas e some no escuro.',
+      bot:{ head:'cupula', torso:'esbelto', armL:'leve', armR:'pistao', legs:'molas', pad:'nenhuma', padR:'redondas', finish:'fosco', a:'#9aa3ab', b:'#e84393', m:'#26262a', eye:'#36d6ff', junk:1, cols:{ armR:'#2f7a3a', head:'#e8c21a' } },
+      hp:115, pow:.9, spd:1.2, arm:.04, reward:380, ai:AI({ aggr:.6, react:.45, dodge:.5, think:.55, range:2.1, weights:[6,3,3,1], combo:3, blockLove:.1, counter:.2 }) },
+    { name:'Vagão', desc:'Tão grande que dizem que é um vagão inteiro com braços. Anda devagar, mas quando acerta, você voa.',
+      bot:{ head:'caixote', torso:'barril', armL:'pesado', armR:'marreta', legs:'pesadas', pad:'blocos', finish:'ferrugem', a:'#a83218', b:'#d8d0b8', m:'#2a2420', eye:'#ffd65a', junk:1, bulk:1.3, scale:1.14, cols:{ head:'#6b6b60', armL:'#3d6fa8' } },
+      hp:165, pow:1.08, spd:.78, arm:.1, reward:420, ai:AI({ aggr:.45, react:.25, dodge:0, think:.95, range:1.95, weights:[2,3,3,4], combo:2, blockLove:.35, counter:.2 }) },
+    { name:'Fantasma do Túnel', desc:'Ninguém sabe quem é o dono. Aparece no escuro com dois olhos brancos, desvia de tudo e contra-ataca.',
+      bot:{ head:'caveira', torso:'sucata', armL:'pistao', armR:'leve', legs:'finas', pad:'espinhos', padR:'nenhuma', finish:'fosco', a:'#1a1c20', b:'#c8ccd0', m:'#101114', eye:'#ffffff', junk:1, cols:{ armR:'#3a3e44' } },
+      hp:125, pow:1.0, spd:1.18, arm:.05, reward:460, ai:AI({ aggr:.45, react:.7, dodge:.55, think:.6, range:2.2, weights:[4,4,3,2], combo:3, blockLove:.25, counter:.6 }) },
+  ]},
+  { id:'fabrica', name:'Fábrica Desativada', type:'under', tag:'LUTA CLANDESTINA', rule:'Regra da casa: as cordas são eletrificadas! Encostou, levou choque.', desc:'Uma fábrica de robôs que faliu. Os robôs que sobraram lutam entre as máquinas paradas — e o dono ligou as cordas na tomada.', opps:[
+    { name:'Prensa', desc:'Era uma máquina de amassar lata. Agora amassa robô. Duas marretas e nenhum cérebro.',
+      bot:{ head:'gladiador', torso:'blindado', armL:'marreta', armR:'marreta', legs:'pesadas', pad:'nenhuma', padR:'blocos', finish:'ferrugem', a:'#c78a1a', b:'#2a2c31', m:'#2a2420', eye:'#ff3b3b', junk:1, bulk:1.15, cols:{ armR:'#6b6b60' } },
+      hp:150, pow:1.08, spd:.85, arm:.09, reward:470, ai:AI({ aggr:.7, react:.25, dodge:0, think:.6, range:1.9, weights:[2,3,5,3], combo:3, blockLove:.1, counter:.1 }) },
+    { name:'Soldador', desc:'O braço de pistão ainda solta faísca de solda. Rápido, carrega o especial depressa.',
+      bot:{ head:'visor', torso:'reator', armL:'pistao', armR:'pistao', legs:'molas', pad:'espinhos', finish:'fosco', a:'#3a3e44', b:'#ff7a2a', m:'#26262a', eye:'#ff7a00', glow:'#ff7a00', junk:1, cols:{ armL:'#7a2a10', legs:'#c7a020' } },
+      hp:140, pow:1.05, spd:1.12, arm:.07, reward:520, ai:AI({ aggr:.6, react:.5, dodge:.35, think:.55, weights:[4,4,3,2], combo:3, blockLove:.2, counter:.35, spGain:1.5 }) },
+    { name:'Engrenagem', desc:'O chefão de todas as lutas clandestinas. Montado com as melhores peças roubadas da fábrica. Quem vence ele vai pra liga oficial.',
+      bot:{ head:'chifres', torso:'blindado', armL:'pesado', armR:'marreta', legs:'pesadas', pad:'escudo', padR:'espinhos', symbol:'caveira', finish:'ferrugem', a:'#e8c21a', b:'#1a1c20', m:'#2a2420', eye:'#ff2020', junk:1, bulk:1.2, scale:1.12, cols:{ armL:'#4a4f55', head:'#a83218' } },
+      hp:180, pow:1.12, spd:1.0, arm:.11, reward:600, ai:AI({ aggr:.6, react:.55, dodge:.15, think:.5, range:1.95, weights:[3,4,4,3], combo:3, blockLove:.3, counter:.45, spGain:1.2 }) },
   ]},
   { id:'liga', name:'Estádio da Liga', type:'stadium', tag:'LIGA OFICIAL', desc:'Agora é sério: ringue oficial, juiz, telão e milhares de pessoas. Os robôs daqui são de fábrica.', opps:[
     { name:'Bigorna', desc:'Uma montanha de aço blindado. Lento, mas cada soco parece uma prensa hidráulica.',
       bot:{ head:'caixote', torso:'blindado', armL:'pesado', armR:'pesado', legs:'pesadas', pad:'blocos', finish:'brilho', a:'#6d7680', b:'#2d3238', m:'#22252a', eye:'#ff7a00', bulk:1.2, scale:1.08 },
-      hp:150, pow:1.15, spd:.8, arm:.12, reward:420, ai:AI({ aggr:.45, react:.3, dodge:0, think:1.0, range:1.9, weights:[2,4,3,3], combo:2, blockLove:.35, counter:.15 }) },
+      hp:150, pow:1.15, spd:.8, arm:.12, reward:620, ai:AI({ aggr:.45, react:.3, dodge:0, think:1.0, range:1.9, weights:[2,4,3,3], combo:2, blockLove:.35, counter:.15 }) },
     { name:'Vespa', desc:'Levinha e veloz. Desvia de tudo e pica com ganchos.',
       bot:{ head:'chifres', torso:'esbelto', armL:'leve', armR:'leve', legs:'finas', pad:'espinhos', finish:'brilho', a:'#2fb35a', b:'#141814', m:'#141814', eye:'#e8ff3a', bulk:.9 },
-      hp:110, pow:.95, spd:1.28, arm:.03, reward:500, ai:AI({ aggr:.55, react:.5, dodge:.6, think:.55, range:2.1, weights:[4,2,5,1], combo:2, blockLove:.1, counter:.2 }) },
+      hp:110, pow:.95, spd:1.28, arm:.03, reward:700, ai:AI({ aggr:.55, react:.5, dodge:.6, think:.55, range:2.1, weights:[4,2,5,1], combo:2, blockLove:.1, counter:.2 }) },
     { name:'Martelo Vermelho', desc:'Duas marretas e nenhuma paciência. Só conhece uma direção: pra frente.',
       bot:{ head:'gladiador', torso:'blindado', armL:'marreta', armR:'marreta', legs:'pesadas', pad:'escudo', finish:'brilho', a:'#b3121c', b:'#e8c060', m:'#3a0b0b', eye:'#fff04a', bulk:1.1 },
-      hp:140, pow:1.12, spd:.98, arm:.08, reward:600, ai:AI({ aggr:.8, react:.25, dodge:.05, think:.5, range:1.85, weights:[2,3,6,3], combo:3, blockLove:.05, counter:.1 }) },
+      hp:140, pow:1.12, spd:.98, arm:.08, reward:780, ai:AI({ aggr:.8, react:.25, dodge:.05, think:.5, range:1.85, weights:[2,3,6,3], combo:3, blockLove:.05, counter:.1 }) },
   ]},
   { id:'central', name:'Arena Central', type:'stadium', tag:'LIGA OFICIAL', desc:'A maior arena do país. Só os melhores robôs da liga lutam aqui — e o Titã nunca perdeu.', opps:[
     { name:'Gelo Azul', desc:'Frio, cromado e paciente. Defende quase tudo e devolve na hora.',
       bot:{ head:'visor', torso:'padrao', armL:'pistao', armR:'pistao', legs:'padrao', pad:'redondas', symbol:'alvo', finish:'cromado', a:'#2c7be0', b:'#e8f4ff', m:'#9aa8b8', eye:'#aef6ff' },
-      hp:140, pow:1.05, spd:1.1, arm:.1, reward:750, ai:AI({ aggr:.35, react:.75, dodge:.25, think:.7, range:2.2, weights:[4,4,2,1], combo:2, blockLove:.5, counter:.7 }) },
+      hp:140, pow:1.05, spd:1.1, arm:.1, reward:900, ai:AI({ aggr:.35, react:.75, dodge:.25, think:.7, range:2.2, weights:[4,4,2,1], combo:2, blockLove:.5, counter:.7 }) },
     { name:'Trovão', desc:'Rápido, forte e carrega o especial como ninguém. O favorito da torcida.',
       bot:{ head:'chifres', torso:'reator', armL:'pistao', armR:'pesado', legs:'molas', pad:'espinhos', symbol:'raio', finish:'brilho', a:'#7a2ad6', b:'#ffd65a', m:'#2a1840', eye:'#ffffff', glow:'#ffd65a', bulk:1.05 },
-      hp:165, pow:1.2, spd:1.18, arm:.12, reward:950, ai:AI({ aggr:.65, react:.55, dodge:.35, think:.5, weights:[4,4,3,2], combo:3, blockLove:.25, counter:.4, spGain:1.6 }) },
+      hp:165, pow:1.2, spd:1.18, arm:.12, reward:1100, ai:AI({ aggr:.65, react:.55, dodge:.35, think:.5, weights:[4,4,3,2], combo:3, blockLove:.25, counter:.4, spGain:1.6 }) },
     { name:'Titã Supremo', desc:'O campeão invicto da liga oficial. Ninguém nunca o derrubou. Ainda.',
       bot:{ head:'coroa', torso:'blindado', armL:'pesado', armR:'pesado', legs:'pesadas', pad:'escudo', symbol:'estrela', finish:'brilho', a:'#1a1a1f', b:'#d4a632', m:'#2a2410', eye:'#ff2020', bulk:1.25, scale:1.12 },
-      hp:215, pow:1.32, spd:1.15, arm:.18, reward:1300, ai:AI({ aggr:.7, react:.65, dodge:.3, think:.45, weights:[4,4,4,3], combo:4, blockLove:.3, counter:.55, spGain:1.3 }) },
+      hp:215, pow:1.32, spd:1.15, arm:.18, reward:1500, ai:AI({ aggr:.7, react:.65, dodge:.3, think:.45, weights:[4,4,4,3], combo:4, blockLove:.3, counter:.55, spGain:1.3 }) },
   ]},
   { id:'usina', name:'Arena da Usina', type:'usina', tag:'A LUTA FINAL', desc:'Uma arena construída dentro de uma usina nuclear desativada. Lá mora o verdadeiro campeão: o Atômico.', opps:[
     { name:'Atômico', desc:'Movido a radiação. O reator no peito brilha verde e cada soco dele solta faísca radioativa. Nunca foi vencido por ninguém.',
@@ -417,8 +449,14 @@ const defSave = () => ({ money:200, up:{pow:0,spd:0,arm:0,bat:0}, name:'Cruzado'
 let save;
 try {
   const raw = localStorage.getItem(SAVE_KEY);
-  if (raw) save = JSON.parse(raw);
-  else {
+  if (raw) {
+    save = JSON.parse(raw);
+    // versão antiga (13 robôs): converte o progresso pela lista de nomes
+    if (save && !save.ver && save.beaten > 0) {
+      const V2 = ['Ferrugem','Lata-Velha','Sucatão','Gambiarra','Parafuso Louco','Remendo','Bigorna','Vespa','Martelo Vermelho','Gelo Azul','Trovão','Titã Supremo','Atômico'];
+      const o = OPPS.find(x => x.name === V2[Math.min(save.beaten, V2.length) - 1]); if (o) save.beaten = o.gi + 1;
+    }
+  } else {
     const old = JSON.parse(localStorage.getItem('cruzadoDeAco_v1') || 'null');
     save = defSave();
     if (old) {
@@ -430,10 +468,12 @@ try {
   }
 } catch(e) { save = null; }
 save = Object.assign(defSave(), save || {});
+save.ver = 3;
 save.up = Object.assign({pow:0,spd:0,arm:0,bat:0}, save.up); save.bot = Object.assign(defBot(), save.bot); if (!Array.isArray(save.owned)) save.owned = [];
 const store = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch(e){} };
+if (localStorage.getItem(SAVE_KEY)) store();   // grava já convertido pra não converter de novo
 const owns = (cat, p) => !p.price || save.owned.includes(cat + ':' + p.id);
-const locked = p => p.req && save.beaten < p.req;
+const locked = p => p.req && save.beaten <= OPPS.find(o => o.name === p.req).gi;
 function playerCfg(){ return Object.assign({}, save.bot, { name:save.name, glow:save.bot.torso === 'atomico' ? '#39ff6a' : null }); }
 function playerStats(){
   const u = save.up, ps = partStats(save.bot);
@@ -669,7 +709,56 @@ ENV.under = (() => {
   for (let i=0;i<300;i++){ const a = cr()*Math.PI*2, r = 9.2 + cr()*3.8; const x = Math.sin(a)*r, z = Math.cos(a)*r; if (Math.abs(x) < 8.2 && Math.abs(z) < 8.2) continue;
     sp.push({ x, y:-1.2, z, ph:cr()*6.28, sp:rand(6,11), ry:Math.atan2(-x, -z) }); }
   const crowd = makeCrowd(sp, g, 1.05);
-  return { g, crowd, fires, fireLights, junk, cont };
+  // estação de metrô abandonada: vagão pichado, trilhos, pilares e placa
+  const metro = new THREE.Group(); g.add(metro);
+  const wagonT = canvasTex(1024, 256, (c) => {
+    c.fillStyle = '#9aa3ab'; c.fillRect(0,0,1024,256); c.fillStyle = '#c0261c'; c.fillRect(0,190,1024,18);
+    for (let x=40;x<1000;x+=120){ c.fillStyle = '#1a2030'; c.fillRect(x,40,80,90); }
+    stain(c,1024,256,20,'60,40,20',.4,60);
+    const T = ['TRETA','METRÔ','SUCATA','ZÉ','BOOM','LUTA'];
+    for (let i=0;i<7;i++){ c.save(); c.translate(70 + i*140, 120 + Math.random()*90); c.rotate(rand(-.25,.25)); c.font = `bold ${46+Math.random()*30}px Impact, Trebuchet MS`; c.textAlign = 'center';
+      c.fillStyle = ['#ff5ab4','#e8e030','#39d4ff','#7fe08a','#ff7a2a','#fff'][i%6]; c.strokeStyle = '#000'; c.lineWidth = 7; const t = T[(Math.random()*T.length)|0]; c.strokeText(t,0,0); c.fillText(t,0,0); c.restore(); }
+  });
+  const wagonM = STD({ map:wagonT, metalness:.5, roughness:.6 }), wagonEnd = STD({ color:0x7a8288, metalness:.5, roughness:.6 });
+  for (const [x,z,ry] of [[-4,-15.2,0],[10,-15.2,0],[-15.2,3,Math.PI/2]]) {
+    const w = new THREE.Group(); w.position.set(x, -1.2, z); w.rotation.y = ry; metro.add(w);
+    mesh(new THREE.BoxGeometry(13, 3.4, 2.8), [wagonEnd, wagonEnd, wagonEnd, wagonEnd, wagonM, wagonM], 0, 2.2, 0, w, false);
+    for (const wx of [-4.5, 4.5]) for (const wz of [-1, 1]) { const wh = mesh(new THREE.CylinderGeometry(.45,.45,.3,14), STD({ color:0x222 }), wx, .45, wz*1.1, w, false); wh.rotation.x = Math.PI/2; }
+  }
+  const railM = STD({ color:0x8a8e92, metalness:.9, roughness:.3 }), sleeperM = STD({ color:0x4a3a2a, roughness:.9 });
+  for (const z of [-15.2, 15.2]) { for (const dz of [-.7, .7]) mesh(new THREE.BoxGeometry(34, .12, .12), railM, 0, -1.12, z + dz, metro, false); for (let x=-16;x<=16;x+=1.2) mesh(new THREE.BoxGeometry(.3, .06, 2.2), sleeperM, x, -1.17, z, metro, false); }
+  const pillarM = STD({ map:canvasTex(128,256,(c)=>{ c.fillStyle = '#b8b0a0'; c.fillRect(0,0,128,256); for (let y=0;y<256;y+=16) for (let x=(y/16)%2*8;x<128;x+=16){ c.fillStyle = 'rgba(0,0,0,.08)'; c.fillRect(x,y,15,15); } stain(c,128,256,10,'60,50,30',.4,30); c.fillStyle = '#c0261c'; c.fillRect(0,120,128,14); }), roughness:.8 });
+  for (const [x,z] of [[-14,-13],[14,-13],[-14,13],[14,13],[0,-14],[0,14],[-14,0],[14,0]]) mesh(new THREE.BoxGeometry(1.2, 12, 1.2), pillarM, x, 4.8, z, metro, false);
+  const sign = mesh(new THREE.PlaneGeometry(6, 1.2), STD({ map:canvasTex(512,100,(c)=>{ c.fillStyle = '#1d4fa0'; c.fillRect(0,0,512,100); c.fillStyle = '#fff'; c.font = 'bold 54px Trebuchet MS'; c.textAlign = 'center'; c.fillText('ESTAÇÃO FERRUGEM', 256, 70); stain(c,512,100,8,'0,0,0',.4,30); }), roughness:.6 }), 0, 6.5, -16.9, metro, false);
+  sign.rotation.z = .04;
+  // fábrica desativada: máquinas, esteira, engrenagens, correntes e placas de perigo
+  const fab = new THREE.Group(); g.add(fab);
+  const machM = STD({ color:0x4a5a4a, metalness:.6, roughness:.55 }), yelM = STD({ color:0xe8b21a, metalness:.4, roughness:.5 }), pipeM2 = STD({ color:0x6a5a4a, metalness:.7, roughness:.5 });
+  for (const [x,z,ry] of [[-14,-12,0],[14,-12,0],[-14,11,0],[14,11,Math.PI]]) {
+    const m = new THREE.Group(); m.position.set(x, -1.2, z); m.rotation.y = ry; fab.add(m);
+    mesh(new THREE.BoxGeometry(3.4, 4, 3), machM, 0, 2, 0, m, false); mesh(new THREE.BoxGeometry(3.6, .3, 3.2), yelM, 0, 4.1, 0, m, false);
+    mesh(new THREE.CylinderGeometry(.35,.35,6,10), pipeM2, 1.2, 6, -1, m, false);
+    const lt = mesh(new THREE.BoxGeometry(.3, .3, .05), new THREE.MeshBasicMaterial({ color:0xff3020 }), -1, 3.2, 1.53, m, false);
+  }
+  const belt = new THREE.Group(); belt.position.set(0, -1.2, -15); fab.add(belt);
+  mesh(new THREE.BoxGeometry(20, .3, 2), STD({ color:0x1a1a1a, roughness:.8 }), 0, 1.3, 0, belt, false);
+  for (let x=-9.5;x<=9.5;x+=1.9) { mesh(new THREE.BoxGeometry(.2, 1.2, .2), yelM, x, .6, .9, belt, false); mesh(new THREE.BoxGeometry(.2, 1.2, .2), yelM, x, .6, -.9, belt, false); }
+  for (let i=0;i<5;i++) { const box = mesh(new THREE.BoxGeometry(.8,.6,.8), STD({ color:0x8a6a3a, roughness:.9 }), -8 + i*4, 1.75, 0, belt, false); box.rotation.y = i; }
+  const gearM = STD({ color:0x7a6a4a, metalness:.8, roughness:.4 });
+  const gears = [];
+  for (const [x,y,r] of [[-6,6,2.2],[-2.6,7.6,1.3],[6,6.4,1.8]]) {
+    const gg = new THREE.Group(); gg.position.set(x, y, -16.8); fab.add(gg); gears.push(gg);
+    mesh(new THREE.CylinderGeometry(r, r, .3, 24), gearM, 0, 0, 0, gg, false).rotation.x = Math.PI/2;
+    for (let i=0;i<12;i++){ const a = i/12*Math.PI*2; const t = mesh(new THREE.BoxGeometry(.5, .5, .3), gearM, Math.cos(a)*(r + .2), Math.sin(a)*(r + .2), 0, gg, false); t.rotation.z = a; }
+    mesh(new THREE.CylinderGeometry(r*.35, r*.35, .4, 16), STD({ color:0x2a2a2a }), 0, 0, 0, gg, false).rotation.x = Math.PI/2;
+  }
+  const chainM = STD({ color:0x55504a, metalness:.9, roughness:.4 });
+  for (const [x,z] of [[-10,-6],[10,-6],[-10,6],[10,6],[-6,12],[6,12]]) { mesh(new THREE.CylinderGeometry(.04,.04,6,6), chainM, x, 7.6, z, fab, false); const hk = mesh(new THREE.TorusGeometry(.25,.06,6,12,Math.PI*1.3), chainM, x, 4.5, z, fab, false); hk.rotation.y = 1; }
+  const warnT = canvasTex(256, 256, (c) => { c.fillStyle = '#e8c21a'; c.beginPath(); c.moveTo(128,16); c.lineTo(244,230); c.lineTo(12,230); c.closePath(); c.fill(); c.lineWidth = 12; c.strokeStyle = '#111'; c.stroke();
+    c.fillStyle = '#111'; c.beginPath(); [[140,70],[96,150],[128,150],[110,210],[164,120],[132,120],[150,70]].forEach(([x,y],i)=> i ? c.lineTo(x,y) : c.moveTo(x,y)); c.closePath(); c.fill(); });
+  const warnM = STD({ map:warnT, transparent:true, alphaTest:.3 });
+  for (const [x,z,ry] of [[-RING-.55,0,-Math.PI/2],[RING+.55,0,Math.PI/2],[0,-RING-.55,Math.PI],[0,RING+.55,0]]) { const w = mesh(new THREE.PlaneGeometry(.9,.9), warnM, x, .9, z, fab, false); w.rotation.y = ry; }
+  return { g, crowd, fires, fireLights, junk, cont, metro, fab, gears, bulbM };
 })();
 // ---------- oficina ----------
 let shopTruck;
@@ -756,7 +845,7 @@ const ENV_LOOK = {
   stadium: { bg:0x05060b, fog:[0x05060b, 24, 52], hemi:[0x8899cc, 0x1a140e, .55], sun:2.4, spot:[[0x3a7bff,0xff4a2a,0xff4a2a,0x3a7bff], 260], ring:'stadium' },
   usina:   { bg:0x040a06, fog:[0x06120a, 30, 90], hemi:[0x99ccaa, 0x0e1a10, .5], sun:2.4, spot:[[0x39ff6a,0xffffff,0x39ff6a,0xfff4d0], 260], ring:'usina' },
 };
-let envName = '', arenaId = null;
+let envName = '', arenaId = null, flickOn = true, flickT = 2, ropeZap = 0;
 function setEnv(name, aId){
   envName = name; arenaId = aId || null;
   const L = ENV_LOOK[name];
@@ -765,12 +854,15 @@ function setEnv(name, aId){
   spots.forEach((s,i) => { s.color.set(Array.isArray(L.spot[0]) ? L.spot[0][i] : L.spot[0]); s.intensity = L.spot[1]; s.visible = L.spot[1] > 0; });
   ENV.stadium.g.visible = name === 'stadium' || name === 'usina';
   ENV.usina.g.visible = name === 'usina'; ENV.under.g.visible = name === 'under'; ENV.oficina.g.visible = name === 'oficina'; ENV.road.g.visible = name === 'road';
-  ENV.under.junk.visible = aId === 'ferro'; ENV.under.cont.visible = aId === 'porto';
+  ENV.under.junk.visible = aId === 'ferro'; ENV.under.cont.visible = aId === 'porto'; ENV.under.metro.visible = aId === 'estacao'; ENV.under.fab.visible = aId === 'fabrica';
+  ENV.under.bulbM.color.set(0xffd9a0); flickOn = true;
   ringG.visible = !!L.ring;
   if (L.ring) {
     ringTopM.map = RTEX[L.ring]; apronM.map = ATEX[L.ring]; ringTopM.needsUpdate = apronM.needsUpdate = true;
     const R = { stadium:[0xeeeeee, 0xd0281c, 0xc0261c, 0x2a5bd6, 0], under:[0x4a4038, 0x6a5040, 0x3a2a20, 0x3a3a3a, 0], usina:[0xdddddd, 0x39ff6a, 0x1a1a1a, 0xe8d21a, 1.6] }[L.ring];
     ropeM.color.set(R[0]); ropeMid.color.set(R[1]); ropeMid.emissive.set(R[4] ? R[1] : 0x000000); ropeMid.emissiveIntensity = R[4];
+    ropeM.emissive.set(0x000000); ropeM.emissiveIntensity = 0;
+    if (aId === 'fabrica') { for (const m of [ropeM, ropeMid]) { m.color.set(0x3aa0ff); m.emissive.set(0x3aa0ff); m.emissiveIntensity = 1.8; } }
     padMs[0].color.set(R[2]); padMs[1].color.set(R[3]);
     ENV.stadium.beamM.color.set(name === 'usina' ? 0x9affb0 : 0xfff1d0);
   }
@@ -1414,7 +1506,8 @@ function startFight(gi){
   const ps = partStats(o.bot);
   const e = makeFighter(o.bot, { hp:o.hp, pow:o.pow, spd:o.spd, arm:o.arm, move:1 + ps.move*.5, spGain:o.ai.spGain || 1, dodge:ps.dodge, armMul:ps.armMul, armSpd:ps.armSpd }, false);
   e.ai = Object.assign({ t:1.2, circle:0, circleT:0, blockT:0, queue:[] }, o.ai);
-  F = { p, e, o, gi, ar, round:1, time:ROUND_TIME, state:'intro', t:0, count:0, countT:0, downF:null, mash:0, getUpAt:0, tko:false, getting:false, getT:0, endT:0, winner:null, shown:false };
+  const betNow = ar.type === 'under' ? Math.min(bet, save.money) : 0; save.money -= betNow; store();
+  F = { bet:betNow, p, e, o, gi, ar, round:1, time:ROUND_TIME, state:'intro', t:0, count:0, countT:0, downF:null, mash:0, getUpAt:0, tko:false, getting:false, getT:0, endT:0, winner:null, shown:false };
   resetPositions();
   $('pName').textContent = p.name.toUpperCase(); $('eName').textContent = e.name.toUpperCase();
   showScreen(null); $('hud').classList.remove('hidden'); if (isTouch) $('touch').classList.remove('hidden');
@@ -1454,6 +1547,18 @@ function updateFight(dt){
   } else if (F.state === 'fight') {
     updFighter(p, e, dt, playerInput()); updFighter(e, p, dt, aiUpdate(e, p, dt));
     separate();
+    if (F.ar.id === 'fabrica') for (const f of [p,e]) {
+      f.zapT = (f.zapT || 0) - dt;
+      if (F.state === 'fight' && f.state !== 'down' && (Math.abs(f.x) >= BOUND - .05 || Math.abs(f.z) >= BOUND - .05) && f.zapT <= 0) {
+        f.zapT = .6; const dmg = 5*(1 - f.arm);
+        f.hp = Math.max(0, f.hp - dmg); f.flash = 1; f.react = 1;
+        if (Math.abs(f.x) >= BOUND - .05) f.kbx -= Math.sign(f.x)*5; if (Math.abs(f.z) >= BOUND - .05) f.kbz -= Math.sign(f.z)*5;
+        stopPunch(f); f.state = 'stun'; f.stunT = .35; ropeZap = 1;
+        const hp = headPos(f); spawnSparks(hp, 18, 'blue', 1.3); pop(hp, 'CHOQUE! -' + Math.round(dmg), '#7ec8ff'); sfx.zap(); sfx.hit(6); shake(.3);
+        (f === p ? e : p).st.dmg += dmg;
+        if (f.hp <= 0) knockdown(f);
+      }
+    }
     if (F.state === 'fight') { F.time -= dt; if (F.time <= 0) { F.time = 0; F.state = 'break'; F.bt = 3.2; sfx.bell(); for (const f of [p,e]) { stopPunch(f); f.state = 'idle'; } big(F.round < 3 ? 'FIM DO ROUND ' + F.round : 'DECISÃO DOS JUÍZES'); } }
   } else if (F.state === 'down') {
     const d = F.downF, o = d === p ? e : p;
@@ -1514,20 +1619,22 @@ function showResult(){
   let money = 0;
   if (won) { money = first ? o.reward : Math.round(o.reward*.4); if (F.how !== 'DEC') money = Math.round(money*1.25); if (first) save.beaten = F.gi + 1; save.wins++; if (F.how !== 'DEC') save.kos++; }
   else { money = Math.round(o.reward*.15); save.losses++; }
-  save.money += money; store();
+  const betWin = won ? F.bet*2 : 0;
+  save.money += money + betWin; store();
   const how = { KO:'por nocaute', TKO:'por nocaute técnico (3 quedas)', DEC:'por decisão dos juízes' }[F.how];
   let extra = '';
   if (won && first) {
     const ar = ARENAS[o.arena], next = ARENAS[o.arena + 1];
     if (F.gi === OPPS.length - 1) extra = ' VOCÊ VENCEU O ATÔMICO E É O CAMPEÃO DE TUDO! As peças atômicas foram liberadas na Montagem.';
-    else if (F.gi === 11) extra = ' Você é o campeão da liga oficial! A Coroa foi liberada na Montagem... e agora o Atômico quer lutar com você na Usina.';
+    else if (o.name === 'Titã Supremo') extra = ' Você é o campeão da liga oficial! A Coroa foi liberada na Montagem... e agora o Atômico quer lutar com você na Usina.';
     else if (ar.opps[ar.opps.length - 1] === o && next) extra = ' Nova arena liberada no mapa: ' + next.name + '!';
   }
   $('resTitle').textContent = won ? 'VITÓRIA!' : 'DERROTA';
   $('resHow').textContent = (won ? 'Você venceu ' : 'Você perdeu ') + how + ' contra ' + o.name + '.' + extra;
   const s = F.p.st, acc = s.thrown ? Math.round(s.landed/s.thrown*100) : 0;
   $('resStats').innerHTML = `Socos dados: <b>${s.thrown}</b> · acertados: <b>${s.landed}</b> (${acc}%)<br>Dano causado: <b>${Math.round(s.dmg)}</b> · dano sofrido: <b>${Math.round(F.e.st.dmg)}</b><br>Socos defendidos: <b>${s.blocked}</b> · quedas: você <b>${F.p.knock}</b>, ele <b>${F.e.knock}</b>`;
-  $('resMoney').textContent = '+ $' + money + (won ? (first ? '' : ' (revanche)') : ' (pelo show)');
+  $('resMoney').textContent = '+ $' + money + (won ? (first ? '' : ' (revanche)') : ' (pelo show)')
+    + (F.bet ? (won ? ` · aposta: +$${betWin} 💰` : ` · aposta perdida: -$${F.bet}`) : '');
   showScreen('result');
 }
 function endFightCleanup(){
@@ -1707,8 +1814,8 @@ $('bResume').onclick = () => togglePause();
 $('bQuit').onclick = () => { paused = false; save.losses++; store(); endFightCleanup(); openArena(save.loc, true); };
 
 // ---------- mapa ----------
-const MAPPOS = { oficina:[95,365], ferro:[250,290], porto:[120,150], liga:[390,210], central:[600,105], usina:[705,330] };
-const MAPORDER = ['oficina','ferro','porto','liga','central','usina'];
+const MAPPOS = { oficina:[80,380], ferro:[230,305], porto:[95,200], estacao:[235,95], fabrica:[380,265], liga:[485,150], central:[640,90], usina:[715,330] };
+const MAPORDER = ['oficina','ferro','porto','estacao','fabrica','liga','central','usina'];
 let mapSel = null;
 const arenaUnlocked = a => a.first <= save.beaten;
 function openMap(){ mapSel = save.loc === 'oficina' ? (ARENAS.filter(arenaUnlocked).pop() || ARENAS[0]).id : save.loc; renderMap(); showScreen('map'); }
@@ -1721,7 +1828,7 @@ function renderMap(){
     <path d="M480 440 C500 380 560 360 580 300 S700 260 800 250 L800 440Z" fill="#2a4a2e"/>
     <path d="M300 440 C320 400 290 360 330 330 S420 300 470 260 S560 200 520 140 S470 60 520 0" fill="none" stroke="#3a7aa8" stroke-width="10" opacity=".8"/>`;
   for (let i=0;i<30;i++){ const r = srand('m'+i); s += `<circle cx="${r()*800}" cy="${60 + r()*380}" r="${6 + r()*10}" fill="#2a5a30" opacity=".8"/>`; }
-  for (const [x,y] of [[380,170],[410,180],[590,80],[620,70],[640,95],[570,100]]) s += `<rect x="${x}" y="${y}" width="16" height="${14+((x*y)%10)}" fill="#3a4450" opacity=".9"/>`;
+  for (const [x,y] of [[470,110],[500,118],[620,55],[650,48],[670,70],[600,60]]) s += `<rect x="${x}" y="${y}" width="16" height="${14+((x*y)%10)}" fill="#3a4450" opacity=".9"/>`;
   for (let i=0;i<MAPORDER.length-1;i++){ const [x1,y1] = MAPPOS[MAPORDER[i]], [x2,y2] = MAPPOS[MAPORDER[i+1]]; const mx = (x1+x2)/2 + (y2-y1)*.25, my = (y1+y2)/2 - (x2-x1)*.15;
     const lockd = i > 0 && !arenaUnlocked(ARENAS[i]);
     s += `<path d="M${x1} ${y1} Q${mx} ${my} ${x2} ${y2}" fill="none" stroke="#2a2a2e" stroke-width="14" stroke-linecap="round" opacity="${lockd ? .4 : 1}"/>
@@ -1730,7 +1837,7 @@ function renderMap(){
     const [x,y] = MAPPOS[id]; const a = ARENAS.find(q => q.id === id); const lock = a && !arenaUnlocked(a);
     const col = !a ? '#e8b21a' : a.type === 'under' ? '#c0501a' : a.type === 'usina' ? '#39ff6a' : '#3a7bff';
     const done = a && a.opps.every(o => o.gi < save.beaten);
-    const icon = !a ? '🔧' : lock ? '🔒' : a.type === 'under' ? '⚙️' : a.type === 'usina' ? '☢️' : '🏟️';
+    const icon = !a ? '🔧' : lock ? '🔒' : a.type === 'under' ? ({ ferro:'⚙️', porto:'⚓', estacao:'🚇', fabrica:'🏭' }[a.id] || '⚙️') : a.type === 'usina' ? '☢️' : '🏟️';
     s += `<g class="node${lock ? ' lock' : ''}" data-id="${id}">`;
     if (a && a.type === 'usina' && !lock) s += `<circle cx="${x}" cy="${y}" r="46" fill="url(#glow)"/>`;
     if (mapSel === id) s += `<circle cx="${x}" cy="${y}" r="32" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="6 4"/>`;
@@ -1773,7 +1880,18 @@ function renderArena(a){
   const o = OPPS[selOpp];
   $('oppDesc').innerHTML = `<b style="color:#ffb347">${o.name}</b> — ${o.desc}` + (selOpp < save.beaten ? ' <i style="color:#7fe08a">(revanche: prêmio menor)</i>' : '');
   if (!showBot || showBot.cfg !== o.bot) setShow(o.bot);
+  $('arRule').textContent = a.rule || '';
+  const B = $('betRow'); B.innerHTML = '';
+  if (a.type === 'under') {
+    if (bet > save.money) bet = 0;
+    const l = document.createElement('span'); l.style.color = '#ffd65a'; l.style.fontWeight = 'bold'; l.textContent = '💰 Apostar em você:'; B.appendChild(l);
+    for (const v of BETS) { const c = document.createElement('span'); const off = v > save.money; c.className = 'chip' + (bet === v ? ' on' : '') + (off ? ' off' : ''); c.textContent = v ? '$' + v : 'nada';
+      if (!off) c.onclick = () => { bet = v; sfx.click(); renderArena(a); }; B.appendChild(c); }
+    const n = document.createElement('span'); n.style.cssText = 'font-size:13px;color:#aab6c6'; n.textContent = bet ? `ganhou: recebe $${bet*2} · perdeu: perde $${bet}` : 'ganhou, recebe o dobro'; B.appendChild(n);
+  } else bet = 0;
 }
+const BETS = [0, 50, 100, 250, 500, 1000];
+let bet = 0;
 $('bFight').onclick = () => { sfx.click(); fadeTo(() => startFight(selOpp)); };
 $('bArMap').onclick = () => { sfx.click(); openMap(); };
 
@@ -1860,6 +1978,16 @@ function loop(now){
   updateParts(gdt);
   excite = Math.max(view === 'fight' ? .12 : .05, excite - dt*.25);
   if (envName === 'stadium' || envName === 'usina') ENV.stadium.crowd.update(T, excite);
+  if (arenaId === 'estacao') {
+    flickT -= dt;
+    if (flickT <= 0) { flickOn = !flickOn; flickT = flickOn ? rand(1.2, 4.5) : rand(.08, .7); if (!flickOn && Math.random() < .3) flickT = rand(1, 1.8); }
+    const k = flickOn ? 1 : .1; for (const s of spots) s.intensity = 120*k; sun.intensity = 1.25*k; hemi.intensity = flickOn ? .3 : .12;
+    ENV.under.bulbM.color.set(flickOn ? 0xffd9a0 : 0x2a2420);
+  }
+  if (arenaId === 'fabrica') {
+    for (const gg of ENV.under.gears) gg.rotation.z += dt*.2*(gg.position.x > 0 ? 1 : -1);
+    ropeZap = Math.max(0, ropeZap - dt*2); const ri = 1.6 + Math.sin(T*20)*.3 + ropeZap*5; ropeM.emissiveIntensity = ri; ropeMid.emissiveIntensity = ri;
+  }
   if (envName === 'under') { ENV.under.crowd.update(T, excite); for (const f of ENV.under.fires) f.scale.set(1 + Math.sin(T*17 + f.id)*.12, 1 + Math.sin(T*23 + f.id*2)*.25, 1); for (const l of ENV.under.fireLights) l.intensity = 26 + Math.sin(T*19 + l.id)*6; }
   if (envName === 'usina') for (const s of ENV.usina.steam) { s.t = (s.t + dt*.06) % 1; s.m.position.y = 25 + s.t*22; s.m.scale.setScalar(.6 + s.t*1.6); s.m.material.opacity = .4*(1 - s.t); }
   if (envName === 'stadium' || envName === 'usina') ENV.stadium.jumbo.rotation.y += dt*.05;
