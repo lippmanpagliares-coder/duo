@@ -103,6 +103,11 @@
   #shop { position:fixed; left:50%; top:48%; transform:translate(-50%,-50%); background:rgba(20,16,10,.95); border:2px solid #a87a3a; border-radius:14px; padding:14px 16px; z-index:25; width:min(420px,92vw); text-align:center; }
   #shop h3 { margin:0 0 4px; color:#ffcf5a; }
   #shop .it { display:flex; justify-content:space-between; align-items:center; gap:8px; background:rgba(255,255,255,.06); border-radius:8px; padding:7px 10px; margin:6px 0; font-size:15px; text-align:left; }
+  #shop .sec { color:#cdbfa5; font-size:12px; letter-spacing:2px; margin:10px 0 0; text-align:left; }
+  #shopItems { max-height:56vh; overflow:auto; }
+  #radio { position:fixed; top:12px; left:50%; transform:translateX(-50%); background:rgba(14,26,18,.92); border:2px solid #4fc48a; border-radius:12px; padding:8px 14px; z-index:14; max-width:min(560px,86vw); font-size:15px; color:#dff7e8; opacity:0; transition:opacity .4s; pointer-events:none; }
+  #radio.show { opacity:1; }
+  #radio b { color:#7fe0ff; }
   #gasBtn { right:22px; bottom:80px; font-size:26px; } #brakeBtn { right:104px; bottom:80px; font-size:26px; } #exitBtn { right:22px; bottom:160px; font-size:26px; }
   .touch #gasBtn.on, .touch #brakeBtn.on, .touch #exitBtn.on { display:block; }
   #endScreen .stats { font-size:17px; color:#e8d9bf; line-height:1.7; background:rgba(0,0,0,.35); padding:10px 20px; border-radius:10px; }
@@ -147,7 +152,8 @@
 <button class="tbtn" id="brakeBtn">⬇️</button>
 <button class="tbtn" id="exitBtn">🚪</button>
 <div id="road" class="hidden"><div id="rFuel"></div><div id="rMoney"></div><div id="rClock"></div><div id="rDist"></div></div>
-<div id="shop" class="hidden"><h3>⛽ Posto de gasolina</h3><div id="shopMoney"></div><div id="shopItems"></div><button class="btn small" id="shopClose">Fechar</button></div>
+<div id="radio"></div>
+<div id="shop" class="hidden"><h3 id="shopTitle">⛽ Posto de gasolina</h3><div id="shopMoney"></div><div id="shopItems"></div><button class="btn small" id="shopClose">Fechar</button></div>
 
 <div id="menu">
   <h1>Zpocalipse</h1>
@@ -164,8 +170,8 @@
 </div>
 
 <div id="endScreen" class="hidden">
-  <h1>Vocês chegaram!</h1>
-  <h2>Zpocalipse — Fim</h2>
+  <h1>A cura existe!</h1>
+  <h2>Zpocalipse — continua...</h2>
   <div class="stats" id="endStats"></div>
   <div class="cont">Bem-vindos ao paraíso</div>
   <button class="btn" onclick="location.reload()">↻ Voltar ao menu</button>
@@ -674,9 +680,26 @@ const STOPS = [];
   posts.count = pi; posts.castShadow = true; scene.add(posts);
   // placas de km
   for (let k=1;k<=3;k++) signPlane(`SÍTIO ${4-k} km`, 2.4, 0.6, '#1f6a2a', '#fff', CX+6.6, 2.0, ROAD_START - (k-1)*1000 - 120, -Math.PI/2);
-  // paradas: casas e postos
+  // mais estruturas na estrada: carros abandonados, outdoors, caixa d'água, torres de energia, ônibus
+  function wreck(x, z, ry, c){ const g = new THREE.Group(); g.position.set(x,0,z); g.rotation.y = ry; scene.add(g);
+    box(1.8,0.6,4,c,0,0.55,0,g); box(1.6,0.55,2,c,0,1.1,0.2,g); box(1.62,0.4,1.9,0x26394a,0,1.12,0.2,g);
+    for (const [a,b] of [[-0.9,-1.3],[0.9,-1.3],[-0.9,1.3]]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.33,0.33,0.25,12), M(0x1a1a1a)); w.rotation.z = Math.PI/2; w.position.set(a,0.33,b); g.add(w); }
+    box(0.5,0.3,0.5,0x1a1a1a,0.9,0.2,1.3,g); return g; }
+  for (let i=0;i<16;i++) { const z = -560 - i*190 - rand(0,60); if (Math.abs(((z + 680) % 262 + 262) % 262) < 30) continue;
+    wreck(CX + pick([-3.4, -6.5, 7.5]), z, rand(-0.6,0.6) + (Math.random()<0.5?0:Math.PI), pick([0x8a2a2a,0x2a4a8a,0xc8c8c8,0x3a3a3a,0xd8b030])); }
+  { const bus = new THREE.Group(); bus.position.set(CX - 7.5, 0, -1250); bus.rotation.y = 0.25; bus.rotation.z = 0.08; scene.add(bus);
+    box(2.5,2.6,10,0xe0b020,0,1.6,0,bus); box(2.52,0.8,9.6,0x26394a,0,2.2,0,bus); box(2.55,0.2,10.1,0x1a1a1a,0,1.0,0,bus); } signPlane('ESCOLAR', 1.6, 0.35, '#1a1a1a', '#e0b020', CX - 7.5 + 1.26, 1.3, -1250 + 4.88, 0.25);
+  for (const [z, txt, bg] of [[-760,'VISITE A PRAIA!','#2a7ad8'],[-1480,'PERIGO: ZUMBIS','#b02020'],[-2350,'SORVETE 2 POR 1','#d85aa0'],[-3080,'NÃO PARE À NOITE','#3a3a3a']]) {
+    const x = CX - 14; box(0.3,5,0.3,0x5a5a5a,x - 2.5,2.5,z); box(0.3,5,0.3,0x5a5a5a,x + 2.5,2.5,z); box(6.6,3,0.2,0xeeeeee,x,5.6,z);
+    signPlane(txt, 6.2, 2.6, bg, '#fff', x, 5.6, z + 0.12, 0); }
+  { const x = CX + 32, z = -1900; for (const [a,b] of [[-2,-2],[2,-2],[-2,2],[2,2]]) { const l = box(0.3,12,0.3,0x8a8f96,x + a*0.7,6,z + b*0.7); }
+    const t = new THREE.Mesh(new THREE.CylinderGeometry(3,3,4,16), M(0x9aa8b4)); t.position.set(x,14,z); t.castShadow = true; scene.add(t);
+    const tp = new THREE.Mesh(new THREE.ConeGeometry(3.2,1.6,16), M(0x7a8894)); tp.position.set(x,16.8,z); scene.add(tp); signPlane('ÁGUA', 3, 0.8, '#9aa8b4', '#2a3a4a', x, 14, z + 3.05, 0); }
+  for (let z = -600; z > -3500; z -= 120) { const x = CX + 45;
+    box(0.25,14,0.25,0x7a7f86,x - 1,7,z); box(0.25,14,0.25,0x7a7f86,x + 1,7,z); box(5,0.2,0.2,0x7a7f86,x,13,z); box(3.5,0.2,0.2,0x7a7f86,x,10.5,z); }
+  // paradas: casas, postos e zonas seguras
   for (let i=0;i<11;i++) {
-    const z = -680 - i*262, side = i % 2 ? 1 : -1, type = (i === 2 || i === 6 || i === 9) ? 'posto' : 'casas';
+    const z = -680 - i*262, side = i % 2 ? 1 : -1, type = (i === 2 || i === 6 || i === 9) ? "posto" : (i === 4 || i === 8) ? "zona" : "casas";
     const stop = { z, side, type, spawned:false, loot:[], zspots:[] };
     const door = side < 0 ? 'e' : 'w';
     // estradinha de terra até as casas
@@ -692,6 +715,48 @@ const STOPS = [];
         stop.zspots.push([hx, hz]);
         box(1.4,0.8,0.6,pick([0x5a3a2a,0x3a4a6a]),hx + side*2.6,0.4,hz - 2.4); solid(hx + side*2.6 - 0.7, hz - 2.7, hx + side*2.6 + 0.7, hz - 2.1);
       }
+    } else if (type === 'zona') {
+      // ZONA SEGURA: muro de sacos de areia, barracas, torre de vigia, fogueira e a banca do Seu Zé
+      const zx = CX + side*26, R = 11, bag = M(0xb8a47a);
+      for (let a = 0; a < Math.PI*2; a += 0.16) {
+        const bx = zx + Math.cos(a)*R, bz = z + Math.sin(a)*R;
+        if (Math.abs(bz - z) < 2.6 && Math.sign(bx - zx) === -side) continue;   // entrada virada pra estrada
+        for (let h=0; h<3; h++) { const b = box(1.0,0.38,0.6,bag,bx,0.2 + h*0.38,bz); b.rotation.y = -a; }
+        solid(bx - 0.5, bz - 0.5, bx + 0.5, bz + 0.5);
+      }
+      signPlane('ZONA SEGURA', 3.6, 0.8, '#2a6a3a', '#fff', zx - side*R, 2.6, z + 3.2, side < 0 ? Math.PI/2 : -Math.PI/2);
+      for (const dz of [-2.6, 2.6]) { box(0.2,2.8,0.2,0x6a4a2a,zx - side*R,1.4,z + dz); }
+      // barracas
+      for (const [dx,dz,c] of [[4,-6,0x3a6a8a],[7,-2,0x8a5a2a],[6,5,0x4a7a3a]]) {
+        const t = new THREE.Mesh(new THREE.ConeGeometry(1.6,2,4), M(c)); t.rotation.y = Math.PI/4; t.position.set(zx + side*dx, 1, z + dz); t.castShadow = true; scene.add(t);
+        box(0.6,1.0,0.05,0x1a1a1a,zx + side*dx - side*1.05,0.5,z + dz).rotation.y = Math.PI/2; solid(zx + side*dx - 1.1, z + dz - 1.1, zx + side*dx + 1.1, z + dz + 1.1);
+      }
+      stop.bed = [zx + side*4 - side*1.6, z - 6];
+      // fogueira
+      const fx = zx + side*1, fz = z + 1.5;
+      for (let i=0;i<6;i++) { const l = box(0.9,0.14,0.14,0x5a3a1a,fx,0.1,fz); l.rotation.y = i*0.52; }
+      for (let i=0;i<8;i++) { const s = box(0.3,0.22,0.3,0x7a7a7a,fx + Math.cos(i*0.8)*0.75,0.1,fz + Math.sin(i*0.8)*0.75); }
+      const fire = new THREE.Sprite(new THREE.SpriteMaterial({ map:glowTex, color:0xff9a30, blending:THREE.AdditiveBlending, depthWrite:false })); fire.scale.set(1.4,1.8,1); fire.position.set(fx,0.8,fz); scene.add(fire);
+      stop.fire = [fx, fz];
+      // torre de vigia
+      const tx = zx + side*8, tz = z + 8.5;
+      for (const [a,b] of [[-1,-1],[1,-1],[-1,1],[1,1]]) box(0.18,3.1,0.18,0x6a4a2a,tx + a,1.55,tz + b);
+      box(2.4,0.15,2.4,0x8a6a3a,tx,3.1,tz); for (const [a,b,w,d] of [[0,-1.2,2.4,0.1],[0,1.2,2.4,0.1],[-1.2,0,0.1,2.4],[1.2,0,0.1,2.4]]) box(w,0.7,d,0x8a6a3a,tx + a,3.5,tz + b);
+      const tr = new THREE.Mesh(new THREE.ConeGeometry(2,1,4), M(0x5a3a2a)); tr.rotation.y = Math.PI/4; tr.position.set(tx,4.9,tz); scene.add(tr);
+      for (const [a,b] of [[-1,-1],[1,-1],[-1,1],[1,1]]) box(0.1,1.2,0.1,0x6a4a2a,tx + a,4.2,tz + b);
+      solid(tx - 1.2, tz - 1.2, tx + 1.2, tz + 1.2);
+      stop.tower = [tx, tz];
+      // banca do comerciante
+      const sx = zx - side*3, sz = z - 5;
+      box(3.2,0.9,1.0,0x8a6a3a,sx,0.45,sz); solid(sx - 1.6, sz - 0.5, sx + 1.6, sz + 0.5);
+      box(3.4,0.08,1.6,0xd9a030,sx,2.4,sz - 0.3); for (const a of [-1.5,1.5]) box(0.1,2.4,0.1,0x6a4a2a,sx + a,1.2,sz - 0.9);
+      box(0.3,0.3,0.3,0xd9302a,sx - 1,1.05,sz); box(0.5,0.1,0.15,0x2a2a2a,sx,0.95,sz); box(0.2,0.25,0.2,0x3a6a3a,sx + 1,1.02,sz);
+      signPlane('COMPRO E VENDO', 2.8, 0.5, '#6a4a2a', '#ffe9a8', sx, 2.75, sz + 0.55, 0);
+      stop.shopPos = [sx, sz - 1.2];
+      // bandeira
+      box(0.08,5,0.08,0xdddddd,zx + side*1,2.5,z - 8.5);
+      const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.4,0.9), new THREE.MeshLambertMaterial({ color:0x3aa04a, side:THREE.DoubleSide })); flag.position.set(zx + side*1 + 0.7, 4.5, z - 8.5); scene.add(flag);
+      stop.loot.push([zx + side*7.5, z - 3.6]);
     } else {
       const px = CX + side*15;
       box(9,0.4,7,0xd8d8d8,px,4.2,z); box(9.1,0.5,7.1,0xd9302a,px,3.85,z);
@@ -903,8 +968,10 @@ const WEAP = {
   taco:    { name:'Taco com arame', icon:'🏏', type:'melee', dmg:62, range:2.0, cd:0.6, noise:6 },
   chamas:  { name:'Lança-chamas', icon:'🔥', type:'flame', noise:7 },
   pistola: { name:'Pistola', icon:'🔫', type:'gun', dmg:60, cd:0.32, noise:22 },
+  machado: { name:'Machado', icon:'🪓', type:'melee', dmg:115, range:2.3, cd:0.75, noise:6 },
+  espingarda: { name:'Espingarda', icon:'💥', type:'shotgun', dmg:95, cd:0.95, noise:28 },
 };
-const WEAP_ORDER = ['lanca','taco','chamas','pistola'];
+const WEAP_ORDER = ['lanca','taco','machado','chamas','pistola','espingarda'];
 function makeSpear(){
   const g = new THREE.Group();
   const s = new THREE.Mesh(new THREE.CylinderGeometry(0.022,0.022,1.3,8), M(0xe0b04a)); s.position.y = 0.65; s.castShadow = true; g.add(s);
@@ -922,6 +989,10 @@ const VM = {};
   box(0.04,0.12,0.04,0x6a4a2a,0,-0.08,0.05,g); g.position.set(0.25,-0.25,-0.45); VM.chamas = g; }
 { const g = new THREE.Group(); box(0.05,0.07,0.24,0x3a3a3a,0,0,-0.05,g); box(0.045,0.13,0.06,0x6a4a2a,0,-0.09,0.04,g); box(0.012,0.04,0.02,0x222222,0,-0.04,-0.01,g);
   g.position.set(0.24,-0.22,-0.45); VM.pistola = g; }
+{ const g = new THREE.Group(); box(0.045,0.75,0.045,0x8a5a2a,0,0.1,0,g); box(0.03,0.18,0.22,0xb8bcc4,0,0.42,-0.08,g); box(0.035,0.06,0.06,0x6a6e72,0,0.42,0.04,g);
+  g.position.set(0.34,-0.45,-0.55); g.rotation.set(-0.3,0,-0.45); VM.machado = g; }
+{ const g = new THREE.Group(); box(0.05,0.06,0.55,0x2a2a2a,-0.025,0.02,-0.2,g); box(0.05,0.06,0.55,0x2a2a2a,0.025,0.02,-0.2,g); box(0.07,0.12,0.3,0x6a4420,0,-0.03,0.18,g);
+  g.position.set(0.24,-0.24,-0.45); VM.espingarda = g; }
 for (const k in VM) { VM[k].visible = false; VM[k].traverse(m => { if (m.isMesh) { m.castShadow = false; m.receiveShadow = false; } }); camera.add(VM[k]); }
 
 // partículas
@@ -1074,7 +1145,7 @@ function updateZombie(zb, dt, t){
   if (zb.state === 'chase') {
     zb.alertT -= dt; goal = zb.target; spd = zb.chaseSpeed;
     if (inT && dp < 2.6 && truck.speed > 4) {    // atropelou!
-      if (zb.mutant) { if (zb.hitT <= 0) { damageZombie(zb, 140, pp); truck.speed *= 0.3; shake = 0.35; caption('O MUTANTE AGUENTOU A PANCADA!', 1.8); } }
+      if (zb.mutant && !road.spikes) { if (zb.hitT <= 0) { damageZombie(zb, 140, pp); truck.speed *= 0.3; shake = 0.35; caption('O MUTANTE AGUENTOU A PANCADA!', 1.8); } }
       else { damageZombie(zb, 999, pp); shake = Math.max(shake, 0.15); if (Math.random() < 0.4) caption('POW! Atropelou!', 1.2); return; }
     }
     if (here && dp < (inT ? 2.5 : 1.05)) {
@@ -1190,7 +1261,7 @@ const SPK = {
   todos:{ name:()=>'Todos', color:'#ffe08a' },
 };
 function say(who, text){
-  const s = typeof who === 'string' ? SPK[who] : { name:()=>who.name, color:who.color, npc:who };
+  const s = typeof who === 'string' ? SPK[who] : { name:()=>who.name, color:who.color, npc:who.p ? who : null };
   text = text.replaceAll('{N}', PLAYER_NAME);
   if (s.npc && mode !== 'roam' && !s.npc.riding) lookTarget = () => headPos(s.npc);
   $('dlgName').textContent = s.name(); $('dlgName').style.color = s.color;
@@ -1229,9 +1300,9 @@ function renderHUD(){
   $('hud').classList.toggle('hidden', !hudOn); $('weap').classList.toggle('hidden', !hudOn || !player.weapons.length); $('ctlHint').classList.toggle('hidden', !hudOn);
   $('hpBar').style.width = player.hp + '%'; $('hpTxt').textContent = '❤️ ' + Math.ceil(player.hp);
   $('weap').innerHTML = player.weapons.map((k,i) => { const w = WEAP[k]; let extra = '';
-    if (k === 'pistola') extra = ` ${player.ammo}`; if (k === 'chamas') extra = ` ${Math.ceil(player.fuel)}%`;
+    if (k === 'pistola' || k === 'espingarda') extra = ` ${player.ammo}`; if (k === 'chamas') extra = ` ${Math.ceil(player.fuel)}%`;
     return `<div class="${k === player.cur ? 'on' : ''}"><b>${w.icon}</b>${i+1} ${w.name}${extra}</div>`; }).join('');
-  $('ctlHint').innerHTML = '<b>C</b> agachar (silêncio) • <b>Shift</b> correr (barulho!)<br><b>clique</b> atacar • <b>1-4</b> armas' + (hasItem('Lanterna') ? ' • <b>F</b> lanterna' : '');
+  $('ctlHint').innerHTML = '<b>C</b> agachar (silêncio) • <b>Shift</b> correr (barulho!)<br><b>clique</b> atacar • <b>1-6</b> armas' + (hasItem('Lanterna') ? ' • <b>F</b> lanterna' : '');
 }
 const hasItem = nm => inv.items.some(i => i.name === nm);
 function giveItem(name, icon){ inv.items.push({ name, icon }); renderInv(); }
@@ -1285,7 +1356,7 @@ addEventListener('keydown', e => {
   }
   if (e.code === 'KeyC' && !e.repeat) player.crouchToggle = !player.crouchToggle;
   if (e.code === 'KeyF' && hasItem('Lanterna')) player.flash = !player.flash;
-  const num = ['Digit1','Digit2','Digit3','Digit4'].indexOf(e.code);
+  const num = ['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6'].indexOf(e.code);
   if (num >= 0 && player.weapons[num]) selectWeapon(player.weapons[num]);
   if (e.code === 'KeyQ') cycleWeapon();
 });
@@ -1370,8 +1441,17 @@ function attack(dt){
     if (best) { damageZombie(best, w.dmg, player.pos); shake = Math.max(shake, 0.05); }
     return;
   }
+  if (w.type === 'shotgun') {   // espingarda: acerta todo mundo num cone na frente (gasta 2 balas)
+    if (player.ammo < 2) { player.atkCd = 0.4; toast('A espingarda precisa de 2 balas!'); return; }
+    player.atkCd = w.cd; player.ammo -= 2; vmSwing = 0.9; muzzleLight.intensity = 9; shake = Math.max(shake, 0.14);
+    emitNoise(player.pos, w.noise); player.noiseLvl = 3;
+    for (let i=0;i<8;i++) spawnPart(camera.localToWorld(_v.set(0.24,-0.2,-0.85)), _v2.copy(camFwd).multiplyScalar(rand(8,14)).add(new THREE.Vector3(rand(-1.5,1.5),rand(-0.5,1),rand(-1.5,1.5))), 0.15, 0.12, 0xffe0a0, true, 1);
+    for (const zb of zombies) { if (zb.dead) continue; const dx = zb.g.position.x - player.pos.x, dz = zb.g.position.z - player.pos.z, d = Math.hypot(dx,dz);
+      if (d < 10 && (dx*fx + dz*fz)/(d*fl) > 0.88) damageZombie(zb, w.dmg * (d < 4 ? 1 : 0.6), player.pos); }
+    renderHUD(); return;
+  }
   if (w.type === 'gun') {
-    if (player.ammo <= 0) { player.atkCd = 0.4; toast('Sem munição! Troca de arma (1-4)'); return; }
+    if (player.ammo <= 0) { player.atkCd = 0.4; toast('Sem munição! Troca de arma (1-6)'); return; }
     player.atkCd = w.cd; player.ammo--; vmSwing = 0.6; muzzleLight.intensity = 6; shake = Math.max(shake, 0.06);
     emitNoise(player.pos, w.noise); player.noiseLvl = 3;
     const o = camera.position;
@@ -1467,6 +1547,7 @@ function frame(){
   player.eye += (eyeWant - player.eye) * Math.min(1, dt*8);
   updateTruck(dt);
   if (road.active) updateRoad(dt);
+  updateSitio7(dt);
   if (camOverride) camOverride(dt);
   else {
     camera.position.set(player.pos.x, player.eye + (moving ? Math.sin(gameTime*(running?13:9))*0.025 : 0), player.pos.z);
@@ -1476,7 +1557,7 @@ function frame(){
   // arma na mão
   vmSwing = Math.max(0, vmSwing - dt*3.5);
   const vm = VM[player.cur];
-  if (vm) { const base = { lanca:[-0.55,0.1,-0.35,-0.55], taco:[-0.3,0,-0.45,-0.55], chamas:[0,0,0,-0.45], pistola:[0,0,0,-0.45] }[player.cur];
+  if (vm) { const base = { lanca:[-0.55,0.1,-0.35,-0.55], taco:[-0.3,0,-0.45,-0.55], machado:[-0.3,0,-0.45,-0.55], chamas:[0,0,0,-0.45], pistola:[0,0,0,-0.45], espingarda:[0,0,0,-0.45] }[player.cur];
     const sw = Math.sin(vmSwing*Math.PI);
     vm.rotation.set(base[0] - sw*(player.cur === 'pistola' ? 0.4 : 1.1), base[1], base[2] + sw*0.5);
     vm.position.z = base[3] - sw*0.15; vm.position.y = (player.cur === 'lanca' ? -0.62 : player.cur === 'taco' ? -0.42 : -0.24) + (moving ? Math.sin(gameTime*9)*0.012 : 0); }
@@ -2113,6 +2194,13 @@ async function chapter3(fromStart){
   await say('prof', 'Eu ouvi tudo. Vão com cuidado... eu, o Davi e o resto da turma seguramos a sala.');
   lookTarget = () => headPos(davi);
   await say('davi', 'Eu cuido deles. Vai, {N}.');
+  await say('davi', 'Espera! Leva isso.');
+  big('📻', 'bang', 1.4);
+  await say('narr', '(o Davi te entrega um rádio velho, com uma fita colada escrito "CANAL 7")');
+  await say('davi', 'Era do meu avô. Eu fico com o outro. Assim eu falo com vocês no caminho.');
+  await say('davi', 'E eu vou estudar esse vírus nos laptops. Se tiver um jeito de parar isso... eu vou achar.');
+  await say('eu', 'Valeu, Davi. Canal 7. Não esquece.');
+  hasRadio = true; toast('📻 Você ganhou o rádio do Davi!');
   player.crouchToggle = false;
   for (const n of [nic, lr, ll, josias]) { n.crouch = false; n.headLook = null; }
   await fadeTo(1, 1.2);
@@ -2121,7 +2209,7 @@ async function chapter3(fromStart){
 
 // ---------------- Capítulo 4: A Fuga ----------------
 function applyAfterCh3(){
-  applyAfterCh2();
+  applyAfterCh2(); hasRadio = true;
   for (const pk of tagged('c3')) if (!pk.taken) { pk.taken = true; scene.remove(pk.obj); inv.items.push(pk); }
   if (!player.weapons.includes('taco')) giveWeapon('taco', false);
   renderInv();
@@ -2183,6 +2271,7 @@ async function chapter4(fromStart){
   await say('lr', 'Até a padaria tá vazia... nem o pão de queijo sobrou.');
   await d2;
   const d3 = drive([[CX, LEO_Z + 8]], 10);
+  radio('Chhh... testando, testando. {N}, vocês saíram? Boa sorte! Câmbio.');
   await say('eu', 'Primeira parada: a casa do Leo C.');
   await say('ll', 'Leo C? Quem é esse?');
   await say('eu', 'Um amigo meu da escola antiga. Ele e o Pedro. Vocês não conhecem, mas eles são gente boa.');
@@ -2330,10 +2419,38 @@ async function chapter5(fromStart){
 }
 
 // ---------------- Capítulo 6: A Estrada (gasolina, noite e zumbis) ----------------
-const road = { active:false, fuel:55, money:0, clock:8, spawnT:3, allyT:0, hudT:0, noiseT:0, lowWarned:false, outWarned:false, gas:false, brake:false, nightSaid:false };
+const road = { active:false, fuel:55, money:0, clock:8, spawnT:3, allyT:0, hudT:0, noiseT:0, lowWarned:false, outWarned:false, gas:false, brake:false, nightSaid:false, bag:{ sucata:0, celular:0, joia:0 } };
 const _v3 = new THREE.Vector3();
 let frentista = null;
 function addMoney(v){ road.money += v; }
+// 📻 o rádio que o Davi deu: ele fala com vocês no caminho (sem parar o jogo)
+let hasRadio = false;
+const radioQ = []; let radioBusy = false;
+function radio(text, secs){
+  if (!hasRadio) return;
+  radioQ.push([text, secs || Math.max(4.5, text.length * 0.065)]);
+  if (!radioBusy) radioNext();
+}
+function radioNext(){
+  const r = radioQ.shift(); if (!r) { radioBusy = false; $('radio').classList.remove('show'); return; }
+  radioBusy = true; $('radio').innerHTML = `📻 <b>Davi:</b> ${r[0].replaceAll('{N}', PLAYER_NAME)}`; $('radio').classList.add('show');
+  setTimeout(() => { $('radio').classList.remove('show'); setTimeout(radioNext, 500); }, r[1]*1000);
+}
+const RADIO_ROAD = [
+  [-520,  'Chhh... {N}, tá na escuta? Aqui é o Davi! O rádio funciona!'],
+  [-560,  'A sala tá segura. A professora tá contando histórias pra turma não ficar com medo.'],
+  [-900,  'Dica: zumbi não enxerga, mas escuta o motor. De noite, NÃO fiquem parados muito tempo.'],
+  [-1150, 'Eu tô lendo tudo nos laptops da escola. Acho que eu descobri como o vírus funciona...'],
+  [-1400, 'Ele deixa os bichos cegos, mas aumenta a audição. E fica mais forte no escuro.'],
+  [-2000, 'Vocês viram alguma coisa estranha aí? Aqui um passarinho do tamanho de um cachorro passou na janela!'],
+  [-2300, '{N}... eu acho que dá pra fazer uma CURA. Mas eu preciso de umas coisas aí do mato.'],
+  [-2900, 'Tem zonas seguras na estrada? Vende o que não precisar e compra arma boa!'],
+  [-3300, 'Quando chegarem no sítio, me chama. Eu explico a ideia da cura.'],
+];
+function updateRadioRoad(){
+  const z = truck.g.position.z;
+  while (road.radioI < RADIO_ROAD.length && z < RADIO_ROAD[road.radioI][0]) { radio(RADIO_ROAD[road.radioI][1]); road.radioI++; }
+}
 // a família do Miguel: em cima do muro do sítio, armada
 function makeRifle(){ const g = new THREE.Group(); box(0.06,0.08,0.95,0x2a2a2a,0,0,0.25,g); box(0.08,0.14,0.32,0x6a4a2a,0,-0.04,-0.28,g); box(0.05,0.1,0.06,0x2a2a2a,0,-0.08,0.1,g); return g; }
 const pai = makeNPC('pai', 'Pai', { h:1.16, skin:0xe8b892, shirt:0x3a5a3a, pants:0x2a2f45, hair:0x2a1a0c, style:'short', cap:0x4a5a2a }, '#9fd38a');
@@ -2376,10 +2493,12 @@ function updateDeer(dt){
   if (k < stopT || k > stopT + 3) { deer.position.x += walkSpd*dt; const ph = k*3.2; deer.legs.forEach((l,i) => l.rotation.x = Math.sin(ph + (i % 3 ? Math.PI : 0))*0.35); }
   if (k > stopT && k < stopT + 3) { deer.rotation.y += ((Math.atan2(T.x - x, T.z - deer.position.z)) - deer.rotation.y) * Math.min(1, dt*2); }   // para e encara
   else deer.rotation.y += (Math.PI/2 - deer.rotation.y) * Math.min(1, dt*2);
-  if (deer.position.x > CX + 90) { deer.visible = false; deerEv.on = false; bubble(nic, 'Nunca mais quero ver isso...', 2.5); }
+  if (deer.position.x > CX + 90) { deer.visible = false; deerEv.on = false; bubble(nic, 'Nunca mais quero ver isso...', 2.5); radio('O QUE FOI ISSO?! Um cervo gigante?! O vírus tá deixando os bichos ENORMES... ainda bem que ele não ataca.'); }
 }
 let mutantSpawned = 0;
 const headLight = new THREE.SpotLight(0xfff2d0, 0, 70, 0.55, 0.5, 1); headLight.position.set(0,1.3,-2.9); truck.g.add(headLight);
+const truckSpikes = new THREE.Group(); truck.g.add(truckSpikes); truckSpikes.visible = false;
+for (let i=0;i<7;i++) { const s = new THREE.Mesh(new THREE.ConeGeometry(0.09,0.5,6), M(0xc8ccd2)); s.rotation.x = -Math.PI/2; s.position.set(-1.2 + i*0.4, 1.05, -3.8); truckSpikes.add(s); }
 { const t = new THREE.Object3D(); t.position.set(0,0,-25); truck.g.add(t); headLight.target = t; }
 const LOOT = {
   galao: { name:'Galão de gasolina', icon:'⛽', make:() => { const g = new THREE.Group(); box(0.32,0.42,0.2,0xd9302a,0,0.21,0,g); box(0.08,0.1,0.08,0x222222,0.08,0.47,0,g); box(0.2,0.05,0.04,0x222222,-0.04,0.45,0,g); return g; },
@@ -2390,8 +2509,17 @@ const LOOT = {
     take:() => { player.ammo += 6; if (!player.weapons.includes('pistola')) giveWeapon('pistola', false); return '+6 balas'; } },
   spray: { name:'Desodorante', icon:'🧴', make:() => { const g = new THREE.Group(); const c = new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,0.2,10), M(0x2a6ad8)); c.position.y = 0.1; g.add(c); return g; },
     take:() => { player.fuel = Math.min(100, player.fuel + 50); player.fuelWarned = false; return '+50% de lança-chamas'; } },
+  sucata: { name:'Sucata', icon:'🔩', make:() => { const g = new THREE.Group(); box(0.3,0.1,0.25,0x6a6e72,0,0.05,0,g); box(0.12,0.2,0.08,0x8a5a3a,0.08,0.12,0.05,g); return g; },
+    take:() => { road.bag.sucata++; return 'Sucata (dá pra vender)'; } },
+  celular: { name:'Celular velho', icon:'📱', make:() => { const g = new THREE.Group(); box(0.08,0.015,0.16,0x1a1a1a,0,0.01,0,g); return g; },
+    take:() => { road.bag.celular++; return 'Celular (dá pra vender)'; } },
+  joia: { name:'Joia', icon:'💍', make:() => { const g = new THREE.Group(); const r = new THREE.Mesh(new THREE.TorusGeometry(0.05,0.012,6,14), M(0xe8c04a)); r.position.y = 0.05; g.add(r); box(0.03,0.03,0.03,0x7fe0ff,0,0.1,0,g); return g; },
+    take:() => { road.bag.joia++; return 'Joia (vale muito!)'; } },
 };
-function rollLoot(){ const r = Math.random(); return r < 0.4 ? 'galao' : r < 0.74 ? 'grana' : r < 0.88 ? 'balas' : 'spray'; }
+function rollLoot(){ const r = Math.random(); return r < 0.3 ? 'galao' : r < 0.5 ? 'grana' : r < 0.6 ? 'balas' : r < 0.68 ? 'spray' : r < 0.84 ? 'sucata' : r < 0.95 ? 'celular' : 'joia'; }
+const SELL = { sucata:['🔩','Sucata',8], celular:['📱','Celular velho',15], joia:['💍','Joia',40] };
+const nearZone = p => STOPS.some(s => s.type === 'zona' && Math.abs(p.z - s.z) < 45);
+let comerciante = null;
 function spawnStop(stop){
   stop.spawned = true;
   for (const [x,z] of stop.loot) {
@@ -2404,28 +2532,72 @@ function spawnStop(stop){
   if (stop.type === 'posto') {
     if (!frentista) {
       frentista = makeNPC('frent', 'Frentista', { h:1.1, skin:0xd9a57c, shirt:0xd9302a, pants:0x22262f, hair:0x2a1a0c, style:'short', cap:0xd9302a }, '#ffd77a');
-      addNPCInteract(frentista, () => 'Falar com o frentista (loja)', () => road.active, async () => { frentista.headLook = () => player.pos; await say(frentista, 'Opa! Ainda tô vendendo. Pode escolher.'); await openShop(); frentista.headLook = null; });
+      addNPCInteract(frentista, () => 'Falar com o frentista (loja)', () => road.active, async () => { frentista.headLook = () => player.pos; await say(frentista, 'Opa! Ainda tô vendendo. Pode escolher.'); await openShop('posto'); frentista.headLook = null; });
     }
     standAt(frentista, stop.shopPos[0], stop.shopPos[1], stop.side < 0 ? Math.PI/2 : -Math.PI/2);
-    interactables.push({ pos:() => new THREE.Vector3(stop.pump[0], 0, stop.pump[1]), label:() => 'Bomba de gasolina (loja)', cond:() => road.active, act:() => openShop(), r:2.2 });
+    interactables.push({ pos:() => new THREE.Vector3(stop.pump[0], 0, stop.pump[1]), label:() => 'Bomba de gasolina (loja)', cond:() => road.active, act:() => openShop('posto'), r:2.2 });
+  }
+  if (stop.type === 'zona') {
+    if (!comerciante) {
+      comerciante = makeNPC('com', 'Seu Zé', { h:1.12, skin:0xc58c63, shirt:0x4a6a8a, pants:0x3a3a2a, hair:0x9a9a9a, style:'short', cap:0x6a4a2a, glasses:true }, '#ffe08a');
+      addNPCInteract(comerciante, () => 'Falar com o Seu Zé (comprar e vender)', () => road.active, async () => {
+        comerciante.headLook = () => player.pos;
+        if (!road.zeMet) { road.zeMet = true;
+          await say(comerciante, 'Bem-vindos à Zona Segura! Aqui zumbi não entra: a gente tem muro de sacos de areia e vigia a noite toda.');
+          await say(comerciante, 'Eu compro sucata, celular e joia. E vendo arma boa... se tiver dinheiro.'); }
+        else await say(comerciante, pick(['E aí, voltou? Vamos negociar.', 'Tenho mercadoria nova!', 'Cuidado lá fora, hein.']));
+        await openShop('zona'); comerciante.headLook = null; });
+    }
+    standAt(comerciante, stop.shopPos[0], stop.shopPos[1], stop.side < 0 ? Math.PI/2 : -Math.PI/2);
+    // sobreviventes da zona (só conversam)
+    if (!stop.people) { stop.people = [
+      makeNPC('sob' + stop.z, 'Sobrevivente', { h:1.08, skin:pick([0xf0c8a0,0x8d5a3b,0xe8b892]), shirt:pick([0x8a3a3a,0x3a6a3a,0x5a4a8a]), pants:0x2a2f45, hair:0x2a1a0c, style:pick(['long','short','curly']) }, '#cfd8ff'),
+      makeNPC('sob2' + stop.z, 'Vigia', { h:1.15, skin:0xd9a57c, shirt:0x4a5a2a, pants:0x2a2a2a, hair:0x1a1a1a, style:'short', cap:0x3a4a2a }, '#cfd8ff') ];
+      standAt(stop.people[0], stop.fire[0] + 1.6, stop.fire[1] + 0.6, -Math.PI/2); stop.people[0].crouch = true;
+      standAt(stop.people[1], stop.tower[0], stop.tower[1], stop.side < 0 ? Math.PI/2 : -Math.PI/2); stop.people[1].g.position.y = 3.1;
+      { const r = makeRifle(); r.rotation.x = Math.PI/2; stop.people[1].p.hand.add(r); }
+      addNPCInteract(stop.people[0], () => 'Conversar', () => road.active, async () => { await say(stop.people[0], pick(['Eu vi um cervo GIGANTE ontem. Não buzina pra ele, tá?', 'De noite tem um zumbi roxo enorme. Fogo funciona nele.', 'Dizem que tem gente num sítio lá pra frente com um muro de tijolo...', 'O Seu Zé paga bem por joia. Procura nas casas!'])); });
+    }
+    interactables.push({ pos:() => new THREE.Vector3(stop.bed[0], 0, stop.bed[1]), label:() => 'Descansar na barraca (vida cheia)', cond:() => road.active && player.hp < 100, act:async () => { await fadeTo(1, 0.5); player.hp = 100; renderHUD(); caption('Vocês descansaram um pouco na Zona Segura.', 2.5); await fadeTo(0, 0.5); }, r:2.2 });
   }
 }
-const SHOP = [
+const SHOP_POSTO = [
   { name:'Galão de gasolina (+30%)', icon:'⛽', price:20, buy:() => { road.fuel = Math.min(100, road.fuel + 30); } },
   { name:'6 balas', icon:'🔫', price:15, buy:() => { player.ammo += 6; if (!player.weapons.includes('pistola')) giveWeapon('pistola', false); } },
   { name:'Desodorante (+50% lança-chamas)', icon:'🧴', price:10, buy:() => { player.fuel = Math.min(100, player.fuel + 50); player.fuelWarned = false; } },
   { name:'Kit de primeiros socorros (vida cheia)', icon:'🩹', price:10, buy:() => { player.hp = 100; } },
 ];
-function openShop(){
+const SHOP_ZONA = [
+  { name:'Machado (forte!)', icon:'🪓', price:45, once:'machado', buy:() => giveWeapon('machado') },
+  { name:'Espingarda (acerta vários)', icon:'💥', price:90, once:'espingarda', buy:() => { giveWeapon('espingarda'); player.ammo += 6; } },
+  { name:'12 balas', icon:'🔫', price:25, buy:() => { player.ammo += 12; if (!player.weapons.includes('pistola')) giveWeapon('pistola', false); } },
+  { name:'Galão de gasolina (+30%)', icon:'⛽', price:25, buy:() => { road.fuel = Math.min(100, road.fuel + 30); } },
+  { name:'Kit de primeiros socorros', icon:'🩹', price:10, buy:() => { player.hp = 100; } },
+  { name:'Para-choque com espinhos (atropela até mutante)', icon:'🛡️', price:60, once:'spikes', buy:() => { road.spikes = true; truckSpikes.visible = true; } },
+  { name:'Tanque maior (gasta menos gasolina)', icon:'🛢️', price:50, once:'tank', buy:() => { road.tank = true; } },
+];
+function openShop(kind = 'posto'){
+  const list = kind === 'zona' ? SHOP_ZONA : kind === 'sitio' ? SHOP_SITIO : SHOP_POSTO;
+  $('shopTitle').textContent = kind === 'zona' ? '🛡️ Zona Segura — Seu Zé' : kind === 'sitio' ? '🏡 Feira do Sítio — Vô' : '⛽ Posto de gasolina';
   return new Promise(res => {
+    const sec = t => { const s = document.createElement('div'); s.className = 'sec'; s.textContent = t; $('shopItems').appendChild(s); };
+    const row = (label, btnTxt, ok, fn) => { const d = document.createElement('div'); d.className = 'it'; d.innerHTML = `<span>${label}</span>`;
+      const b = document.createElement('button'); b.className = 'btn small'; b.textContent = btnTxt; b.disabled = !ok; b.onclick = () => { fn(); renderHUD(); renderRoadHUD(); draw(); };
+      d.appendChild(b); $('shopItems').appendChild(d); };
     const draw = () => {
-      $('shopMoney').textContent = `💰 Você tem R$ ${road.money}  •  ⛽ ${Math.round(road.fuel)}%`;
+      $('shopMoney').textContent = `💰 Você tem R$ ${road.money}` + (road.active ? `  •  ⛽ ${Math.round(road.fuel)}%` : '') + `  •  🔫 ${player.ammo} balas`;
       $('shopItems').innerHTML = '';
-      SHOP.forEach(s => { const d = document.createElement('div'); d.className = 'it';
-        d.innerHTML = `<span>${s.icon} ${s.name}</span>`; const b = document.createElement('button'); b.className = 'btn small'; b.textContent = `R$ ${s.price}`;
-        b.disabled = road.money < s.price;
-        b.onclick = () => { if (road.money < s.price) return; road.money -= s.price; s.buy(); renderHUD(); renderRoadHUD(); toast(`Comprou: ${s.icon}`); draw(); };
-        d.appendChild(b); $('shopItems').appendChild(d); });
+      sec('COMPRAR');
+      list.forEach(s => { const owned = s.once && (road[s.once] || player.weapons.includes(s.once));
+        row(`${s.icon} ${s.name}`, owned ? 'Já tem' : `R$ ${s.price}`, !owned && road.money >= s.price, () => { if (road.money < s.price) return; road.money -= s.price; s.buy(); toast(`Comprou: ${s.icon} ${s.name}`); }); });
+      if (kind !== 'posto') {
+        sec('VENDER');
+        let any = false;
+        for (const k in SELL) { const n = road.bag[k]; if (!n) continue; any = true; const [ic, nm, v] = SELL[k];
+          row(`${ic} ${nm} x${n}`, `+R$ ${v}`, true, () => { road.bag[k]--; addMoney(v); toast(`Vendeu ${ic} por R$ ${v}`); }); }
+        if (inv.food > 0) { any = true; row(`🥪 Lanche x${inv.food}`, '+R$ 4', true, () => { inv.food--; addMoney(4); toast('Vendeu 🥪 por R$ 4'); }); }
+        if (!any) { const d = document.createElement('div'); d.className = 'it'; d.innerHTML = '<span style="opacity:.7">Nada pra vender. Procure 🔩 sucata, 📱 celular e 💍 joia nas casas!</span>'; $('shopItems').appendChild(d); }
+      }
     };
     draw();
     document.exitPointerLock?.();
@@ -2473,7 +2645,7 @@ function updateRoad(dt){
     else truck.speed = Math.max(0, truck.speed - (road.fuel > 0 ? 1.2 : 3)*dt);
     const d = truck.speed * dt;
     if (T.z - d < SITIO_Z + 7) truck.speed = 0;
-    else { T.z -= d; for (const w of truck.wheels) w.rotation.x -= d/0.48; road.fuel = Math.max(0, road.fuel - d*0.04); }
+    else { T.z -= d; for (const w of truck.wheels) w.rotation.x -= d/0.48; road.fuel = Math.max(0, road.fuel - d*(road.tank ? 0.026 : 0.04)); }
     T.x += (LANE_X - T.x) * Math.min(1, dt*2); truck.g.rotation.y = 0;
     updateTruckSolid();
     if (road.fuel <= 0 && !road.outWarned) { road.outWarned = true; big('ACABOU A GASOLINA!', 'bang', 2); caption('Pare, aperte E pra descer e procure ⛽ nas casas (ou compre no posto)', 5); }
@@ -2483,7 +2655,7 @@ function updateRoad(dt){
     road.noiseT -= dt; if (road.noiseT <= 0) { road.noiseT = 0.5; emitNoise(T, 6 + truck.speed); }
   }
   for (const s of STOPS) if (!s.spawned && T.z - s.z < 120 && T.z > s.z - 40) spawnStop(s);
-  updateDeer(dt);
+  updateDeer(dt); updateRadioRoad();
   if (!road.familySeen && T.z < SITIO_Z + 90) { road.familySeen = true; placeFamily(true); bubble(pai, 'É o Miguel!', 3); bubble(vo, 'Abram o portão!', 3); }
   // zumbis: de noite saem de todo lado
   const ref = player.inTruck ? T : player.pos, alive = aliveZombies().length;
@@ -2492,12 +2664,12 @@ function updateRoad(dt){
     if (isNight()) {
       road.spawnT = rand(1.5, 2.6);
       if (!road.nightSaid) { road.nightSaid = true; big('A NOITE CHEGOU', 'growl', 2.2); caption('Os zumbis saíram das casas! Cuidado pra não ficar parado...', 4.5); }
-      if (alive < 14) { const side = Math.random() < 0.5 ? -1 : 1; spawnZombie(CX + side*rand(9,24), ref.z - rand(-15,45), { state:'chase', speed:rand(2.4,3.1), r:4 }); }
+      if (alive < 14 && !nearZone(ref)) { const side = Math.random() < 0.5 ? -1 : 1; spawnZombie(CX + side*rand(9,24), ref.z - rand(-15,45), { state:'chase', speed:rand(2.4,3.1), r:4 }); }
       road.nightT = (road.nightT || 0) + 2;
       if (!road.mutantThisNight && road.nightT > 14) {   // uma vez por noite: o MUTANTE
         road.mutantThisNight = true; mutantSpawned++;
         spawnZombie(CX + (Math.random() < 0.5 ? -1 : 1)*14, ref.z - 40, { state:'chase', r:4, mutant:true });
-        big('ZUMBI MUTANTE!', 'growl', 2.2); shake = 0.3; caption('Ele é enorme e aguenta muita pancada! Use o lança-chamas ou a pistola!', 4.5);
+        big('ZUMBI MUTANTE!', 'growl', 2.2); if (mutantSpawned === 1) radio('Esse grandão é um MUTANTE! Bala normal quase não faz nada. Usa fogo ou a espingarda!'); shake = 0.3; caption('Ele é enorme e aguenta muita pancada! Use o lança-chamas ou a pistola!', 4.5);
       }
     } else {
       road.spawnT = rand(7,12);
@@ -2542,7 +2714,7 @@ async function chapter6(fromStart){
   board(group);
   truck.g.position.set(LANE_X, 0, ROAD_START); truck.g.rotation.y = 0; truck.speed = 0; truck.path = null; updateTruckSolid();
   player.inTruck = true; updateVM(); truckCamPos.set(0,0,0); camOverride = truckCam;
-  road.active = true; road.clock = 8; road.fuel = 55; road.money = 0; road.nightT = 0; road.mutantThisNight = false; road.familySeen = false; road.nightSaid = false;
+  road.active = true; road.clock = 8; road.fuel = 55; road.money = 0; road.radioI = 0; hasRadio = true; road.bag = { sucata:0, celular:0, joia:0 }; road.spikes = road.tank = false; road.zeMet = false; truckSpikes.visible = false; road.nightT = 0; road.mutantThisNight = false; road.familySeen = false; road.nightSaid = false;
   deerEv.done = false; deerEv.on = false; deer.visible = false; STOPS.gate.rotation.y = 0;
   familia.forEach(n => n.g.visible = false);
   applyClock();
@@ -2603,11 +2775,358 @@ async function chapter6(fromStart){
   await fadeTo(1, 2);
 }
 
+// ---------------- Capítulo 7: O Paraíso (o sítio, o rádio e a ideia da cura) ----------------
+const SZ = SITIO_Z;
+const S7 = { active:false, gateHP:100, gateMax:100, gateBroken:false, wave:0, flowers:0, web:false, sample:false, cure:false, famT:0, chick:[], snakes:[], spiders:[], built:{} };
+// casa e celeiro viram sólidos
+solid(CX - 15, SZ - 44, CX - 5, SZ - 36); solid(CX + 6, SZ - 48.5, CX + 18, SZ - 39.5);
+const gateSolid = [CX - 4.5, SZ - 0.3, CX + 4.5, SZ + 0.3];
+// horta
+{ const hx = CX + 22, hz = SZ - 14;
+  for (let r=0;r<5;r++) { box(9,0.18,0.8,0x6a4a2a,hx,0.09,hz - 3 + r*1.5);
+    for (let i=0;i<8;i++) { const p = new THREE.Mesh(new THREE.IcosahedronGeometry(0.28,0), M(pick([0x4a9a3a,0x5aaa3a,0x3a8a2a]))); p.position.set(hx - 3.8 + i*1.1, 0.35, hz - 3 + r*1.5); p.scale.y = 0.8; scene.add(p);
+      if (r === 2 && i % 2) { const t = new THREE.Mesh(new THREE.SphereGeometry(0.1,8,6), M(0xd9302a)); t.position.set(hx - 3.8 + i*1.1 + 0.15, 0.45, hz); scene.add(t); }
+      if (r === 4 && i % 3 === 0) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.08,0.3,6), M(0xff8a2a)); c.rotation.x = Math.PI; c.position.set(hx - 3.8 + i*1.1, 0.25, hz + 3); scene.add(c); } } }
+  for (let x = -5; x <= 5; x += 1) { box(0.08,0.7,0.08,0xd8c8a0,hx + x,0.35,hz - 4.3); box(0.08,0.7,0.08,0xd8c8a0,hx + x,0.35,hz + 4.3); }
+  box(10,0.06,0.06,0xd8c8a0,hx,0.55,hz - 4.3); box(10,0.06,0.06,0xd8c8a0,hx,0.55,hz + 4.3);
+  signPlane('HORTA', 1.6, 0.45, '#5a3a1a', '#ffe9a8', hx - 5.2, 0.9, hz - 4.3, -Math.PI/2);
+  const sc = new THREE.Group(); sc.position.set(hx, 0, hz); scene.add(sc);   // espantalho
+  box(0.1,2,0.1,0x6a4a2a,0,1,0,sc); box(1.4,0.1,0.1,0x6a4a2a,0,1.5,0,sc); box(0.5,0.6,0.25,0x8a3a3a,0,1.45,0,sc);
+  const hd = new THREE.Mesh(new THREE.SphereGeometry(0.2,10,8), M(0xe8d8a0)); hd.position.y = 1.95; sc.add(hd);
+  const ht = new THREE.Mesh(new THREE.ConeGeometry(0.35,0.35,10), M(0xd8b04a)); ht.position.y = 2.2; sc.add(ht); }
+// galinheiro + galinhas
+{ const gx = CX + 31, gz = SZ - 30;
+  box(3,2,2.4,0xc8a070,gx + 2,1,gz - 3); const rf = new THREE.Mesh(new THREE.ConeGeometry(2.4,1,4), M(0x8a3a2a)); rf.rotation.y = Math.PI/4; rf.position.set(gx + 2,2.5,gz - 3); scene.add(rf);
+  box(0.6,0.7,0.05,0x2a1a0a,gx + 0.8,0.4,gz - 1.78); solid(gx + 0.5, gz - 4.2, gx + 3.5, gz - 1.8);
+  for (let a = 0; a < 6.28; a += 0.4) box(0.06,1,0.06,0xc8c8c8,gx + Math.cos(a)*4,0.5,gz + Math.sin(a)*3.4);
+  signPlane('GALINHEIRO', 2.2, 0.45, '#8a3a2a', '#fff', gx - 4.1, 1.2, gz, -Math.PI/2);
+  for (let i=0;i<6;i++) { const c = new THREE.Group(); c.position.set(gx + rand(-2.5,2.5), 0, gz + rand(-1.5,2)); scene.add(c);
+    box(0.28,0.25,0.38,i === 0 ? 0x8a4a2a : 0xf4f4f4,0,0.28,0,c); box(0.16,0.18,0.16,i === 0 ? 0x8a4a2a : 0xf4f4f4,0,0.48,0.18,c);
+    box(0.05,0.08,0.1,0xd9302a,0,0.6,0.18,c); box(0.05,0.04,0.08,0xe8a030,0,0.46,0.3,c); box(0.03,0.15,0.03,0xe8a030,-0.06,0.08,0,c); box(0.03,0.15,0.03,0xe8a030,0.06,0.08,0,c);
+    S7.chick.push({ g:c, home:new THREE.Vector3(gx, 0, gz), tx:c.position.x, tz:c.position.z, t:rand(0,3) }); } }
+// poço
+{ const px = CX - 22, pz = SZ - 18;
+  const ring = new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.1,0.9,16,1,true), new THREE.MeshLambertMaterial({ map:repTex(brickTex,3,0.5), side:THREE.DoubleSide })); ring.position.set(px,0.45,pz); ring.castShadow = true; scene.add(ring);
+  const wat = new THREE.Mesh(new THREE.CircleGeometry(1.0,16), M(0x1a3a5a)); wat.rotation.x = -Math.PI/2; wat.position.set(px,0.5,pz); scene.add(wat);
+  box(0.15,2.2,0.15,0x6a4a2a,px - 1,1.1,pz); box(0.15,2.2,0.15,0x6a4a2a,px + 1,1.1,pz); box(2.3,0.12,0.12,0x6a4a2a,px,1.9,pz);
+  const rf = new THREE.Mesh(new THREE.ConeGeometry(1.7,0.8,4), M(0x8a3a2a)); rf.rotation.y = Math.PI/4; rf.position.set(px,2.5,pz); scene.add(rf);
+  box(0.25,0.3,0.25,0x7a5a3a,px,1.4,pz); solid(px - 1.1, pz - 1.1, px + 1.1, pz + 1.1); }
+// torre de vigia do sítio
+{ const tx = CX - 34, tz = SZ - 7;
+  for (const [a,b] of [[-1.2,-1.2],[1.2,-1.2],[-1.2,1.2],[1.2,1.2]]) box(0.22,5,0.22,0x6a4a2a,tx + a,2.5,tz + b);
+  box(3,0.18,3,0x8a6a3a,tx,5,tz); for (const [a,b,w,d] of [[0,-1.5,3,0.1],[0,1.5,3,0.1],[-1.5,0,0.1,3],[1.5,0,0.1,3]]) box(w,0.8,d,0x8a6a3a,tx + a,5.45,tz + b);
+  const tr = new THREE.Mesh(new THREE.ConeGeometry(2.4,1.2,4), M(0x5a3a2a)); tr.rotation.y = Math.PI/4; tr.position.set(tx,7,tz); scene.add(tr);
+  for (const [a,b] of [[-1.4,-1.4],[1.4,-1.4],[-1.4,1.4],[1.4,1.4]]) box(0.1,1.5,0.1,0x6a4a2a,tx + a,6.1,tz + b);
+  for (let i=0;i<9;i++) box(0.9,0.07,0.07,0x8a6a3a,tx + 1.35,0.4 + i*0.55,tz).rotation.y = Math.PI/2;
+  solid(tx - 1.3, tz - 1.3, tx + 1.3, tz + 1.3); }
+// fogueira com troncos pra sentar
+{ const fx = CX + 4, fz = SZ - 28;
+  for (let i=0;i<6;i++) { const l = box(0.9,0.14,0.14,0x5a3a1a,fx,0.1,fz); l.rotation.y = i*0.52; }
+  for (let i=0;i<9;i++) box(0.3,0.22,0.3,0x7a7a7a,fx + Math.cos(i*0.7)*0.75,0.1,fz + Math.sin(i*0.7)*0.75);
+  const fire = new THREE.Sprite(new THREE.SpriteMaterial({ map:glowTex, color:0xff9a30, blending:THREE.AdditiveBlending, depthWrite:false })); fire.scale.set(1.4,1.8,1); fire.position.set(fx,0.8,fz); scene.add(fire); S7.fire = fire;
+  for (let i=0;i<4;i++) { const a = i*Math.PI/2 + 0.4; const lg = new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.22,1.8,10), M(0x6a4a2a)); lg.rotation.z = Math.PI/2; lg.rotation.y = -a; lg.position.set(fx + Math.cos(a)*2.4, 0.22, fz + Math.sin(a)*2.4); lg.castShadow = true; scene.add(lg); } }
+// barracas da turma
+for (const [dx,dz,c] of [[-24,-30,0x3a6a8a],[-28,-33,0xd8a030],[-24,-36,0x8a3a5a],[-29,-27,0x4a8a4a]]) {
+  const t = new THREE.Mesh(new THREE.ConeGeometry(1.5,1.8,4), M(c)); t.rotation.y = Math.PI/4; t.position.set(CX + dx, 0.9, SZ + dz); t.castShadow = true; scene.add(t);
+  solid(CX + dx - 1, SZ + dz - 1, CX + dx + 1, SZ + dz + 1); }
+// varal
+{ box(0.1,1.8,0.1,0x6a4a2a,CX - 18,0.9,SZ - 48); box(0.1,1.8,0.1,0x6a4a2a,CX - 18,0.9,SZ - 54); box(0.03,0.03,6,0xdddddd,CX - 18,1.75,SZ - 51);
+  for (const [z,c] of [[-49,0xd9302a],[-50.3,0x2d6bd1],[-51.6,0xf2c230],[-52.8,0x2a9a52]]) box(0.04,0.7,0.8,c,CX - 18,1.35,SZ + z); }
+// milharal no fundo
+{ const N = 220, stalk = new THREE.InstancedMesh(boxGeo(0.08,2.2,0.08), M(0x7a9a3a), N), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(1,1,1), ps = new THREE.Vector3();
+  for (let i=0;i<N;i++) { m4.compose(ps.set(CX + 14 + (i % 20)*1.1 + rand(-0.2,0.2), 1.1, SZ - 62 - Math.floor(i/20)*1.4 + rand(-0.2,0.2)), q, sc); stalk.setMatrixAt(i, m4); }
+  stalk.castShadow = true; scene.add(stalk); }
+// jaula (o Vô pegou um zumbi)
+const CAGE = [CX + 24, SZ - 50];
+{ const [cx, cz] = CAGE;
+  box(3,0.15,3,0x5a5a5a,cx,0.08,cz); box(3,0.15,3,0x5a5a5a,cx,2.5,cz);
+  for (let i=0;i<=8;i++) for (const [a,b] of [[-1.5 + i*0.375,-1.5],[-1.5 + i*0.375,1.5],[-1.5,-1.5 + i*0.375],[1.5,-1.5 + i*0.375]]) box(0.06,2.4,0.06,0x3a3a3a,cx + a,1.25,cz + b);
+  solid(cx - 1.55, cz - 1.55, cx + 1.55, cz + 1.55); }
+const cageZ = makePerson({ h:1.1, skin:0x86a860, shirt:0x3a4a6a, pants:0x2a2a30, hair:0x3a2a1a, style:'short', blind:true, torn:true });
+scene.add(cageZ.g); cageZ.g.position.set(CAGE[0], 0, CAGE[1]); cageZ.g.visible = false;
+box(0.18,0.24,0.02,0xffffff,0.12,0.75,0.13,cageZ.g);   // crachá de inspetor
+// mesa do laboratório (na frente do celeiro)
+const LAB = [CX + 12, SZ - 37.6];
+{ const [lx, lz] = LAB;
+  box(2.4,0.08,1.0,0xd8d8d8,lx,0.85,lz); for (const [a,b] of [[-1.1,-0.4],[1.1,-0.4],[-1.1,0.4],[1.1,0.4]]) box(0.08,0.85,0.08,0x8a8f96,lx + a,0.42,lz + b);
+  box(0.5,0.03,0.35,0x2a2a2a,lx - 0.6,0.9,lz); box(0.5,0.32,0.02,0x2a2a2a,lx - 0.6,1.06,lz - 0.17); box(0.44,0.26,0.01,new THREE.MeshBasicMaterial({ color:0x4fc48a }),lx - 0.6,1.06,lz - 0.155,scene,false);
+  for (const [a,c] of [[0.2,0x7fe0ff],[0.45,0xff6ad5],[0.7,0x9aff6a]]) { const f = new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.08,0.22,10), new THREE.MeshBasicMaterial({ color:c, transparent:true, opacity:0.8 })); f.position.set(lx + a,1.0,lz); scene.add(f); }
+  solid(lx - 1.2, lz - 0.5, lx + 1.2, lz + 0.5);
+  signPlane('LABORATÓRIO', 2, 0.4, '#2a3a4a', '#7fe0ff', lx, 1.7, lz - 0.45, 0); }
+// o mato: cobras do lado de fora do muro, aranhas no cantinho do fundo
+for (let i=0;i<10;i++) { const s = new THREE.Group(); const side = i % 2 ? 1 : -1; s.position.set(CX + side*rand(43,55), 0.05, SZ - rand(5,75)); scene.add(s);
+  for (let k=0;k<7;k++) { const seg = new THREE.Mesh(new THREE.SphereGeometry(0.09,8,6), M(k === 0 ? 0x2a5a1a : 0x3a7a2a)); seg.scale.set(1,0.7,1.4); seg.position.z = k*0.2; s.add(seg); }
+  S7.snakes.push({ g:s, ph:rand(0,6), home:s.position.clone() }); }
+const FLOWER_SPOTS = [[CX - 33, SZ - 62],[CX - 36.5, SZ - 67],[CX - 31, SZ - 71],[CX - 37, SZ - 75],[CX - 34, SZ - 77]];
+for (let i=0;i<14;i++) { const t = new THREE.Mesh(new THREE.IcosahedronGeometry(rand(0.5,0.9),0), M(pick([0x2f6a2a,0x3a7a30]))); t.position.set(CX - rand(28,39), 0.4, SZ - rand(58,79)); scene.add(t); }
+for (let i=0;i<6;i++) { const sp = new THREE.Group(); sp.position.set(CX - rand(30,38), 0.06, SZ - rand(60,78)); scene.add(sp);
+  box(0.18,0.1,0.22,0x1a1a1a,0,0.06,0,sp); box(0.12,0.09,0.12,0x2a1a1a,0,0.06,0.16,sp);
+  for (let k=0;k<4;k++) for (const sx of [-1,1]) { const l = box(0.22,0.025,0.025,0x1a1a1a,sx*0.16,0.06,-0.08 + k*0.07,sp); l.rotation.z = sx*-0.5; }
+  S7.spiders.push({ g:sp, ph:rand(0,6), home:sp.position.clone() }); }
+{ const webM = new THREE.MeshBasicMaterial({ color:0xf4f4f4, transparent:true, opacity:0.45, side:THREE.DoubleSide });
+  for (const [x,y,z,ry] of [[CX - 38,1.5,SZ - 70,Math.PI/2],[CX + 18.06,1.7,SZ - 41,Math.PI/2],[CX - 39.5,2.2,SZ - 64,Math.PI/2]]) {
+    const w = new THREE.Mesh(new THREE.CircleGeometry(0.9,8), webM); w.position.set(x,y,z); w.rotation.y = ry; scene.add(w); } }
+signPlane('CUIDADO: ARANHAS', 2.4, 0.5, '#3a3a1a', '#ffd040', CX - 28, 1.2, SZ - 57.5, 0);
+box(0.1,1.2,0.1,0x6a4a2a,CX - 28,0.6,SZ - 57.6);
+
+// coisas que dá pra comprar e colocar no sítio
+const BUILD = {};
+function buildThing(k){
+  if (S7.built[k]) return; S7.built[k] = true;
+  const z = SZ;
+  if (k === 'barricada') { const g = new THREE.Group(); scene.add(g); BUILD.barricada = g;
+    for (let i=0;i<9;i++) for (let h=0;h<2;h++) box(1,0.38,0.6,0xb8a47a,CX - 4 + i*1.0,0.2 + h*0.38,z - 1.6,g);
+    S7.gateMax = 180; S7.gateHP = Math.max(S7.gateHP, 180); }
+  if (k === 'armadilha') { const g = new THREE.Group(); scene.add(g); BUILD.armadilha = g;
+    for (let i=0;i<24;i++) { const s = new THREE.Mesh(new THREE.ConeGeometry(0.08,0.5,5), M(0x9a9a9a)); s.position.set(CX - 4.5 + (i % 8)*1.25, 0.25, z + 3 + Math.floor(i/8)*1.1); g.add(s); } }
+  if (k === 'holofote') { if (!BUILD.lights) { BUILD.lights = []; for (const x of [CX - 9, CX + 9]) { box(0.15,1.2,0.15,0x3a3a3a,x,3.8,z - 0.4); const h = box(0.6,0.45,0.5,0x2a2a2a,x,4.4,z - 0.3); h.rotation.x = 0.5;
+      const sp = new THREE.SpotLight(0xfff6d8, 0, 40, 0.6, 0.5, 1); sp.position.set(x,4.5,z); const tg = new THREE.Object3D(); tg.position.set(x,0,z + 14); scene.add(tg); sp.target = tg; scene.add(sp); BUILD.lights.push(sp); } } }
+  if (k === 'torreta') { const g = new THREE.Group(); g.position.set(CX + 6.5, 3.0, z - 0.6); scene.add(g); BUILD.torreta = g;
+    box(0.6,0.4,0.6,0x3a4a2a,0,0.2,0,g); box(0.12,0.12,1.2,0x2a2a2a,0,0.45,0.5,g); }
+  if (k === 'cachorro') { const d = new THREE.Group(); d.position.set(CX - 2, 0, z - 6); scene.add(d); BUILD.cachorro = d;
+    box(0.35,0.35,0.8,0xc89a5a,0,0.45,0,d); box(0.3,0.3,0.35,0xc89a5a,0,0.7,0.5,d); box(0.08,0.15,0.08,0x6a4a2a,-0.12,0.9,0.45,d); box(0.08,0.15,0.08,0x6a4a2a,0.12,0.9,0.45,d);
+    box(0.12,0.1,0.15,0x2a1a0a,0,0.65,0.72,d); for (const [a,b] of [[-0.12,-0.3],[0.12,-0.3],[-0.12,0.3],[0.12,0.3]]) box(0.08,0.3,0.08,0xc89a5a,a,0.15,b,d); box(0.06,0.06,0.35,0xc89a5a,0,0.6,-0.5,d).rotation.x = 0.6; }
+}
+const SHOP_SITIO = [
+  { name:'Barricada no portão (portão aguenta mais)', icon:'🧱', price:25, once:'b_barricada', buy:() => { road.b_barricada = true; buildThing('barricada'); } },
+  { name:'Armadilha de espinhos (lá fora do portão)', icon:'📌', price:30, once:'b_armadilha', buy:() => { road.b_armadilha = true; buildThing('armadilha'); } },
+  { name:'Holofotes no muro (ilumina a noite)', icon:'💡', price:20, once:'b_holofote', buy:() => { road.b_holofote = true; buildThing('holofote'); } },
+  { name:'Torreta do Vô (atira sozinha)', icon:'🎯', price:60, once:'b_torreta', buy:() => { road.b_torreta = true; buildThing('torreta'); } },
+  { name:'Cachorro de guarda (late quando eles chegam)', icon:'🐕', price:15, once:'b_cachorro', buy:() => { road.b_cachorro = true; buildThing('cachorro'); } },
+  { name:'12 balas', icon:'🔫', price:20, buy:() => { player.ammo += 12; if (!player.weapons.includes('pistola')) giveWeapon('pistola', false); } },
+  { name:'Desodorante (+50% lança-chamas)', icon:'🧴', price:10, buy:() => { player.fuel = Math.min(100, player.fuel + 50); player.fuelWarned = false; } },
+  { name:'Machado', icon:'🪓', price:40, once:'machado', buy:() => giveWeapon('machado') },
+  { name:'Espingarda', icon:'💥', price:80, once:'espingarda', buy:() => { giveWeapon('espingarda'); player.ammo += 6; } },
+  { name:'Sopa da Mãe (vida cheia)', icon:'🍲', price:5, buy:() => { player.hp = 100; } },
+];
+function obj7(){
+  const ck = b => b ? '✅' : '⬜';
+  setObj(`A cura do Davi<br><small style="color:#cdbfa5;letter-spacing:0;line-height:1.6">${ck(S7.flowers >= 3)} 🌸 Flores-da-lua (${Math.min(3,S7.flowers)}/3): no mato do fundo<br>${ck(S7.web)} 🕸️ Teia de aranha: no celeiro<br>${ck(S7.sample)} 🧪 Amostra do mutante: ${S7.night ? 'derrote o mutante!' : 'de noite...'}<br>🏡 Compre defesas com o Vô (feira)</small>`);
+}
+function updateSitio7(dt){
+  const t = gameTime;
+  for (const c of S7.chick) { c.t -= dt; if (c.t <= 0) { c.t = rand(1,4); c.tx = c.home.x + rand(-3,3); c.tz = c.home.z + rand(-2.5,2.5); }
+    const dx = c.tx - c.g.position.x, dz = c.tz - c.g.position.z, d = Math.hypot(dx,dz);
+    if (d > 0.1) { c.g.position.x += dx/d*Math.min(d, dt*0.8); c.g.position.z += dz/d*Math.min(d, dt*0.8); c.g.rotation.y = Math.atan2(dx,dz); c.g.position.y = Math.abs(Math.sin(t*12))*0.04; } }
+  for (const s of S7.snakes) { s.ph += dt; s.g.children.forEach((seg,k) => seg.position.x = Math.sin(s.ph*3 + k*0.8)*0.12); s.g.position.z = s.home.z + Math.sin(s.ph*0.3)*2; }
+  for (const s of S7.spiders) { s.ph += dt; s.g.position.x = s.home.x + Math.sin(s.ph*0.9)*0.8; s.g.position.z = s.home.z + Math.cos(s.ph*0.7)*0.8; s.g.rotation.y = s.ph; }
+  if (S7.fire) S7.fire.scale.set(1.3 + Math.sin(t*9)*0.15, 1.7 + Math.sin(t*13)*0.2, 1);
+  if (cageZ.g.visible && !S7.cured) { cageZ.g.rotation.y = Math.sin(t*0.7)*1.2; cageZ.armL.rotation.x = cageZ.armR.rotation.x = -1.3 + Math.sin(t*3)*0.15; }
+  if (!S7.active) return;
+  renderRoadHUD7();
+  if (!S7.night) return;
+  // a família atira de cima do muro, a torreta também
+  S7.famT -= dt;
+  if (S7.famT <= 0) { S7.famT = 1.1;
+    const shooters = [...familia.filter(n => n.g.position.y > 1), ...(S7.built.torreta ? [BUILD.torreta] : [])];
+    for (const n of shooters) { const sp = n.g ? n.g.position : n.position;
+      let best = null, bd = 26; for (const zb of zombies) { if (zb.dead || zb.mutant) continue; const d = dist2d(zb.g.position, sp); if (d < bd) { bd = d; best = zb; } }
+      if (best && Math.random() < 0.55) { damageZombie(best, 40, sp); spawnPart(_v.copy(sp).setY(sp.y + (n.g ? 1.4 : 0.5)), _v2.set(0,0.3,0), 0.1, 0.3, 0xffe0a0, true, 1);
+        if (n.g && Math.random() < 0.2) bubble(n, pick(['Pegamos um!','Fica longe do muro!','Recarregando!','Esse foi pro Miguel!']), 1.3); } } }
+  // zumbis no portão batem nele
+  if (!S7.gateBroken) {
+    let n = 0; for (const zb of zombies) if (!zb.dead && Math.abs(zb.g.position.x - CX) < 5 && zb.g.position.z > SZ && zb.g.position.z < SZ + 2.2) { n++; zb.lunge = 0.2; }
+    if (n) { S7.gateHP -= n * dt * (S7.built.barricada ? 1.6 : 2.6); if (Math.random() < dt*3) { shake = Math.max(shake, 0.04); STOPS.gate.position.z = SZ + rand(-0.04,0.04); } }
+    if (S7.gateHP <= 0) breakGate();
+  }
+  if (S7.built.armadilha) for (const zb of zombies) if (!zb.dead && !zb.mutant && Math.abs(zb.g.position.x - CX) < 5 && zb.g.position.z > SZ + 2.6 && zb.g.position.z < SZ + 5.6 && Math.random() < dt*1.5) damageZombie(zb, 30, null, true);
+}
+function breakGate(){
+  if (S7.gateBroken) return; S7.gateBroken = true;
+  const i = solids.indexOf(gateSolid); if (i >= 0) solids.splice(i, 1);
+  tween(0.6, k => { STOPS.gate.rotation.x = -k*1.45; });
+  if (BUILD.barricada) BUILD.barricada.visible = false;
+  big('O PORTÃO CAIU!', 'bang', 2); shake = 0.4;
+  for (const zb of zombies) if (!zb.dead) { zb.state = 'chase'; zb.target.copy(player.pos); zb.alertT = 8; }
+}
+function spawnOutside(n, o = {}){
+  for (let i=0;i<n;i++) { const zb = spawnZombie(CX + rand(-26,26), SZ + rand(18,34), { state:'chase', r:3, speed:rand(2.1,2.6), ...o });
+    zb.target.set(CX + rand(-3.5,3.5), 0, S7.gateBroken ? SZ - 6 : SZ + 1.2); zb.alertT = 999; }
+}
+function renderRoadHUD7(){
+  $('rFuel').textContent = S7.night ? `🚪 Portão ${S7.gateBroken ? 0 : Math.max(0, Math.round(S7.gateHP / (S7.gateMax || 100) * 100))}%` : '🏡 Sítio';
+  $('rFuel').classList.toggle('low', S7.night && S7.gateHP < 30);
+  $('rMoney').textContent = `💰 R$ ${road.money}`; $('rClock').textContent = S7.night ? '🌙 noite' : '☀️ dia'; $('rDist').textContent = `🔫 ${player.ammo} balas`;
+}
+const RADIO_SPK = { name:'📻 Davi (rádio)', color:'#7fe0ff' };
+async function chapter7(fromStart){
+  newPhase();
+  if (fromStart) { applyAfterCh3(); if (player.ammo <= 0) player.ammo = 12; road.money = Math.max(road.money, 60); }
+  hasRadio = true; road.active = false;
+  Object.assign(S7, { active:true, gateHP:100, gateMax:100, gateBroken:false, wave:0, flowers:0, web:false, sample:false, cure:false, cured:false, night:false, dayDone:false, voMet:false });
+  clearZombies(); setTime('day'); camOverride = null; player.inTruck = false; updateVM(); headLight.intensity = 0;
+  if (!solids.includes(gateSolid)) solids.push(gateSolid);
+  STOPS.gate.rotation.set(0,0,0); STOPS.gate.position.z = SZ;
+  truck.g.position.set(LANE_X, 0, SZ - 18); truck.g.rotation.y = 0; truck.speed = 0; truck.path = null; updateTruckSolid();
+  for (const k of ['barricada','armadilha','torreta','cachorro']) if (BUILD[k]) { scene.remove(BUILD[k]); BUILD[k] = null; }
+  if (BUILD.lights) for (const l of BUILD.lights) l.intensity = 0;
+  S7.built = {}; for (const k in road) if (k.startsWith('b_')) road[k] = false;
+  const group = [nic, lr, ll, josias, leo, pedro, irma];
+  group.forEach(n => { n.riding = null; n.seated = false; n.follow = false; n.fight = false; n.guard = null; n.crouch = false; n.path = null; n.headLook = null; });
+  standAt(nic, CX + 6.2, SZ - 28.6, -Math.PI/2); standAt(lr, CX + 4.3, SZ - 25.9, Math.PI); standAt(ll, CX + 1.8, SZ - 27, Math.PI/2);
+  standAt(josias, CX - 20, SZ - 16.6, 0); standAt(leo, CX + 22, SZ - 9, 0); standAt(pedro, CX + 28.6, SZ - 26, Math.PI/2); standAt(irma, CX + 29.4, SZ - 25.2, Math.PI/2);
+  standAt(pai, CX - 32, SZ - 9.5, 0); standAt(mae, CX - 10, SZ - 34.6, 0); standAt(vo, CX + 21.5, SZ - 47.2, Math.PI); familia.forEach(n => { n.g.position.y = 0; n.g.visible = true; });
+  giveBat(leo); giveBat(josias);
+  cageZ.g.visible = true; cageZ.g.position.set(CAGE[0], 0, CAGE[1]);
+  if (!josias.label) josias.label = textSprite("Josias", { fg:josias.color, font:36, scale:0.22 });
+  teleport(CX - 2, SZ - 24, Math.PI);
+  checkpoint = { pos:new THREE.Vector3(CX - 2, 0, SZ - 26), yaw:0 };
+  mode = 'cut'; hudOn = false; renderHUD(); setObj('');
+  $('fade').style.opacity = 1;
+  await chapterCard(7, 'O Paraíso');
+  await fadeTo(0, 1.2);
+  caption('Na manhã seguinte...', 3);
+  lookTarget = () => headPos(nic);
+  await say('nic', 'Gente... a gente dormiu sem ouvir NENHUM grunhido.');
+  lookTarget = () => headPos(ll);
+  await say('ll', 'Tem galinha! Tem horta! Tem até um poço!');
+  lookTarget = () => headPos(lr);
+  await say('lr', 'Eu acho que nunca comi tanto quanto ontem.');
+  shake = 0.05; big('📻 Chhhh...', 'growl', 1.6);
+  lookTarget = null;
+  const R = RADIO_SPK;
+  await say(R, 'Chhh... {N}? {N}, na escuta? Vocês chegaram?!');
+  await say('eu', 'Chegamos, Davi! Todo mundo. A gente tá no sítio.');
+  await say(R, 'IRADO! Escuta... eu passei a noite toda nos laptops. Eu acho que eu sei como fazer uma CURA.');
+  await say('eu', 'Uma cura? Sério?');
+  await say(R, 'Pensa comigo: o vírus deixa os bichos cegos e com a audição muito forte. Mas cobra e aranha não pegam o vírus. Elas são IMUNES.');
+  await say(R, 'É por isso que os zumbis fogem do mato aí do sítio. Não é só medo... alguma coisa nelas protege.');
+  await say(R, 'Ideia 1: o veneno da aranha, um pouquinho só, ataca o vírus. Pega uma teia com o veneno dela, no celeiro tem um monte.');
+  await say(R, 'Ideia 2: a Flor-da-lua. Aquela flor azul que brilha e que só nasce onde tem cobra. Ela acalma o veneno pra não machucar a pessoa.');
+  await say(R, 'Ideia 3: pra testar, eu preciso do vírus mais forte que existe: uma amostra de um MUTANTE.');
+  await say('eu', 'Mas aqui não tem mutante...');
+  await say(R, 'Ainda não. Mas de noite eles escutam vocês. E o grandão sempre vem.');
+  await say(R, 'Junta tudo e mistura na mesa do laboratório. Se funcionar... a gente pode salvar todo mundo. Até a turma. Câmbio!');
+  lookTarget = () => headPos(nic);
+  await say('nic', 'Se dá pra salvar as pessoas... a gente tem que tentar.');
+  await say('eu', 'Então bora. Meu Vô vende coisa pra defender o sítio. De noite vai ser pesado.');
+  addNPCInteract(vo, () => 'Falar com o Vô (feira do sítio)', () => S7.active && !S7.night, async () => {
+    vo.headLook = () => player.pos;
+    if (!S7.voMet) { S7.voMet = true;
+      await say(vo, 'Aí está o meu escoteiro! Vem cá, quero te mostrar uma coisa.');
+      await say(vo, 'Tá vendo esse zumbi na jaula? Eu peguei ele ontem, tentando pular o muro. Ele tava com um crachá de INSPETOR.');
+      await say('eu', 'Inspetor?! Será que é o inspetor da escola?!');
+      await say(vo, 'Sei lá, filho. Mas se a cura do seu amigo funcionar, a gente descobre. Agora, quer comprar defesa? O dinheiro da estrada vale aqui!'); }
+    await openShop('sitio'); vo.headLook = null; });
+  addNPCInteract(mae, () => 'Falar com a Mãe', () => S7.active && !S7.night, async () => { mae.headLook = () => player.pos;
+    await say(mae, pick(['Toma, filho, um pão quentinho. (vida cheia)', 'Come direito! Zumbi não espera ninguém. (vida cheia)', 'Seus amigos são uns amores. O Lorenzo L já comeu 5 pães! (vida cheia)']));
+    player.hp = 100; renderHUD(); mae.headLook = null; });
+  addNPCInteract(pai, () => 'Falar com o Pai', () => S7.active && !S7.night && !(S7.flowers >= 3 && S7.web), async () => { pai.headLook = () => player.pos;
+    await say(pai, 'Daqui da torre dá pra ver longe. De noite, eu, sua mãe e o Vô subimos no muro.'); pai.headLook = null; });
+  addNPCInteract(pai, () => '🌙 Estou pronto pra noite (falar com o Pai)', () => S7.active && !S7.night && S7.flowers >= 3 && S7.web && !S7.dayDone, async () => {
+    pai.headLook = () => player.pos; await say(pai, 'Tem certeza? Já comprou as defesas com o Vô?'); await say('eu', 'Tô pronto.'); pai.headLook = null; S7.dayDone = true; });
+  addNPCInteract(josias, () => 'Falar com o Josias', () => S7.active && !S7.night, async () => { await say('josias', 'Esse poço é fundo demais. Eu joguei uma pedra e ela demorou 3 segundos pra cair!'); });
+  addNPCInteract(leo, () => 'Falar com o Leo', () => S7.active && !S7.night, async () => { await say('leo', 'Eu e o Pedro vamos cuidar da horta. Lá na escola antiga a gente tinha uma igual.'); });
+  addNPCInteract(pedro, () => 'Falar com o Pedro', () => S7.active && !S7.night, async () => { await say('pedro', 'Minha irmã deu nome pra todas as galinhas. Aquela marrom é a "Zumbina".'); bubble(irma, 'Zumbinaaa!', 2); });
+  FLOWER_SPOTS.forEach(([x,z]) => { const g = new THREE.Group(); g.position.set(x,0,z); scene.add(g);
+    box(0.03,0.4,0.03,0x3a7a2a,0,0.2,0,g); for (let k=0;k<5;k++) { const p = box(0.12,0.02,0.07,0x6ab8ff,Math.cos(k*1.26)*0.08,0.42,Math.sin(k*1.26)*0.08,g,false); p.rotation.y = -k*1.26; }
+    const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map:glowTex, color:0x6ab8ff, blending:THREE.AdditiveBlending, depthWrite:false })); gl.scale.set(0.7,0.7,1); gl.position.y = 0.42; g.add(gl);
+    const it = { taken:false };
+    interactables.push({ pos:() => g.position, label:() => 'Pegar 🌸 Flor-da-lua', cond:() => !it.taken && S7.active, act:async () => { it.taken = true; scene.remove(g); S7.flowers++; toast(`🌸 Flor-da-lua (${S7.flowers}/3)`);
+      if (Math.random() < 0.45) { hurtPlayer(6); caption('Ai! Uma aranha te picou! Cuidado no mato.', 2.2); }
+      if (S7.flowers === 3) radio('Três flores! Perfeito. Se achar mais, pode guardar.'); obj7(); checkDay(); } }); });
+  interactables.push({ pos:() => _v3.set(CX + 18.7, 0, SZ - 41), label:() => 'Pegar 🕸️ teia de aranha (com cuidado)', cond:() => !S7.web && S7.active, act:async () => { S7.web = true; toast('🕸️ Teia de aranha'); radio('Cuidado com a aranha! Pega só a teia: o veneno fica grudado nela.'); obj7(); checkDay(); }, r:2.6 });
+  interactables.push({ pos:() => _v3.set(LAB[0], 0, LAB[1] + 0.9), label:() => S7.flowers >= 3 && S7.web && S7.sample ? 'Misturar a CURA 🧪' : 'Mesa do laboratório (ainda faltam coisas)', cond:() => S7.active && !S7.cure, act:async () => {
+    if (!(S7.flowers >= 3 && S7.web && S7.sample)) { toast('Ainda faltam coisas pra cura!'); return; } await makeCure(); }, r:2 });
+  hudOn = true; renderHUD(); obj7();
+  $('road').classList.remove('hidden'); renderRoadHUD7();
+  mode = 'roam';
+  await until(() => S7.dayDone);
+  // ----- a noite -----
+  mode = 'cut';
+  await fadeTo(1, 1);
+  setTime('dawn'); caption('O sol está se pondo...', 3); await wait(1.5);
+  setTime('night'); S7.night = true; player.flash = true;
+  if (BUILD.lights) for (const l of BUILD.lights) l.intensity = 60;
+  placeFamily(true);
+  group.forEach((n,i) => { if (n === irma) { standAt(n, CX - 10, SZ - 35.2, 0); return; } standAt(n, CX - 3.5 + i*1.3, SZ - 5, Math.PI); n.fight = true; n.guard = new THREE.Vector3(CX - 3 + i*1.2, 0, SZ - 4); n.collide = true; });
+  teleport(CX + 0.5, SZ - 7, 0);
+  checkpoint = { pos:new THREE.Vector3(CX + 0.5, 0, SZ - 9), yaw:0 };
+  obj7();
+  await fadeTo(0, 1);
+  if (S7.built.cachorro) await say('narr', '(o cachorro começa a latir... AU! AU! AU!)');
+  await say(pai, 'Lá vêm eles! Todo mundo nos lugares!');
+  await say('eu', 'Ninguém passa por esse portão! Atira por entre as grades!');
+  mode = 'roam'; setObj('Defenda o sítio!<br><small style="color:#cdbfa5;letter-spacing:0">Atire por entre as grades do portão. A família ajuda de cima do muro.</small>');
+  for (S7.wave = 1; S7.wave <= 3; S7.wave++) {
+    big(`ONDA ${S7.wave}`, 'growl', 1.8);
+    spawnOutside(5 + S7.wave*3);
+    await until(() => aliveZombies().length === 0);
+    if (S7.wave < 3) { caption('Eles recuaram... mas vão voltar.', 2.5); await wait(3); }
+  }
+  await wait(1.5);
+  radio('{N}! Eu tô ouvindo um rugido pelo rádio de vocês... É ELE! O MUTANTE!');
+  big('ZUMBI MUTANTE!', 'growl', 2.4); shake = 0.4;
+  const mut = spawnZombie(CX, SZ + 30, { state:'chase', r:3, mutant:true }); mut.hp = 650; mut.target.set(CX, 0, SZ + 1.2); mut.alertT = 999;
+  spawnOutside(4);
+  await until(() => mut.dead || dist2d(mut.g.position, _v3.set(CX, 0, SZ + 1)) < 2.5);
+  if (!mut.dead) { await wait(1.2); S7.gateHP = 0; breakGate(); caption('O MUTANTE ARROMBOU O PORTÃO!', 3); mut.target.copy(player.pos); mut.alertT = 10; }
+  await until(() => mut.dead);
+  await until(() => aliveZombies().length === 0);
+  big('VOCÊS VENCERAM A NOITE!', 'bang', 2.2);
+  const mp = mut.g.position.clone();
+  const vial = new THREE.Group(); vial.position.set(mp.x, 0, mp.z); scene.add(vial);
+  { const v = new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,0.25,10), new THREE.MeshBasicMaterial({ color:0x9a4aff })); v.position.y = 0.15; vial.add(v);
+    const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map:glowTex, color:0x9a4aff, blending:THREE.AdditiveBlending, depthWrite:false })); gl.scale.set(0.6,0.6,1); gl.position.y = 0.2; vial.add(gl); }
+  interactables.push({ pos:() => vial.position, label:() => 'Pegar 🧪 amostra do mutante', cond:() => !S7.sample, act:async () => { S7.sample = true; scene.remove(vial); toast('🧪 Amostra do mutante!'); radio('Você pegou?! Agora vai pra mesa do laboratório, na frente do celeiro. RÁPIDO!'); obj7(); }, r:2.4 });
+  group.forEach(n => { n.fight = false; n.guard = null; });
+  obj7();
+  await until(() => S7.cured);
+}
+function checkDay(){
+  if (S7.flowers >= 3 && S7.web && !S7.prepSaid) { S7.prepSaid = true;
+    setTimeout(() => { radio('Agora só falta o mutante. Prepara o sítio, que o sol já vai se pôr! Compra defesa com o seu Vô.');
+      setObj('Prepare o sítio pra noite<br><small style="color:#cdbfa5;letter-spacing:0">🏡 Compre defesas com o Vô (feira)<br>🌙 Quando estiver pronto, fale com o Pai (na torre)</small>'); }, 1500);
+  }
+}
+async function makeCure(){
+  mode = 'cut';
+  lookTarget = new THREE.Vector3(LAB[0], 1.0, LAB[1]);
+  await say('narr', '(você mistura as 3 Flores-da-lua, a teia de aranha e a amostra do mutante...)');
+  for (let i=0;i<30;i++) spawnPart(_v.set(LAB[0] + 0.45, 1.1, LAB[1]), _v2.set(rand(-0.3,0.3),rand(0.6,1.4),rand(-0.3,0.3)), 1, 0.15, pick([0x7fe0ff,0x9a4aff,0x6ab8ff]), true, 3);
+  big('🧪 CURA PRONTA!', 'bang', 2);
+  await wait(1.5);
+  await say(RADIO_SPK, 'Ficou azul brilhante? Então deu certo! Agora testa... no zumbi da jaula.');
+  await say('eu', 'No inspetor...');
+  S7.cure = true;
+  setObj('Use a cura no zumbi da jaula<br><small style="color:#cdbfa5;letter-spacing:0">a jaula fica do lado do celeiro</small>');
+  mode = 'roam';
+  await new Promise(res => interactables.push({ pos:() => _v3.set(CAGE[0] - 1.9, 0, CAGE[1]), label:() => 'Usar a 🧪 CURA no zumbi da jaula', cond:() => S7.cure && !S7.cured, act:async () => { res(); }, r:2.6 }));
+  mode = 'cut'; setObj('');
+  const all = [nic, lr, ll, josias, leo, pedro, ...familia];
+  all.forEach((n,i) => { standAt(n, CAGE[0] - 3.4 - (i % 3)*0.9, CAGE[1] - 2.2 + Math.floor(i/3)*1.3, Math.PI/2); n.g.position.y = 0; n.headLook = cageZ.g.position; n.fight = false; n.guard = null; });
+  teleport(CAGE[0] - 2.4, CAGE[1] + 0.3, Math.PI/2);
+  lookTarget = () => cageZ.head.getWorldPosition(new THREE.Vector3());
+  await say('narr', '(você joga a cura no zumbi pelas grades...)');
+  for (let i=0;i<40;i++) spawnPart(_v.set(CAGE[0] + rand(-0.3,0.3), rand(0.3,1.6), CAGE[1] + rand(-0.3,0.3)), _v2.set(rand(-0.4,0.4),rand(0.3,1),rand(-0.4,0.4)), 1.4, 0.2, pick([0x7fe0ff,0x6ab8ff,0xffffff]), true, 3);
+  shake = 0.2; S7.cured = true;
+  const skin = new THREE.Color(0xe8b892);
+  await tween(3, k => { cageZ.g.traverse(m => { if (m.isMesh && m.material && m.material.color) { if (!m.userData.c0) { m.userData.c0 = m.material.color.clone(); m.material = m.material.clone(); }
+    const c0 = m.userData.c0; if (c0.g > c0.r && c0.g > c0.b && c0.g > 0.4) m.material.color.copy(c0).lerp(skin, k); } }); cageZ.g.rotation.y = k*Math.PI*4; cageZ.armL.rotation.x = cageZ.armR.rotation.x = -1.3*(1 - k); });
+  cageZ.g.rotation.y = -Math.PI/2;
+  await wait(0.8);
+  const insp = { name:'Inspetor', color:'#ffd77a' };
+  await say(insp, '...onde... onde eu tô? Por que eu tô numa JAULA?');
+  await say('eu', 'INSPETOR?! É você mesmo!');
+  await say(insp, 'Miguel?! A última coisa que eu lembro é de gritar no corredor da escola... e depois tudo ficou escuro.');
+  await say(vo, 'Funcionou... FUNCIONOU!');
+  for (const n of all) bubble(n, pick(['FUNCIONOU!','🎉','Não acredito!','UHUUU!']), 3);
+  await say(RADIO_SPK, 'ALGUÉM ME FALA O QUE ACONTECEU!');
+  await say('eu', 'Davi... o inspetor voltou ao normal. A CURA FUNCIONA.');
+  await say(RADIO_SPK, '...eu tô chorando aqui. A professora também. A turma inteira tá pulando!');
+  await say(RADIO_SPK, 'Então escuta: se a gente fizer muita cura... dá pra salvar a cidade inteira. Mas pra isso a gente precisa de MUITA Flor-da-lua.');
+  await say('eu', 'E de mais gente. A gente volta pra buscar vocês, Davi. Prometo.');
+  await say(RADIO_SPK, 'Tô esperando. Canal 7. Câmbio, desligo.');
+  for (const n of all) n.headLook = null;
+  await fadeTo(1, 2);
+  S7.active = false; $('road').classList.add('hidden');
+}
+
 // ======================================================================
 // início / salvar
 // ======================================================================
 const SAVE_KEY = 'rumoAoSitio_v1';
-const CHAPTERS = [null, ['A Sala de Aula', chapter1], ['Os Esquadrões', chapter2], ['A Segunda Noite', chapter3], ['A Fuga', chapter4], ['O Jacofer', chapter5], ['A Estrada', chapter6]];
+const CHAPTERS = [null, ['A Sala de Aula', chapter1], ['Os Esquadrões', chapter2], ['A Segunda Noite', chapter3], ['A Fuga', chapter4], ['O Jacofer', chapter5], ['A Estrada', chapter6], ['O Paraíso', chapter7]];
 function loadSave(){ try { return JSON.parse(localStorage.getItem(SAVE_KEY)) || { cap:1 }; } catch (e) { return { cap:1 }; } }
 function saveCap(c){ try { const s = loadSave(); s.cap = Math.max(s.cap || 1, c); localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (e) {} }
 function buildMenu(){
@@ -2634,7 +3153,7 @@ async function startFrom(c){
 }
 buildMenu();
 setTime('class');
-if (location.search.includes('dbg')) window.__dbg = { player, st, pickups, npcs, zombies, truck, startFrom, deer, deerEv, road, get mode(){ return mode; }, get phase(){ return phase; } };
+if (location.search.includes('dbg')) window.__dbg = { player, st, pickups, npcs, zombies, truck, startFrom, deer, deerEv, road, S7, get mode(){ return mode; }, get phase(){ return phase; } };
 frame();
 </script>
 </body>
