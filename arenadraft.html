@@ -41,6 +41,28 @@
   .card.x2 { background:#ffe2c4; } .card.evo { background:#ead9ff; }
   .card.esp { background:#ffdcd0; } .card.esp .ck { background:#e23b3b; }
   .espIc { width:120px; height:120px; margin:0 auto; border-radius:10px; border:3px solid #1b1b1b; background:radial-gradient(circle,#fff3a0,#ff9a3a); font-size:68px; display:flex; align-items:center; justify-content:center; }
+  .menuGrid .btn:last-child:nth-child(odd) { grid-column:span 2; justify-self:center; }
+  #fusList { display:flex; flex-direction:column; align-items:center; gap:12px; }
+  .fusCard { width:min(600px,94vw); text-align:center; box-sizing:border-box; }
+  .fusRow { display:flex; align-items:flex-start; justify-content:center; gap:6px; margin-bottom:8px; }
+  .fReq { width:125px; display:flex; flex-direction:column; align-items:center; font-size:11px; gap:2px; }
+  .fReq canvas { width:84px; height:84px; border:3px solid #1b1b1b; border-radius:12px; background:#e8dcc0; }
+  .fReq.ok canvas { background:#9ad46d; } .fReq.res canvas { background:#e0c4ff; }
+  .fReq b { font-size:13px; }
+  .fOp { font-size:30px; font-weight:900; margin-top:28px; }
+  .fuseStage { position:relative; width:300px; height:190px; }
+  .fuseStage canvas { position:absolute; top:20px; width:140px; height:140px; }
+  .fuseStage .fa { left:0; animation:fuseL 1.4s ease-in forwards; }
+  .fuseStage .fb { right:0; animation:fuseR 1.4s ease-in forwards; }
+  .fuseStage .fr { left:80px; opacity:0; transform:scale(.2); animation:fuseRes .6s 1.4s cubic-bezier(.3,1.6,.5,1) forwards; }
+  .fflash { position:absolute; left:145px; top:85px; width:10px; height:10px; border-radius:50%; background:#fff; opacity:0; box-shadow:0 0 40px 20px #fff3a0; animation:fuseFl .8s 1.15s ease-out forwards; }
+  @keyframes fuseL { 30% { transform:translateX(-12px) rotate(-10deg); } 100% { transform:translateX(80px) rotate(360deg) scale(.4); opacity:0; } }
+  @keyframes fuseR { 30% { transform:translateX(12px) rotate(10deg); } 100% { transform:translateX(-80px) rotate(-360deg) scale(.4); opacity:0; } }
+  @keyframes fuseFl { 0% { opacity:0; transform:scale(1); } 30% { opacity:1; transform:scale(25); } 100% { opacity:0; transform:scale(40); } }
+  @keyframes fuseRes { to { opacity:1; transform:scale(1); } }
+  .fuseIn { opacity:0; animation:fuseShow .4s 1.8s forwards; }
+  @keyframes fuseShow { to { opacity:1; } }
+  @media (max-width:640px) { .fReq { width:88px; } .fReq canvas { width:64px; height:64px; } .fOp { font-size:22px; margin-top:20px; } }
   .badge { display:inline-block; background:#e23b3b; color:#fff; border:2px solid #1b1b1b; border-radius:12px; padding:0 8px; font-size:15px; margin-left:4px; }
   #missList { width:min(560px,94vw); }
   .card.deal { animation:deal .45s backwards; }
@@ -151,6 +173,7 @@
     <button class="btn blue" onclick="openDeck()">🃏 Deck</button>
     <button class="btn purple" onclick="openMastery()">⭐ Bonecos</button>
     <button class="btn" onclick="openShop()">🎁 Recompensas</button>
+    <button class="btn" style="background:#d65ad0;color:#fff" onclick="openFusion()">🧪 Fusão</button>
     <button class="btn gray" onclick="openOv('howto')">📖 Como jogar</button>
   </div>
   <div class="row">
@@ -185,10 +208,21 @@
   <h2>🎁 Recompensas</h2>
   <div class="panel help">Cada vida que você tira do rival vira um <b>🖤 coração negro</b>. Gaste corações negros e 💰 moedas em pacotes com <b>🧩 fragmentos</b> pra subir o nível dos bonecos!</div>
   <div id="shopList" class="row"></div>
+  <h2>💎 Trocar diamantes</h2>
+  <div class="panel help">Ganhe 💎 diamantes vencendo partidas, abrindo pacotes, chegando em mundos novos e completando as missões do dia.</div>
+  <div id="gemList" class="row"></div>
   <button class="btn gray" onclick="openOv('menu')">← Voltar</button>
 </div>
 <div id="packOpen" class="ov dim mid"></div>
 <div id="ficha" class="ov dim"></div>
+<div id="fusao" class="ov dim">
+  <div class="topWal" id="fusWallet"></div>
+  <h2>🧪 Fusão</h2>
+  <div class="panel help">Junte <b>2 bonecos</b> e nasce um boneco <b>NOVO</b> com os poderes dos dois! Os 2 precisam estar no <b>Nível 3</b> e ter <b>🧩 15 fragmentos</b> cada. Custa <b>💎 30 diamantes</b>. Você continua com os 2 bonecos!</div>
+  <div id="fusList"></div>
+  <button class="btn gray" onclick="openOv('menu')">← Voltar</button>
+</div>
+<div id="fuseAnim" class="ov dim mid"></div>
 <div id="missoes" class="ov dim">
   <div class="topWal" id="missWallet"></div>
   <h2>📅 Missões do dia</h2>
@@ -212,6 +246,7 @@
     🟠 <b>x2</b> — dobra os que você já tem (com 0 não faz nada!).<br>
     🟣 <b>Evoluir</b> — seus bonecos daquele tipo mudam de forma (estágio). Só aparece se você liberou na Maestria.<br>
     🔴 <b>Especial</b> — ☄️ Chuva de Meteoros, 🛡️ Escudo pra Todos ou 🔥 Fúria. Vale só naquela rodada!<br><br>
+    🧪 <b>Fusão</b>: junte 2 bonecos e nasce um NOVO. 💎 Diamantes compram moedas. Os bonecos que você usa ganham <b>⭐ exp</b> (ou gaste <b>⚡ pontos de evolução</b>) pra subir de nível.<br>
     🏆 Ganhe troféus pra abrir <b>mundos novos</b>, cada um com bonecos novos. 📅 Faça as <b>missões do dia</b> pra ganhar prêmios!<br>
     💰 Moedas + 🧩 fragmentos (dos pacotes) sobem o <b>nível</b> dos bonecos. Subir o seu <b>nível de jogador</b> (XP) libera bonecos novos!
   </div>
@@ -280,6 +315,19 @@ const CH = {
                desc:'Morde e rouba a vida pra ele.', evos:['Asas de morcego: mais rápido e rouba mais','Suga a vida de todos em volta'] },
   fantasma:  { nomes:['Fantasma','Assombração','Rei Fantasma'], lvl:1, hp:80, dmg:14, range:8, cd:.8, spd:60, r:14, n:2, nR:7,
                desc:'Atravessa todo mundo, pula os tanques e às vezes o golpe passa direto nele!', evos:['Assusta: deixa o inimigo lento','Quase invisível: desvia muito mais'] },
+  // ----- FUSÕES: nascem juntando 2 bonecos -----
+  patodragao:    { nomes:['Patodragão','Patodragão Feroz','Patodragão Rei'], lvl:1, hp:110, dmg:12, range:80, cd:1.2, spd:50, r:14, n:2, nR:8, fusao:true, look:'pato', like:['dragao'],
+                   desc:'Pato com asas de dragão: cospe fogo e vem em bando!', evos:['Fogo maior','Fogo deixa queimando'] },
+  slimefantasma: { nomes:['Slime Fantasma','Slime Assombrado','Rei Slime Fantasma'], lvl:1, hp:90, dmg:11, range:6, cd:.9, spd:50, r:13, n:2, nR:7, fusao:true, look:'slime', like:['slime','fantasma'],
+                   desc:'Atravessa todo mundo, desvia dos golpes e quando morre se divide!', evos:['3 olhos e assusta (deixa lento)','4 olhos e quase invisível'] },
+  robogladiador: { nomes:['Robogladiador','Robogladiador Fortão','Lenda de Aço'], lvl:1, hp:200, dmg:20, range:8, cd:.8, spd:44, r:16, n:2, nR:8, fusao:true, look:'gladiador', like:['gladiador'], armor:.7,
+                   desc:'Gladiador de metal: 2 espadas e toma bem menos dano.', evos:['A cada 3 golpes dá um giro em área','Rouba vida a cada golpe'] },
+  piratabomba:   { nomes:['Pirata Bomba','Capitão Bomba','Rei das Explosões'], lvl:1, hp:100, dmg:14, range:160, cd:1.2, spd:42, r:14, n:2, nR:7, fusao:true, look:'pirata', like:['pirata'], splash:true,
+                   desc:'Pirata com balas que EXPLODEM em quem estiver perto!', evos:['Balas empurram o inimigo pra trás','Dispara um canhão de ombro'] },
+  arvorevampira: { nomes:['Árvore Vampira','Carvalho Vampiro','Rainha da Noite'], lvl:1, hp:280, dmg:14, range:8, cd:1.0, spd:32, r:18, n:1, nR:4, fusao:true, look:'arvore', like:['arvore','vampiro'],
+                   desc:'Tanque que se cura sozinho e ainda rouba vida.', evos:['Deixa lento e rouba mais vida','Cura os aliados e suga todos em volta'] },
+  ninjatoupeira: { nomes:['Ninja Toupeira','Toupeira Sombra','Mestre Escavador'], lvl:1, hp:115, dmg:18, range:8, cd:.65, spd:65, r:14, n:2, nR:7, fusao:true, look:'toupeira', like:['toupeira','ninja'],
+                   desc:'Anda debaixo da terra e sai dando golpes críticos!', evos:['Sai atordoando e mais críticos','Críticos triplos'] },
   abelha:    { nomes:['Abelha','Abelha','Abelha'], lvl:99, hidden:true, hp:10, dmg:14, range:4, cd:.1, spd:120, r:6, n:0, nR:0, desc:'', evos:['',''] },
   torreta:   { nomes:['Torreta','Torreta','Torreta'], lvl:99, hidden:true, hp:120, dmg:11, range:200, cd:1.0, spd:0, r:13, n:0, nR:0, desc:'', evos:['',''] },
 };
@@ -287,10 +335,10 @@ const TYPES = Object.keys(CH).filter(t => !CH[t].hidden);
 const EVO = [1, 1.35, 1.8];
 // categorias: da frente para trás na arena
 const CATS = [
-  { id:'tanque',    nome:'Tanques',     ic:'🛡️', types:['arvore','golem','caratanque','reiciclope'] },
-  { id:'lutador',   nome:'Lutadores',   ic:'⚔️', types:['gladiador','ninja','pato','assassino','slime','toupeira','vampiro','fantasma'] },
+  { id:'tanque',    nome:'Tanques',     ic:'🛡️', types:['arvore','golem','caratanque','reiciclope','arvorevampira'] },
+  { id:'lutador',   nome:'Lutadores',   ic:'⚔️', types:['gladiador','ninja','pato','assassino','slime','toupeira','vampiro','fantasma','robogladiador','slimefantasma','ninjatoupeira'] },
   { id:'explosivo', nome:'Explosivos',  ic:'💣', types:['bombinha','devastador'] },
-  { id:'atirador',  nome:'Atiradores',  ic:'🏹', types:['arqueiro','gelo','dragao','pirata','robo'] },
+  { id:'atirador',  nome:'Atiradores',  ic:'🏹', types:['arqueiro','gelo','dragao','pirata','robo','patodragao','piratabomba'] },
   { id:'suporte',   nome:'Suporte',     ic:'💚', types:['curandeira','construtor','colmeia'] },
 ];
 const MAST = [0, 150, 400, 800, 1400];   // xp para maestria 1..5
@@ -312,6 +360,7 @@ const bLvl = type => save.blvl[type] || 1;
 const evoUnlocked = type => { const m = mastLvl(type); return m >= 4 ? 2 : m >= 2 ? 1 : 0; };
 const lvlMult = l => 1 + .06 * (l - 1);
 const upCost = l => ({ coins:40 * l, frag:4 * l });
+const xpB = l => 50 * l;   // exp que o boneco precisa pra subir do nível l
 
 CATS.forEach(c => c.types.forEach(t => CH[t].cat = c.id));
 
@@ -327,6 +376,7 @@ const WORLDS = [
   { nome:'Ilha Assombrada', ic:'🏴‍☠️', troph:1800, chars:['pirata','fantasma','robo'], g1:'#e8d79a', g2:'#dfcd8e', bd:'#4a5a7a', bg:'#14202e', alvo:1.2 },
 ];
 if (!save.owned) save.owned = [...new Set([...STARTERS, 'pato', ...save.deck])];
+save.gems = save.gems ?? 15; save.pe = save.pe ?? 5; save.bxp = save.bxp || {};
 save.troph = save.troph || 0; save.trophMax = Math.max(save.trophMax || 0, save.troph); save.world = save.world || 0;
 const unlocked = type => save.owned.includes(type);
 const worldOpen = i => save.trophMax >= WORLDS[i].troph;
@@ -335,6 +385,7 @@ function whereFrom(type){
   return null;
 }
 function howToGet(type){
+  if (CH[type].fusao) { const r = FUS.find(x => x.r === type); return '🧪 Fusão: ' + CH[r.a].nomes[0] + ' + ' + CH[r.b].nomes[0]; }
   const o = whereFrom(type); if (!o) return '';
   const W = WORLDS[o.w];
   return o.k === 0 ? `Chegue no ${W.ic} ${W.nome} (🏆 ${W.troph})` : o.k === 1 ? `Pacote Prata/Ouro/Diamante no ${W.ic} ${W.nome}` : `Só no Pacote 💎 Diamante do ${W.ic} ${W.nome}`;
@@ -363,6 +414,7 @@ function openTierPack(ti, wi){
   const pool = save.owned.slice().sort(() => Math.random() - .5).slice(0, 3);
   let left = T.frag;
   pool.forEach((t, i) => { const n = i === pool.length - 1 ? left : Math.max(1, Math.round(left * (.25 + Math.random() * .3))); left -= n; save.frag[t] = (save.frag[t] || 0) + n; got.push({ t, txt:'+' + n + ' 🧩' }); });
+  const gm = [0, 1, 3, 8][ti]; if (gm) { save.gems += gm; got.push({ t:null, txt:'+' + gm + ' 💎', ic:'💎' }); }
   const c2 = Wd.chars[1], c3 = Wd.chars[2];
   if (c2 && !unlocked(c2) && Math.random() < T.p2) { save.owned.push(c2); got.push({ t:c2, txt:'🎉 NOVO BONECO!', nw:true }); }
   if (c3 && !unlocked(c3) && Math.random() < T.p3) { save.owned.push(c3); got.push({ t:c3, txt:'💎 BONECO RARO!', nw:true }); }
@@ -370,7 +422,7 @@ function openTierPack(ti, wi){
 }
 function showPack(title, cor, got, back){
   $('packOpen').innerHTML = `<h2 style="color:${cor}">${title}</h2><div class="row">${got.map((g, i) => `<div class="card char deal ${g.nw ? 'evo' : ''}" style="animation-delay:${.3 + i * .3}s;cursor:default">
-      ${g.t ? `<canvas data-t="${g.t}" data-e="0"></canvas><div class="cn">${CH[g.t].nomes[0]}</div>` : '<div style="font-size:70px;padding:20px 0">💰</div>'}
+      ${g.t ? `<canvas data-t="${g.t}" data-e="0"></canvas><div class="cn">${CH[g.t].nomes[0]}</div>` : '<div style="font-size:70px;padding:20px 0">' + (g.ic || '💰') + '</div>'}
       <div class="cn" style="color:#7a3ac0">${g.txt}</div></div>`).join('')}</div>
     <button class="btn green" onclick="${back}">Legal!</button>`;
   openOv('packOpen'); sfx('evo');
@@ -459,8 +511,56 @@ function drawBee(c, x, y, k, f, t){
   c.fillStyle = OL; c.fillRect(x - 1.5 * k, y - 4.3 * k, 1.6 * k, 8.6 * k); c.fillRect(x + 1.8 * k, y - 4 * k, 1.4 * k, 8 * k);
   ell(c, x + f * 5 * k, y - .5 * k, 1 * k, 1 * k, '#111', 0);
 }
+const FILT = { patodragao:'hue-rotate(-40deg) saturate(1.5)', slimefantasma:'saturate(.15) brightness(1.4)', robogladiador:'saturate(.15) brightness(1.05)', arvorevampira:'hue-rotate(-115deg) saturate(1.2)' };
+function drawFusion(c, type, evo, x, y, s, f, t, mv, flash, ex, atk){
+  const k = s * (1 + .12 * evo);
+  const Y = y + (mv ? Math.abs(Math.sin(t * 12)) * -2 * k : Math.sin(t * 3) * .8 * k);
+  // atrás
+  c.save(); c.lineJoin = 'round'; c.lineCap = 'round';
+  if (type === 'patodragao') { const wf = Math.sin(t * 10) * 3 * k; for (const sd of [-1, 1]) { c.beginPath(); c.moveTo(x + sd * 7 * k, Y - 4 * k); c.lineTo(x + sd * 25 * k, Y - 16 * k - wf); c.lineTo(x + sd * 21 * k, Y + 2 * k); c.closePath(); shp(c, ['#ff9a5a', '#ff6a3a', '#c83a2a'][evo], 2.6 * k); } }
+  if (type === 'arvorevampira') { c.beginPath(); c.moveTo(x - 12 * k, Y - 4 * k); c.lineTo(x - 22 * k, Y + 15 * k); c.lineTo(x + 22 * k, Y + 15 * k); c.lineTo(x + 12 * k, Y - 4 * k); c.closePath(); shp(c, '#1b1b1b', 3.2 * s); }
+  if (type === 'slimefantasma') { c.globalAlpha = .55; for (let i = 0; i < 3; i++) ell(c, x - f * (17 + i * 6) * k, y + (3 - i * 3) * k + Math.sin(t * 5 + i) * 2 * k, (5 - i) * k, (4 - i) * k, '#e8f0ff', 1.6 * k); c.globalAlpha = 1; }
+  if (type === 'ninjatoupeira') { stick(c, x - 15 * k, Y + 11 * k, x + 13 * k, Y - 21 * k, 2.6 * k, '#cfd6e0'); stick(c, x - 15 * k, Y + 11 * k, x - 10 * k, Y + 5 * k, 3.6 * k, '#5a2a1a'); }
+  c.restore();
+  // o boneco base com a cor nova
+  c.save();
+  if (FILT[type] && 'filter' in c) c.filter = (c.filter && c.filter !== 'none' ? c.filter + ' ' : '') + FILT[type];
+  if (type === 'slimefantasma') c.globalAlpha = .8;
+  drawChar(c, CH[type].look, evo, x, y, s, f, t, mv, flash, ex, atk);
+  c.restore();
+  // na frente
+  c.save(); c.lineJoin = 'round'; c.lineCap = 'round';
+  if (type === 'patodragao') {
+    for (const sd of [-1, 1]) { c.beginPath(); c.moveTo(x + sd * 4 * k, Y - 11 * k); c.lineTo(x + sd * 8 * k, Y - 20 * k); c.lineTo(x + sd * 9.5 * k, Y - 9 * k); c.closePath(); shp(c, '#fff1c0', 2 * k); }
+    if (atk > 0) for (let i = 0; i < 3; i++) ell(c, x + f * (16 + i * 6) * k, Y + 4 * k, (3 + i) * k, (3 + i) * k, i % 2 ? '#ffb020' : '#ff5a1f', 1.4 * k);
+  } else if (type === 'slimefantasma') {
+    ell(c, x + f * 2 * k, y + 6 * k, 2 * k, (atk > 0 ? 3.4 : 2.4) * k, '#1b1b1b', 0);
+  } else if (type === 'robogladiador') {
+    stick(c, x + 9 * k, Y - 14 * k, x + 14 * k, Y - 25 * k, 1.6 * k, '#666');
+    ell(c, x + 14 * k, Y - 26 * k, 2.6 * k, 2.6 * k, Math.sin(t * 6) > 0 ? '#ff4a4a' : '#ffb0b0', 1.6 * k);
+    c.beginPath(); if (c.roundRect) c.roundRect(x - 11 * k, Y - 4.5 * k, 22 * k, 8.5 * k, 3.5 * k); else c.rect(x - 11 * k, Y - 4.5 * k, 22 * k, 8.5 * k); shp(c, '#1b2a3a', 2.2 * k);
+    for (const sd of [-1, 1]) ell(c, x + sd * 4.5 * k + f * 1.5 * k, Y - .3 * k, 2.6 * k, ANIM.blink ? .5 * k : 2.2 * k, evo === 2 ? '#ff6a3a' : '#6ff4ff', 0);
+    for (const sd of [-1, 1]) ell(c, x + sd * 9 * k, Y + 7 * k, 1.4 * k, 1.4 * k, '#777', 1 * k);
+  } else if (type === 'piratabomba') {
+    stick(c, x - 14 * k, Y + 10 * k, x + 14 * k, Y + 12 * k, 2.8 * k, '#6a3a1a');
+    for (let i = 0; i < 3; i++) {
+      const bx = x - 8.5 * k + i * 8.5 * k, by = Y + 11 * k + i * 1 * k;
+      stick(c, bx + 1 * k, by - 2 * k, bx + 3 * k, by - 6 * k, 1 * k, '#c99a5a');
+      ell(c, bx, by, 3.3 * k, 3.3 * k, '#1b1b1b', 1.4 * k);
+      if (Math.sin(t * 9 + i * 2) > 0) ell(c, bx + 3.3 * k, by - 6.5 * k, 1.6 * k, 1.6 * k, '#ffd23f', 0);
+    }
+  } else if (type === 'arvorevampira') {
+    const mx = x + f * 1.5 * k, my = Y + 5.5 * k;
+    for (const sd of [-1, 1]) { c.beginPath(); c.moveTo(mx + sd * 3.6 * k, my); c.lineTo(mx + sd * 2.5 * k, my + 3.8 * k); c.lineTo(mx + sd * 1.4 * k, my); c.closePath(); shp(c, '#fff', 1.1 * k); }
+  } else if (type === 'ninjatoupeira') {
+    c.beginPath(); c.rect(x - 11 * k, Y - 12.5 * k, 22 * k, 4.5 * k); shp(c, '#e23b3b', 2 * k);
+    for (const dy of [-3, 3]) stick(c, x - f * 11 * k, Y - 10 * k, x - f * 19 * k, Y - 10 * k + dy * k + Math.sin(t * 8) * 1.5 * k, 2.2 * k, '#e23b3b');
+  }
+  c.restore();
+}
 const ANIM = { blink:false, atk:0, hurt:0 };
 function drawChar(c, type, evo, x, y, s, f = 1, t = 0, mv = false, flash = 0, ex = 0, atk = 0){
+  if (CH[type] && CH[type].look) { drawFusion(c, type, evo, x, y, s, f, t, mv, flash, ex, atk); return; }
   const k = s * (1 + .12 * evo), lw = 3.2 * s;
   const bob = mv ? Math.abs(Math.sin(t * 12)) * -2 * k : Math.sin(t * 3) * .8 * k;
   c.save(); c.lineJoin = 'round'; c.lineCap = 'round';
@@ -825,6 +925,7 @@ function portrait(cnv, type, evo, f = 1){
   cnv.width = w * d; cnv.height = h * d;
   const c = cnv.getContext('2d'); c.scale(d, d);
   const s = w / 52;
+  if (cnv.dataset.sil && 'filter' in c) c.filter = 'brightness(0) opacity(.45)';
   drawChar(c, type, evo, w / 2, h * .58, s, f, 0, false);
 }
 function drawPortraits(root){ root.querySelectorAll('canvas[data-t]').forEach(cv => portrait(cv, cv.dataset.t, +cv.dataset.e || 0, +(cv.dataset.f || 1))); }
@@ -1100,12 +1201,14 @@ function startFight(){
 }
 
 // =============== BATALHA (auto) ===============
+// boneco de fusão herda os poderes dos dois
+const is = (T, x) => T === x || !!(CH[T] && CH[T].like && CH[T].like.includes(x));
 function mkUnit(type, star, evo, side, x, y, mini){
   const b = CH[type]; const sm = lvlMult(star || 1) * EVO[evo] * (mini ? .45 : 1);
   return { type, star, evo, side, x, y, mini:!!mini,
     r:b.r * (1 + .12 * evo) * (mini ? .7 : 1), max:b.hp * sm, hp:b.hp * sm, dmg:b.dmg * sm, range:b.range,
-    cdMax:b.cd * (type === 'arqueiro' && evo >= 2 ? .65 : 1), cd:.2 + Math.random() * .5, spd:b.spd * (type === 'bombinha' && evo >= 2 ? 1.5 : type === 'vampiro' && evo >= 1 ? 1.3 : 1),
-    slowT:0, stunT:0, f:side === 'p' ? 1 : -1, t:Math.random() * 5, flash:0, hits:0, abil:type === 'construtor' ? .8 : 1.5, built:0, eyes:type === 'slime' ? 2 + evo : 0, burrow:type === 'toupeira', grow:0, base:b.r * (1 + .12 * evo), burnT:0, jump:type === 'assassino' ? .5 : -1, alive:true, mv:false };
+    cdMax:b.cd * (is(type, 'arqueiro') && evo >= 2 ? .65 : 1), cd:.2 + Math.random() * .5, spd:b.spd * (is(type, 'bombinha') && evo >= 2 ? 1.5 : is(type, 'vampiro') && evo >= 1 ? 1.3 : 1),
+    slowT:0, stunT:0, f:side === 'p' ? 1 : -1, t:Math.random() * 5, flash:0, hits:0, abil:is(type, 'construtor') ? .8 : 1.5, built:0, eyes:is(type, 'slime') ? 2 + evo : 0, burrow:is(type, 'toupeira'), grow:0, base:b.r * (1 + .12 * evo), burnT:0, jump:is(type, 'assassino') ? .5 : -1, alive:true, mv:false };
 }
 function bigMsg(t, col){ const b = $('bigMsg'); b.textContent = t; b.style.color = col; b.classList.remove('show'); void b.offsetWidth; b.classList.add('show'); }
 function toggleSpeed(){ speed = speed === 1 ? 2 : speed === 2 ? 3 : 1; $('spdBtn').textContent = '⏩ ' + speed + 'x'; }
@@ -1118,8 +1221,9 @@ function addDmg(u, n){ const key = u.side + ':' + u.type; M.dmg[key] = (M.dmg[ke
 function text(x, y, t, col, big){ M.texts.push({ x, y, t, col, life:0, big }); }
 function hurt(src, t, n, opts = {}){
   if (!t.alive) return;
-  if (t.type === 'fantasma' && Math.random() < (t.evo >= 2 ? .45 : .3)) { text(t.x, t.y - t.r - 6, 'errou!', '#cfe8ff'); return; }
-  if (t.type === 'robo' && t.evo >= 2) n *= .6;
+  if (is(t.type, 'fantasma') && Math.random() < (t.evo >= 2 ? .45 : .3)) { text(t.x, t.y - t.r - 6, 'errou!', '#cfe8ff'); return; }
+  if (is(t.type, 'robo') && t.evo >= 2) n *= .6;
+  if (CH[t.type].armor) n *= CH[t.type].armor;
   if (t.shield > 0) { const a = Math.min(t.shield, n); t.shield -= a; n -= a; if (n < 1) { text(t.x, t.y - t.r - 6, '🛡️', '#8ac4ff'); return; } }
   n = Math.round(n);
   t.hp -= n; t.flash = .14;
@@ -1135,10 +1239,10 @@ function hurt(src, t, n, opts = {}){
 // quando um boneco cai: o slime se divide (um slime para cada olho, cada um com 1 olho)
 function onDeath(t){
   if (!CH[t.type].hidden && t.type !== 'bombinha') M.fx.push({ k:'ghost', x:t.x, y:t.y, life:0, max:1, s:t.r / 15 });
-  if (t.type === 'slime' && t.eyes > 1) {
+  if (is(t.type, 'slime') && t.eyes > 1) {
     for (let i = 0; i < t.eyes; i++) {
       const a = i / t.eyes * Math.PI * 2;
-      const s = mkUnit('slime', t.star, 0, t.side, t.x + Math.cos(a) * 14, t.y + Math.sin(a) * 14);
+      const s = mkUnit(t.type, t.star, 0, t.side, t.x + Math.cos(a) * 14, t.y + Math.sin(a) * 14);
       s.eyes = 1; s.max = s.hp = t.max * .4; s.dmg = t.dmg * .6; s.r = s.base = t.base * .72; s.cd = .4;
       M.units.push(s);
     }
@@ -1172,19 +1276,19 @@ function explode(u){
 const RANGED = { arqueiro:420, gelo:300, curandeira:300, caratanque:260, torreta:380, pirata:360 };
 function attack(u, t){
   const T = u.type;
-  if (T === 'bombinha') { explode(u); return; }
-  if (T === 'abelha') { hurt(u, t, u.dmg); u.alive = false; M.fx.push({ k:'poof', x:u.x, y:u.y, life:0, max:.25, r:8 }); return; }
-  if (T === 'devastador') {
+  if (is(T, 'bombinha')) { explode(u); return; }
+  if (is(T, 'abelha')) { hurt(u, t, u.dmg); u.alive = false; M.fx.push({ k:'poof', x:u.x, y:u.y, life:0, max:.25, r:8 }); return; }
+  if (is(T, 'devastador')) {
     const d = dist(u, t) || 1, px = u.x + (t.x - u.x) / d * 28, py = u.y + (t.y - u.y) / d * 28;
     for (let k = 0; k < 2; k++) M.pools.push({ x:px + (k ? 12 : -12), y:py + (Math.random() * 10 - 5), r:24 + u.evo * 8, life:5, tick:0, side:u.side, dmg:u.dmg * (u.evo >= 2 ? 1.8 : 1), owner:u });
     u.lunge = .2; return;
   }
-  if (T === 'colmeia') {
+  if (is(T, 'colmeia')) {
     const n = u.evo >= 2 ? 6 : 4;
     for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2; const b = mkUnit('abelha', u.star, Math.min(1, u.evo), u.side, u.x + Math.cos(a) * 18, u.y + Math.sin(a) * 18); b.cd = 0; M.units.push(b); }
     sfx('shoot'); u.lunge = .2; return;
   }
-  if (T === 'robo') {
+  if (is(T, 'robo')) {
     // laser: acerta todo mundo que estiver na linha
     const d = dist(u, t) || 1, dx = (t.x - u.x) / d, dy = (t.y - u.y) / d, L = u.range + 70, wd = u.evo >= 1 ? 14 : 8;
     for (let k = 0; k < 2; k++) M.fx.push({ k:'laser', x:u.x + dx * 16, y:u.y + 3, tx:u.x + dx * L, ty:u.y + 3 + dy * L, life:-k * .14, max:.25, w:wd });
@@ -1195,17 +1299,18 @@ function attack(u, t){
     }
     u.lunge = .15; sfx('shoot'); return;
   }
-  if (T === 'reiciclope' && u.evo >= 2) { for (const e of enemiesOf(u)) if (e !== t && dist(e, t) < 34 + e.r) hurt(u, e, u.dmg * .6); M.fx.push({ k:'ring', x:t.x, y:t.y, life:0, max:.35, r:34, col:'#c9a36b' }); }
+  if (is(T, 'reiciclope') && u.evo >= 2) { for (const e of enemiesOf(u)) if (e !== t && dist(e, t) < 34 + e.r) hurt(u, e, u.dmg * .6); M.fx.push({ k:'ring', x:t.x, y:t.y, life:0, max:.35, r:34, col:'#c9a36b' }); }
   // todo boneco ataca em DOBRO: 2 flechas, 2 espadas, 2 bicadas...
-  if (RANGED[T]) {
+  const RT = RANGED[T] ? T : (CH[T].like || []).find(x => RANGED[x]);
+  if (RT) {
     const shots = [t];
-    if (T === 'arqueiro' && u.evo >= 1) enemiesOf(u).filter(o => o !== t).sort((a, b) => dist(u, a) - dist(u, b)).slice(0, 2).forEach(o => shots.push(o));
-    for (const s of shots) for (const off of [-7, 7]) M.proj.push({ k:T, x:u.x + off, y:u.y - 6, t:s, owner:u, spd:RANGED[T], dmg:u.dmg, delay:off > 0 ? .08 : 0 });
-    if (T === 'pirata' && u.evo >= 2 && ++u.hits % 3 === 0) M.proj.push({ k:'caratanque', x:u.x, y:u.y - 8, t, owner:u, spd:260, dmg:u.dmg * 1.6, delay:.15 });
-    if (T === 'caratanque') { u.lunge = .2; sfx('boom'); } else sfx('shoot');
+    if (is(T, 'arqueiro') && u.evo >= 1) enemiesOf(u).filter(o => o !== t).sort((a, b) => dist(u, a) - dist(u, b)).slice(0, 2).forEach(o => shots.push(o));
+    for (const s of shots) for (const off of [-7, 7]) M.proj.push({ k:RT, splash:!!CH[T].splash, x:u.x + off, y:u.y - 6, t:s, owner:u, spd:RANGED[RT], dmg:u.dmg, delay:off > 0 ? .08 : 0 });
+    if (is(T, 'pirata') && u.evo >= 2 && ++u.hits % 3 === 0) M.proj.push({ k:'caratanque', x:u.x, y:u.y - 8, t, owner:u, spd:260, dmg:u.dmg * 1.6, delay:.15 });
+    if (is(T, 'caratanque')) { u.lunge = .2; sfx('boom'); } else sfx('shoot');
     return;
   }
-  if (T === 'dragao') {
+  if (is(T, 'dragao')) {
     for (let k = 0; k < 2; k++) {
       M.fx.push({ k:'fire', x:u.x, y:u.y, tx:t.x, ty:t.y, life:-k * .12, max:.35 });
       const R = 30 + u.evo * 10;
@@ -1218,16 +1323,16 @@ function attack(u, t){
   for (let k = 0; k < 2; k++) {
     if (!t.alive) { t = nearest(u, enemiesOf(u)); if (!t || dist(u, t) > u.r + t.r + u.range + 10) break; }
     let n = u.dmg, crit = false;
-    if (T === 'ninja' || T === 'assassino') { const ch = [.15, .3, .4][u.evo] + (T === 'assassino' ? .1 : 0); if (Math.random() < ch) { crit = true; n *= u.evo >= 2 ? 3 : 2; } }
+    if (is(T, 'ninja') || is(T, 'assassino')) { const ch = [.15, .3, .4][u.evo] + (is(T, 'assassino') ? .1 : 0); if (Math.random() < ch) { crit = true; n *= u.evo >= 2 ? 3 : 2; } }
     hurt(u, t, n, { crit });
     M.fx.push({ k:'slash', x:t.x, y:t.y - 4, a:Math.atan2(t.y - u.y, t.x - u.x), flip:k, life:0, max:.22, r:t.r + 6 });
-    if (T === 'arvore' && u.evo >= 1) t.slowT = 1.5;
-    if (T === 'fantasma' && u.evo >= 1) t.slowT = 1.5;
-    if (T === 'vampiro') {
+    if (is(T, 'arvore') && u.evo >= 1) t.slowT = 1.5;
+    if (is(T, 'fantasma') && u.evo >= 1) t.slowT = 1.5;
+    if (is(T, 'vampiro')) {
       heal(u, u, n * (u.evo >= 1 ? .6 : .4));
       if (u.evo >= 2) { for (const e of enemiesOf(u)) if (e !== t && dist(u, e) < 50 + e.r) { hurt(u, e, n * .25); heal(u, u, n * .12); } M.fx.push({ k:'ring', x:u.x, y:u.y, life:0, max:.3, r:50, col:'#ff4a6a' }); }
     }
-    if (T === 'gladiador') {
+    if (is(T, 'gladiador')) {
       u.hits++;
       if (u.evo >= 2) heal(u, u, n * .3);
       if (u.evo >= 1 && u.hits % 3 === 0) {
@@ -1245,13 +1350,13 @@ function update(dt){
     u.t += dt; u.flash -= dt; u.lunge = Math.max(0, (u.lunge || 0) - dt);
     if (u.slowT > 0) u.slowT -= dt;
     const T = u.type;
-    if (T === 'arvore') {
+    if (is(T, 'arvore')) {
       heal(u, u, 0);
       u.hp = Math.min(u.max, u.hp + u.max * (.012 + .006 * u.evo) * dt);
       if (u.evo >= 2) for (const a of alliesOf(u)) if (a !== u && dist(u, a) < 100) a.hp = Math.min(a.max, a.hp + a.max * .02 * dt);
     }
     if (u.stunT > 0) { u.stunT -= dt; u.mv = false; continue; }
-    if (T === 'reiciclope') {
+    if (is(T, 'reiciclope')) {
       u.grow += dt;
       if (u.grow > (u.evo >= 1 ? 1.6 : 2.5) && u.r < u.base * 1.7) { u.grow = 0; u.r += u.base * .1; u.max *= 1.1; u.hp = Math.min(u.max, u.hp * 1.1); u.dmg *= 1.07; M.fx.push({ k:'ring', x:u.x, y:u.y, life:0, max:.3, r:u.r + 6, col:'#ffd23f' }); }
     }
@@ -1265,7 +1370,7 @@ function update(dt){
         } else { const sp = u.spd * 1.6 * dt; u.x += (tg.x - u.x) / d * sp; u.y += (tg.y - u.y) / d * sp; u.f = tg.x >= u.x ? 1 : -1; u.mv = true; continue; }
       } else continue;
     }
-    if (T === 'curandeira') {
+    if (is(T, 'curandeira')) {
       u.abil -= dt;
       if (u.abil <= 0) {
         u.abil = 2.2;
@@ -1275,7 +1380,7 @@ function update(dt){
       }
     }
     if (u.burnT > 0) { u.burnT -= dt; u.hp -= u.max * .04 * dt; if (u.hp <= 0) { u.alive = false; M.fx.push({ k:'poof', x:u.x, y:u.y, life:0, max:.5, r:u.r * 1.6 }); continue; } }
-    if (T === 'construtor' && u.built < (u.evo >= 2 ? 2 : 1)) {
+    if (is(T, 'construtor') && u.built < (u.evo >= 2 ? 2 : 1)) {
       u.abil -= dt;
       if (u.abil <= 0) {
         u.abil = 1.2; u.built++;
@@ -1283,7 +1388,7 @@ function update(dt){
         M.units.push(tw); M.fx.push({ k:'poof', x:tw.x, y:tw.y, life:0, max:.4, r:22 }); sfx('pick');
       }
     }
-    if (T === 'assassino' && u.jump >= 0) {
+    if (is(T, 'assassino') && u.jump >= 0) {
       u.jump -= dt;
       if (u.jump < 0) {
         const en = enemiesOf(u); const far = en.sort((a, b) => dist(u, b) - dist(u, a))[0];
@@ -1291,11 +1396,11 @@ function update(dt){
       }
     }
     const enL = enemiesOf(u);
-    const tgt = T === 'fantasma' ? (nearest(u, enL.filter(e => CH[e.type].cat !== 'tanque')) || nearest(u, enL)) : nearest(u, enL);
+    const tgt = is(T, 'fantasma') ? (nearest(u, enL.filter(e => CH[e.type].cat !== 'tanque')) || nearest(u, enL)) : nearest(u, enL);
     if (!tgt) { u.mv = false; continue; }
     const d = dist(u, tgt), gap = d - u.r - tgt.r;
     u.f = tgt.x >= u.x ? 1 : -1;
-    if (T === 'golem') {
+    if (is(T, 'golem')) {
       u.abil -= dt;
       if (u.abil <= 0 && gap < 30) {
         u.abil = 4;
@@ -1316,7 +1421,7 @@ function update(dt){
   // separação
   const al = M.units.filter(u => u.alive);
   for (let i = 0; i < al.length; i++) for (let j = i + 1; j < al.length; j++) {
-    const a = al[i], b = al[j]; if (a.type === 'fantasma' || b.type === 'fantasma') continue; const dx = b.x - a.x, dy = b.y - a.y; const d = Math.hypot(dx, dy) || .01; const min = a.r + b.r - 2;
+    const a = al[i], b = al[j]; if (is(a.type, 'fantasma') || is(b.type, 'fantasma')) continue; const dx = b.x - a.x, dy = b.y - a.y; const d = Math.hypot(dx, dy) || .01; const min = a.r + b.r - 2;
     if (d < min) { const p = (min - d) / 2; a.x -= dx / d * p; a.y -= dy / d * p; b.x += dx / d * p; b.y += dy / d * p; }
   }
   for (const u of al) { u.x = Math.max(u.r + 8, Math.min(W - u.r - 8, u.x)); u.y = Math.max(u.r + 14, Math.min(H - u.r - 8, u.y)); }
@@ -1348,7 +1453,7 @@ function update(dt){
       p.dead = true;
       const o = p.owner;
       hurt(o, p.t, p.dmg);
-      if (p.k === 'caratanque') { M.fx.push({ k:'boom', x:p.t.x, y:p.t.y, life:0, max:.3, r:32 + o.evo * 8 }); for (const e of M.units) if (e.alive && e.side !== o.side && e !== p.t && dist(e, p.t) < 32 + o.evo * 8 + e.r) hurt(o, e, p.dmg * .5); }
+      if (p.k === 'caratanque' || p.splash) { M.fx.push({ k:'boom', x:p.t.x, y:p.t.y, life:0, max:.3, r:32 + o.evo * 8 }); for (const e of M.units) if (e.alive && e.side !== o.side && e !== p.t && dist(e, p.t) < 32 + o.evo * 8 + e.r) hurt(o, e, p.dmg * .5); }
       if (p.k === 'pirata' && o.evo >= 1 && p.t.alive) { const dd = dist(o, p.t) || 1; p.t.x += (p.t.x - o.x) / dd * 14; p.t.y += (p.t.y - o.y) / dd * 14; }
       if (p.k === 'gelo') {
         p.t.slowT = 2;
@@ -1421,7 +1526,7 @@ function renderMissions(){
     return `<div class="panel mcard"><div style="font-weight:900;font-size:17px">${q.claimed ? '✅' : ok ? '🎉' : '📌'} ${m.txt}</div>
       <div class="fbar"><i style="width:${q.prog / m.goal * 100}%"></i><span>${q.prog} / ${m.goal}</span></div>
       <div class="upRow">Prêmio: <b>${rewTxt(m.rew)}</b> ${q.claimed ? '<b>Pego!</b>' : `<button class="btn small ${ok ? 'green' : 'gray'}" ${ok ? '' : 'disabled'} onclick="claimMission(${i})">Pegar!</button>`}</div></div>`;
-  }).join('') + `<div class="panel mcard" style="background:#fff3c4"><div style="font-weight:900;font-size:17px">🥇 Complete as 3: Pacote Ouro!</div>
+  }).join('') + `<div class="panel mcard" style="background:#fff3c4"><div style="font-weight:900;font-size:17px">🥇 Complete as 3: Pacote Ouro + 💎 10!</div>
       <div class="upRow">${save.daily.bonus ? '<b>Pego! Volte amanhã pra missões novas 😄</b>' : `<button class="btn small ${all ? 'green' : 'gray'}" ${all ? '' : 'disabled'} onclick="claimBonus()">🥇 Abrir Pacote Ouro</button>`}</div></div>`;
 }
 function claimMission(i){
@@ -1435,7 +1540,7 @@ function claimMission(i){
 }
 function claimBonus(){
   if (save.daily.bonus || !save.daily.list.every(q => q.claimed)) return;
-  save.daily.bonus = true;
+  save.daily.bonus = true; save.gems += 10;
   const got = openTierPack(2, save.world); persist();
   showPack(TIERS[2].ic + ' Pacote ' + TIERS[2].nome, TIERS[2].cor, got, 'openMissions()');
 }
@@ -1453,7 +1558,7 @@ function endMatch(){
   save.coins += coinGain;
   let lines = [`🏆 Troféus: ${tg > 0 ? '+' : ''}${tg} (total ${save.troph})`, `💰 Moedas: +${coinGain}`, `🖤 Corações negros: +${M.won} (vidas que você tirou)`];
 
-  WORLDS.forEach((w, i) => { if (w.troph > oldMax && w.troph <= save.trophMax) { const c = w.chars[0]; if (!unlocked(c)) save.owned.push(c); save.world = i; lines.push(`<span style="color:#2a8a2a">🌍 Novo mundo: ${w.ic} ${w.nome}! Ganhou o boneco ${CH[c].nomes[0]}!</span>`); } });
+  WORLDS.forEach((w, i) => { if (w.troph > oldMax && w.troph <= save.trophMax) { const c = w.chars[0]; if (!unlocked(c)) save.owned.push(c); save.world = i; lines.push(`<span style="color:#2a8a2a">🌍 Novo mundo: ${w.ic} ${w.nome}! Ganhou o boneco ${CH[c].nomes[0]} e 💎 20!</span>`); save.gems += 20; } });
   const ti = rollTier(win); lastPack = { ti, got:openTierPack(ti, M.world) };
   lines.push(`<span style="color:#7a3ac0">${TIERS[ti].ic} Você ganhou um Pacote ${TIERS[ti].nome}!</span>`);
 
@@ -1471,6 +1576,16 @@ function endMatch(){
     lines.push(`${CH[type].nomes[0]}: +${g}${ml2 > ml ? ` → <b>Maestria ${ml2}!</b>` : ''}`);
     if (after > before) lines.push(`<span style="color:#7a3ac0">✨ Estágio ${after + 1} liberado: ${CH[type].nomes[after]}! A carta EVOLUIR já pode aparecer.</span>`);
   }
+  lines.push('<br><b>⭐ Exp dos bonecos:</b>');
+  for (const type of save.deck) {
+    if (!M.used[type]) { lines.push(`${CH[type].nomes[0]}: não jogou`); continue; }
+    const g = 15 + Math.min(25, Math.round((M.dmg['p:' + type] || 0) / 30)) + (win ? 15 : 0), lv = bLvl(type);
+    save.bxp[type] = (save.bxp[type] || 0) + g;
+    lines.push(`${CH[type].nomes[0]}: +${g} exp${lv < MAXB && save.bxp[type] >= xpB(lv) ? ' → <b style="color:#2a8a2a">exp cheia, pode subir de nível!</b>' : ''}`);
+  }
+  const peG = 2 + (win ? 3 : 0), gemG = win ? 2 : 0;
+  save.pe += peG; save.gems += gemG;
+  lines.push(`⚡ Pontos de evolução: +${peG}${gemG ? ` · 💎 Diamantes: +${gemG}` : ''}`);
   persist();
   $('resTitle').innerHTML = win ? 'VITÓRIA!' : 'DERROTA...';
   $('resTitle').style.color = win ? '#ffd23f' : '#ff6b6b';
@@ -1526,7 +1641,7 @@ function renderMastery(){
   $('mastWallet').innerHTML = wallet();
   $('mastList').innerHTML = TYPES.map(t => {
     const lv = bLvl(t), fr = save.frag[t] || 0, cost = upCost(lv);
-    const pode = unlocked(t) && lv < MAXB && save.coins >= cost.coins && fr >= cost.frag;
+    const pode = unlocked(t) && lv < MAXB && (save.bxp[t] || 0) >= xpB(lv) && save.coins >= cost.coins && fr >= cost.frag;
     return bonecoCard(t, `<br>🧩 ${fr}/${cost.frag}${pode ? ' <b style="color:#2a8a2a">⬆ pode evoluir!</b>' : ''}`);
   }).join('');
   drawPortraits($('mastery'));
@@ -1545,7 +1660,7 @@ function openFicha(t){
   F = { t, from:document.querySelector('.ov.on') ? document.querySelector('.ov.on').id : 'menu', tab:'evo', view:unlocked(t) ? evoUnlocked(t) : 0 };
   openOv('ficha'); renderFicha(); sfx('pick');
 }
-function closeFicha(){ openOv(F.from); if (F.from === 'deck') renderDeck(); if (F.from === 'mastery') renderMastery(); }
+function closeFicha(){ openOv(F.from); if (F.from === 'fusao') renderFusion(); if (F.from === 'deck') renderDeck(); if (F.from === 'mastery') renderMastery(); }
 function fichaTab(tb){ F.tab = tb; renderFicha(); }
 function fichaView(e){ F.view = e; renderFicha(); }
 function renderFicha(){
@@ -1556,13 +1671,17 @@ function renderFicha(){
   const m = lvlMult(lv) * EVO[F.view];
   let body = '';
   if (F.tab === 'evo') {
-    const pode = !lock && lv < MAXB && save.coins >= cost.coins && fr >= cost.frag;
+    const bx = save.bxp[t] || 0, need = xpB(lv), xpOk = bx >= need, peFill = Math.max(1, Math.ceil((need - bx) / 10));
+    const pode = !lock && lv < MAXB && xpOk && save.coins >= cost.coins && fr >= cost.frag;
+    const peBtns = xpOk ? '' : [1, 5].filter(n => n < peFill).concat([peFill]).map(n => `<button class="btn small ${save.pe >= n ? 'blue' : 'gray'}" ${save.pe >= n ? '' : 'disabled'} onclick="usePE('${t}',${n})">⚡ ${n} → ${n === peFill ? 'encher!' : '+' + n * 10 + ' exp'}</button>`).join('');
     body = lock ? `<div class="fbox">🔒 Ainda não é seu. ${howToGet(t)}</div>` : `
       <div class="fbox"><div style="font-weight:900;font-size:18px">⬆ Evoluir — Nível ${lv}${lv >= MAXB ? ' (MÁX)' : ' → ' + (lv + 1)}</div>
-        <div style="font-size:13px">Cada nível deixa o boneco um pouco mais forte e com mais vida (+6%).</div>
-        ${lv >= MAXB ? '' : `<div class="fbar"><i style="width:${Math.min(100, fr / cost.frag * 100)}%"></i><span>🧩 ${fr} / ${cost.frag}</span></div>
+        <div style="font-size:13px">Cada nível deixa o boneco um pouco mais forte e com mais vida (+6%). Ele ganha <b>⭐ exp</b> quando você usa ele na partida, ou você gasta <b>⚡ pontos de evolução</b> (cada um dá 10 de exp).</div>
+        ${lv >= MAXB ? '' : `<div class="fbar"><i style="width:${Math.min(100, bx / need * 100)}%;background:#5ab0ff"></i><span>⭐ Exp ${Math.min(bx, need)} / ${need}</span></div>
+        ${peBtns ? `<div class="row" style="gap:6px;justify-content:flex-start;margin:4px 0">${peBtns}</div>` : ''}
+        <div class="fbar"><i style="width:${Math.min(100, fr / cost.frag * 100)}%"></i><span>🧩 ${fr} / ${cost.frag}</span></div>
         <button class="btn ${pode ? 'green' : 'gray'}" ${pode ? '' : 'disabled'} onclick="levelUp('${t}')">⬆ Evoluir: 💰 ${cost.coins} + 🧩 ${cost.frag}</button>
-        ${pode ? '' : `<div style="font-size:12px;margin-top:4px">${save.coins < cost.coins ? 'Faltam moedas. ' : ''}${fr < cost.frag ? 'Faltam fragmentos: pegue em pacotes!' : ''}</div>`}`}</div>`;
+        ${pode ? '' : `<div style="font-size:12px;margin-top:4px">${xpOk ? '' : 'Falta exp: jogue com ele ou use ⚡. '}${save.coins < cost.coins ? 'Faltam moedas. ' : ''}${fr < cost.frag ? 'Faltam fragmentos: pegue em pacotes!' : ''}</div>`}`}</div>`;
   } else if (F.tab === 'mast') {
     body = `<div class="fbox"><div style="font-weight:900;font-size:18px">⭐ Maestria ${ml}${nx == null ? ' (MÁX)' : ''}</div>
       <div style="font-size:13px">Ganha jogando com ele e principalmente <b>vencendo</b>. Libera os estágios (mudar de forma).</div>
@@ -1615,11 +1734,55 @@ function claimM(t, L){
 }
 function levelUp(t){
   const lv = bLvl(t), cost = upCost(lv);
-  if (lv >= MAXB || save.coins < cost.coins || (save.frag[t] || 0) < cost.frag) return;
-  save.coins -= cost.coins; save.frag[t] -= cost.frag; save.blvl[t] = lv + 1;
+  if (lv >= MAXB || (save.bxp[t] || 0) < xpB(lv) || save.coins < cost.coins || (save.frag[t] || 0) < cost.frag) return;
+  save.coins -= cost.coins; save.frag[t] -= cost.frag; save.bxp[t] -= xpB(lv); save.blvl[t] = lv + 1;
   persist(); sfx('evo'); renderFicha();
 }
-const wallet = () => `<span class="wal">💰 ${save.coins}</span><span class="wal">🖤 ${save.black}</span>`;
+function usePE(t, n){
+  if (save.pe < n) return;
+  save.pe -= n; save.bxp[t] = (save.bxp[t] || 0) + n * 10;
+  persist(); sfx('pick'); renderFicha();
+}
+const wallet = () => `<span class="wal">💰 ${save.coins}</span><span class="wal">💎 ${save.gems}</span><span class="wal">🖤 ${save.black}</span><span class="wal">⚡ ${save.pe}</span>`;
+
+// =============== FUSÃO ===============
+const FUS = [
+  { a:'pato',      b:'dragao',   r:'patodragao' },
+  { a:'slime',     b:'fantasma', r:'slimefantasma' },
+  { a:'gladiador', b:'robo',     r:'robogladiador' },
+  { a:'bombinha',  b:'pirata',   r:'piratabomba' },
+  { a:'arvore',    b:'vampiro',  r:'arvorevampira' },
+  { a:'ninja',     b:'toupeira', r:'ninjatoupeira' },
+];
+const FUSE = { gems:30, frag:15, lvl:3 };
+const fuseOk = t => unlocked(t) && bLvl(t) >= FUSE.lvl && (save.frag[t] || 0) >= FUSE.frag;
+function openFusion(){ openOv('fusao'); renderFusion(); }
+function renderFusion(){
+  $('fusWallet').innerHTML = wallet();
+  const req = t => `<div class="fReq ${fuseOk(t) ? 'ok' : ''}"><canvas data-t="${t}" data-e="0" data-sil="${unlocked(t) ? '' : 1}"></canvas><b>${CH[t].nomes[0]}</b>
+    <span>${unlocked(t) ? `${bLvl(t) >= FUSE.lvl ? '✅' : '❌'} Nv ${bLvl(t)}/${FUSE.lvl}<br>${(save.frag[t] || 0) >= FUSE.frag ? '✅' : '❌'} 🧩 ${save.frag[t] || 0}/${FUSE.frag}` : '🔒 ' + howToGet(t)}</span></div>`;
+  $('fusList').innerHTML = FUS.map((r, i) => {
+    const got = unlocked(r.r), can = !got && fuseOk(r.a) && fuseOk(r.b) && save.gems >= FUSE.gems;
+    return `<div class="panel fusCard">
+      <div class="fusRow">${req(r.a)}<div class="fOp">+</div>${req(r.b)}<div class="fOp">=</div>
+        <div class="fReq res"><canvas data-t="${r.r}" data-e="0" data-sil="${got ? '' : 1}"></canvas><b>${got ? CH[r.r].nomes[0] : '???'}</b><span>${CH[r.r].desc}</span></div></div>
+      ${got ? `<button class="btn small blue" onclick="openFicha('${r.r}')">✅ Já é seu! Ver ficha</button>` : `<button class="btn small ${can ? 'purple' : 'gray'}" ${can ? '' : 'disabled'} onclick="doFuse(${i})">🧪 Fundir! 💎 ${FUSE.gems}</button>`}
+    </div>`;
+  }).join('');
+  drawPortraits($('fusao'));
+}
+function doFuse(i){
+  const r = FUS[i];
+  if (unlocked(r.r) || save.gems < FUSE.gems || !fuseOk(r.a) || !fuseOk(r.b)) return;
+  save.gems -= FUSE.gems; save.frag[r.a] -= FUSE.frag; save.frag[r.b] -= FUSE.frag; save.owned.push(r.r); persist();
+  $('fuseAnim').innerHTML = `<div class="fuseStage"><canvas class="fa" data-t="${r.a}" data-e="0"></canvas><canvas class="fb" data-t="${r.b}" data-e="0"></canvas><div class="fflash"></div><canvas class="fr" data-t="${r.r}" data-e="0"></canvas></div>
+    <h2 class="fuseIn">🧪 ${CH[r.a].nomes[0]} + ${CH[r.b].nomes[0]}</h2>
+    <h1 class="logo fuseIn" style="font-size:clamp(34px,7vw,60px)">${CH[r.r].nomes[0]}!</h1>
+    <div class="panel fuseIn" style="font-weight:bold">${CH[r.r].desc}</div>
+    <div class="row fuseIn"><button class="btn green" onclick="openFusion();openFicha('${r.r}')">Ver ficha</button><button class="btn gray" onclick="openFusion()">Legal!</button></div>`;
+  openOv('fuseAnim'); drawPortraits($('fuseAnim'));
+  sfx('evo'); setTimeout(() => sfx('boom'), 1250); setTimeout(() => sfx('win'), 1600);
+}
 
 // =============== RECOMPENSAS / PACOTES ===============
 const PACKS = [
@@ -1628,9 +1791,21 @@ const PACKS = [
   { id:'sombrio', nome:'Pacote Sombrio',       ic:'🖤', cor:'#6b2fc4', preco:{ black:3 },   frag:30, bonecos:3, coins:150, desc:'30 fragmentos + 150 moedas' },
   { id:'mestre',  nome:'Baú da Maestria',      ic:'⭐', cor:'#c48a1f', preco:{ black:5 },   mast:200, desc:'+200 de maestria num boneco do deck' },
 ];
+const GEMSHOP = [
+  { g:5,  ic:'💰', txt:'250 moedas',     coins:250 },
+  { g:20, ic:'💰', txt:'1200 moedas',    coins:1200 },
+  { g:50, ic:'🤑', txt:'3500 moedas',    coins:3500 },
+  { g:8,  ic:'⚡', txt:'10 pontos de evolução', pe:10 },
+];
+function buyGem(i){
+  const o = GEMSHOP[i]; if (save.gems < o.g) return;
+  save.gems -= o.g; save.coins += o.coins || 0; save.pe += o.pe || 0;
+  persist(); sfx('evo'); renderShop();
+}
 function openShop(){ openOv('shop'); renderShop(); }
 function renderShop(){
   $('shopWallet').innerHTML = wallet();
+  $('gemList').innerHTML = GEMSHOP.map((o, i) => `<div class="panel pack" style="border-top:10px solid #4ad0ff"><div class="pic">${o.ic}</div><div style="font-weight:900;font-size:17px">${o.txt}</div><button class="btn small ${save.gems >= o.g ? 'green' : 'gray'}" ${save.gems >= o.g ? '' : 'disabled'} onclick="buyGem(${i})">💎 ${o.g}</button></div>`).join('');
   $('shopList').innerHTML = PACKS.map(p => {
     const ok = (p.preco.coins || 0) <= save.coins && (p.preco.black || 0) <= save.black;
     const pr = p.preco.coins ? '💰 ' + p.preco.coins : '🖤 ' + p.preco.black;
@@ -1663,7 +1838,7 @@ function buyPack(id){
   }
   persist(); sfx('evo');
   $('packOpen').innerHTML = `<h2>${p.ic} ${p.nome}</h2><div class="row">${got.map((g, i) => `<div class="card char deal" style="animation-delay:${.25 + i * .25}s;cursor:default">
-      ${g.t ? `<canvas data-t="${g.t}" data-e="${evoUnlocked(g.t)}"></canvas><div class="cn">${CH[g.t].nomes[0]}</div>` : '<div style="font-size:70px;padding:20px 0">💰</div>'}
+      ${g.t ? `<canvas data-t="${g.t}" data-e="${evoUnlocked(g.t)}"></canvas><div class="cn">${CH[g.t].nomes[0]}</div>` : '<div style="font-size:70px;padding:20px 0">' + (g.ic || '💰') + '</div>'}
       <div class="cn" style="color:#7a3ac0">${g.txt}</div></div>`).join('')}</div>
     <button class="btn green" onclick="openShop()">Legal!</button>`;
   openOv('packOpen');
