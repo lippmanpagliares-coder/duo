@@ -175,8 +175,8 @@
 </div>
 
 <div id="endScreen" class="hidden">
-  <h1>Vocês salvaram todo mundo!</h1>
-  <h2>Zpocalipse — Fim</h2>
+  <h1>Vocês salvaram o mundo... DE NOVO!</h1>
+  <h2>Zpocalipse — Fim da Temporada 1</h2>
   <div class="stats" id="endStats"></div>
   <div class="cont">Bem-vindos ao paraíso</div>
   <button class="btn" onclick="location.reload()">↻ Voltar ao menu</button>
@@ -1086,6 +1086,15 @@ function spawnZombie(x, z, o = {}){
     for (const sx of [-0.06, 0.06]) { const e = new THREE.Sprite(new THREE.SpriteMaterial({ map:glowTex, color:0xff2020, blending:THREE.AdditiveBlending, depthWrite:false })); e.scale.set(0.12,0.12,1); p.head.add(e); e.position.set(sx, 0.02, 0.14); }
     for (let i=0;i<7;i++) { const sp = new THREE.Mesh(new THREE.ConeGeometry(0.05,0.28,5), M(0xd8d0b0)); sp.position.set(rand(-0.15,0.15), 0.8 + i*0.09, -0.16); sp.rotation.x = -1.2; p.g.add(sp); }
   }
+  if (o.bossOne) {  // A PACIENTE UM: escura, rápida, e ENXERGA (olhos azuis brilhando)
+    zb.bossOne = true; zb.hp = zb.maxHp = 3200; zb.chaseSpeed = 3.0; zb.dmg = 2.8; zb.sighted = true; p.g.scale.set(2.0,2.0,2.0);
+    p.g.traverse(m => { if (m.isMesh && m.material && m.material.color) m.material.color.lerp(new THREE.Color(0x2a1040), 0.85); if (m.isSprite) m.material.color.setHex(0x40e0ff); });
+  }
+  if (o.sighted) {  // zumbi que ENXERGA: olhos vermelhos, agachar não adianta
+    zb.sighted = true;
+    p.g.traverse(m => { if (m.isMesh && m.material && m.material.color) { m.material = m.material.clone(); m.material.color.lerp(new THREE.Color(0x4a4a52), 0.35); } });
+    for (const sx of [-0.06, 0.06]) { const e = new THREE.Sprite(new THREE.SpriteMaterial({ map:glowTex, color:0xff2a2a, blending:THREE.AdditiveBlending, depthWrite:false })); e.scale.set(0.09,0.09,1); p.head.add(e); e.position.set(sx, 0.02, 0.14); }
+  }
   if (o.mutant) {   // zumbi mutante: grandão, roxo, com espinhos nas costas
     zb.mutant = true; zb.hp = 420; zb.chaseSpeed = 3.3; zb.dmg = 2.2; p.g.scale.set(1.55,1.55,1.55);
     p.g.traverse(m => { if (m.isMesh && m.material && m.material.color) { m.material = m.material.clone(); m.material.color.lerp(new THREE.Color(0x7a2a9a), 0.45); } });
@@ -1156,7 +1165,7 @@ function updateZombie(zb, dt, t){
   const inT = player.inTruck && mode === 'drive';
   const pp = inT ? truck.g.position : player.pos, dx = pp.x - g.position.x, dz = pp.z - g.position.z, dp = Math.hypot(dx,dz);
   const here = ((mode === 'roam' && !player.inTruck) || inT) && !dying;
-  if (here && dp < (inT ? 4 : player.crouch ? 1.25 : 2.3)) { zb.state = 'chase'; zb.target.copy(pp); zb.alertT = 3; }
+  if (here && dp < (inT ? 4 : zb.sighted ? 7.5 : player.crouch ? 1.25 : 2.3)) { zb.state = 'chase'; zb.target.copy(pp); zb.alertT = 3; }
   if (inT && zb.state === 'chase') zb.target.copy(pp);
   let goal = null, spd = 0;
   if (zb.state === 'chase') {
@@ -1191,7 +1200,7 @@ function updateZombie(zb, dt, t){
   p.legL.rotation.x += (lL - p.legL.rotation.x)*k; p.legR.rotation.x += (lR - p.legR.rotation.x)*k;
   p.armL.rotation.x += (arm - 0.1 - p.armL.rotation.x)*k; p.armR.rotation.x += (arm - p.armR.rotation.x)*k;
   p.head.rotation.z = Math.sin(t*1.3 + zb.phase)*0.22; p.head.rotation.x = zb.state === 'chase' ? -0.15 : 0.15;
-  g.position.y = zb.hitT > 0 ? 0.05 : 0;
+  if (!zb.leaping) g.position.y = zb.hitT > 0 ? 0.05 : 0;
   zb.groanT -= dt;
   if (zb.groanT <= 0) { zb.groanT = rand(4,10); if (dp < 16) { zb.bubble = textSprite(pick(['grrr...','grrrr','hrrrgh...','grr grr']), { fg:'#b8f08a', bg:'rgba(10,30,5,.7)', font:34, scale:0.26 }); zb.bubbleUntil = performance.now() + 1800; } }
 }
@@ -1577,7 +1586,7 @@ function frame(){
   updateTruck(dt);
   if (road.active) updateRoad(dt);
   updateSitio7(dt);
-  updateLab8(dt);
+  updateLab8(dt); updateLab9(dt);
   if (camOverride) camOverride(dt);
   else {
     camera.position.set(player.pos.x, player.eye + (moving ? Math.sin(gameTime*(running?13:9))*0.025 : 0), player.pos.z);
@@ -3338,7 +3347,7 @@ async function chapter8(fromStart){
   big('O PACIENTE ZERO', 'growl', 2.6);
   await say('josias', 'ELE É ENORME!');
   await say(RADIO_SPK, 'É ELE! Derruba ele, e quando ele cair, CURA ELE! E cuidado com o rugido!');
-  $('boss').classList.remove('hidden');
+  $('bossName').textContent = '☣ PACIENTE ZERO'; $('boss').classList.remove('hidden');
   group.forEach(n => { n.fight = true; n.follow = true; });
   boss.state = 'chase'; boss.target.copy(player.pos); boss.alertT = 5;
   S8.roarT = 6; S8.chargeT = 4;
@@ -3415,11 +3424,316 @@ async function chapter8(fromStart){
   await fadeTo(1, 2.5);
 }
 
+// ---------------- Capítulo 9: O Laboratório Secreto (a Paciente Um) ----------------
+const MX = -420, MZ = 60;            // a montanha, lá fora
+const AX = MX, AZ = MZ - 260, AR = 18; // a arena embaixo da terra
+const S9 = { active:false, gens:[], gensOff:0, boss:null, leapT:7, screamT:10, leap:null, hack:0, hacking:false, doorOpen:false, shield:true };
+const ramos = makeNPC('ramos', 'Dr. Ramos', { h:1.12, skin:0xe8c4a0, shirt:0xf4f4f4, pants:0x3a3a44, hair:0x8a8a8a, style:'short', glasses:true }, '#bfe9ff');
+ramos.g.visible = false;
+// ---- a montanha (lá fora) ----
+{ const rockM = new THREE.MeshLambertMaterial({ map:repTex(concreteTex, 40, 40), color:0x8a8070 });
+  const gr = new THREE.Mesh(new THREE.PlaneGeometry(220, 220), rockM); gr.rotation.x = -Math.PI/2; gr.position.set(MX, -0.02, MZ); gr.receiveShadow = true; scene.add(gr);
+  const road9 = new THREE.Mesh(new THREE.PlaneGeometry(7, 80), new THREE.MeshLambertMaterial({ map:repTex(asphaltTex, 1, 8) })); road9.rotation.x = -Math.PI/2; road9.position.set(MX, 0.01, MZ + 40); scene.add(road9);
+  for (let i=0;i<16;i++) { const a = i/16*Math.PI*2, r = rand(70,95);
+    const m = new THREE.Mesh(new THREE.ConeGeometry(rand(18,30), rand(26,48), 7), M(pick([0x6a6258,0x5a544c,0x7a7064]))); m.position.set(MX + Math.cos(a)*r, 10, MZ + Math.sin(a)*r); m.castShadow = true; scene.add(m);
+    const snow = new THREE.Mesh(new THREE.ConeGeometry(6, 8, 7), M(0xf4f4f8)); snow.position.set(m.position.x, m.position.y + m.geometry.parameters.height/2 - 4 + 10, m.position.z); scene.add(snow); }
+  for (let i=0;i<60;i++) { const x = MX + rand(-60,60), z = MZ + rand(-55,70); if (Math.abs(x - MX) < 40 && z < MZ + 25 && z > MZ - 50) continue; if (Math.abs(x - MX) < 6 && z > MZ) continue;
+    const s = rand(0.9,1.6); box(0.3*s,1.4*s,0.3*s,0x5a3a1a,x,0.7*s,z); for (let k=0;k<3;k++) { const c = new THREE.Mesh(new THREE.ConeGeometry((1.6 - k*0.4)*s, 1.6*s, 8), M(0x2a4a2e)); c.position.set(x, (1.8 + k*0.9)*s, z); c.castShadow = true; scene.add(c); } }
+  // cerca com arame
+  for (let x = MX - 36; x <= MX + 36; x += 3) for (const z of [MZ - 52, MZ + 22]) if (!(z > MZ && Math.abs(x - MX) < 5)) { box(0.12,2.6,0.12,0x7a7f86,x,1.3,z); }
+  for (let z = MZ - 52; z <= MZ + 22; z += 3) for (const x of [MX - 36, MX + 36]) box(0.12,2.6,0.12,0x7a7f86,x,1.3,z);
+  box(72,0.05,0.05,0x9a9fa6,MX,2.5,MZ - 52); box(31,0.05,0.05,0x9a9fa6,MX - 20.5,2.5,MZ + 22); box(31,0.05,0.05,0x9a9fa6,MX + 20.5,2.5,MZ + 22);
+  box(0.05,0.05,74,0x9a9fa6,MX - 36,2.5,MZ - 15); box(0.05,0.05,74,0x9a9fa6,MX + 36,2.5,MZ - 15);
+  signPlane('BIOVERDE 2 — ACESSO RESTRITO', 5, 0.8, '#8a1a1a', '#fff', MX, 3.2, MZ + 22.1, 0);
+  box(0.4,3.6,0.4,0x5a5a5a,MX - 5,1.8,MZ + 22); box(0.4,3.6,0.4,0x5a5a5a,MX + 5,1.8,MZ + 22);
+  // torres de vigia
+  for (const sx of [-1, 1]) { const tx = MX + sx*30, tz = MZ + 16;
+    for (const [a,b] of [[-1,-1],[1,-1],[-1,1],[1,1]]) box(0.2,6,0.2,0x5a5a5a,tx + a,3,tz + b);
+    box(2.6,0.2,2.6,0x6a6a6a,tx,6,tz); box(2.8,1,0.1,0x6a6a6a,tx,6.6,tz + 1.3); box(2.8,1,0.1,0x6a6a6a,tx,6.6,tz - 1.3);
+    const sl = box(0.5,0.4,0.6,0x2a2a2a,tx,7.2,tz); sl.rotation.x = 0.4; solid(tx - 1.1, tz - 1.1, tx + 1.1, tz + 1.1); }
+  // heliponto
+  const hp = new THREE.Mesh(new THREE.CircleGeometry(7, 32), M(0x4a4a50)); hp.rotation.x = -Math.PI/2; hp.position.set(MX + 20, 0.02, MZ - 8); scene.add(hp);
+  signPlane('H', 4, 4, '#4a4a50', '#f4d03a', MX + 20, 0.04, MZ - 8, 0).rotation.x = -Math.PI/2;
+  { const hel = new THREE.Group(); hel.position.set(MX + 20, 0, MZ - 8); hel.rotation.y = 0.6; hel.rotation.z = 0.25; scene.add(hel);
+    box(2.2,2,5,0x2a4a6a,0,1.2,0,hel); box(1.6,1.2,1.2,0x9fd8e8,0,1.6,-2.4,hel); box(0.5,0.5,5,0x2a4a6a,0,1.6,4.6,hel); box(9,0.08,0.4,0x2a2a2a,0,2.4,0.3,hel).rotation.y = 0.9; box(0.1,1.4,0.3,0x2a2a2a,0,2.1,6.9,hel); solid(MX + 17, MZ - 12, MX + 23, MZ - 4); }
+  // o prédio da entrada
+  const ex = MX, ez = MZ - 30;
+  const bM = new THREE.MeshLambertMaterial({ map:repTex(concreteTex, 4, 1), color:0xc8ccd0 });
+  wallSeg(ex - 9, ez - 6, ex + 9, ez - 6, 6, bM); wallSeg(ex - 9, ez - 6, ex - 9, ez + 6, 6, bM); wallSeg(ex + 9, ez - 6, ex + 9, ez + 6, 6, bM);
+  wallSeg(ex - 9, ez + 6, ex - 2.2, ez + 6, 6, bM); wallSeg(ex + 2.2, ez + 6, ex + 9, ez + 6, 6, bM); box(4.4, 2, 0.3, bM, ex, 5, ez + 6);
+  box(18.6, 0.3, 12.6, 0x8a9096, ex, 6.15, ez);
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(18, 12), M(0x6a6e72)); fl.rotation.x = -Math.PI/2; fl.position.set(ex, 0.02, ez); scene.add(fl);
+  S9.door = box(4.4, 4, 0.2, 0x7a8088, ex, 2, ez + 6.1); S9.doorSolid = [ex - 2.2, ez + 5.9, ex + 2.2, ez + 6.3]; solids.push(S9.doorSolid);
+  for (const sx of [-1, 1]) box(0.15, 4, 0.25, 0xd8c020, ex + sx*2.3, 2, ez + 6.15);
+  signPlane('☣ PERIGO', 1.6, 0.4, '#d8c020', '#111', ex, 4.5, ez + 6.3, 0);
+  S9.panel = box(0.5, 0.7, 0.12, 0x2a2a2a, ex + 3.2, 1.4, ez + 6.25); S9.panelScr = box(0.36, 0.3, 0.02, new THREE.MeshBasicMaterial({ color:0xff3030 }), ex + 3.2, 1.55, ez + 6.32, scene, false);
+  // elevador lá dentro
+  box(4, 0.1, 4, 0x3a3e44, ex, 0.06, ez - 3); for (const sx of [-2, 2]) box(0.15, 5.6, 0.15, 0xd8c020, ex + sx, 2.8, ez - 3);
+  signPlane('ELEVADOR ↓ NÍVEL -5', 2.2, 0.45, '#2a2a2a', '#f4d03a', ex, 3.6, ez - 5.8, 0);
+  // carros e barreiras
+  for (const [x,z] of [[MX - 8, MZ + 26],[MX + 9, MZ + 28],[MX - 14, MZ - 18],[MX + 12, MZ - 26]]) { box(2.2,1,1,0xd8c020,x,0.5,z); box(2.25,0.3,1.05,0x1a1a1a,x,0.5,z); solid(x - 1.1, z - 0.5, x + 1.1, z + 0.5); }
+}
+// ---- a arena lá embaixo ----
+{ const H = 9, wM = new THREE.MeshLambertMaterial({ map:repTex(concreteTex, 6, 2), color:0x7a8288 });
+  wallSeg(AX - AR, AZ - AR, AX + AR, AZ - AR, H, wM); wallSeg(AX - AR, AZ + AR, AX + AR, AZ + AR, H, wM); wallSeg(AX - AR, AZ - AR, AX - AR, AZ + AR, H, wM); wallSeg(AX + AR, AZ - AR, AX + AR, AZ + AR, H, wM);
+  box(AR*2 + 0.6, 0.4, AR*2 + 0.6, 0x2a2e34, AX, H + 0.2, AZ);
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(AR*2, AR*2), new THREE.MeshLambertMaterial({ map:repTex(floorTex, 18, 18), color:0x8a9098 })); fl.rotation.x = -Math.PI/2; fl.position.set(AX, 0.02, AZ); fl.receiveShadow = true; scene.add(fl);
+  for (let i=0;i<12;i++) { const a = i/12*Math.PI*2; box(0.4, H, 0.4, 0x4a4e54, AX + Math.cos(a)*(AR - 0.6), H/2, AZ + Math.sin(a)*(AR - 0.6)); }
+  for (const z of [AZ - AR + 0.4, AZ + AR - 0.4]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.3,AR*2,10), M(0x5a6a5a)); p.rotation.z = Math.PI/2; p.position.set(AX, 7, z); scene.add(p); }
+  for (let x = AX - AR + 3; x < AX + AR; x += 6) for (const z of [AZ - AR + 0.25, AZ + AR - 0.25]) box(1.2,0.2,0.1,new THREE.MeshBasicMaterial({ color:0x40e0ff }),x,8,z,scene,false);
+  // anel no chão e o casulo
+  const ring = new THREE.Mesh(new THREE.RingGeometry(3.4, 3.8, 40), new THREE.MeshBasicMaterial({ color:0x9a4aff, side:THREE.DoubleSide })); ring.rotation.x = -Math.PI/2; ring.position.set(AX, 0.03, AZ); scene.add(ring);
+  S9.cocoon = new THREE.Mesh(new THREE.SphereGeometry(3, 24, 18), new THREE.MeshBasicMaterial({ color:0x9a4aff, transparent:true, opacity:0.35 })); S9.cocoon.position.set(AX, 3, AZ); scene.add(S9.cocoon);
+  S9.silh = makePerson({ h:1.1, skin:0x3a1a5a, shirt:0x2a1a3a, pants:0x1a1a2a, hair:0x0a0a0a, style:'long', blind:false });
+  S9.silh.g.scale.setScalar(1.6); S9.silh.g.position.set(AX, 0.6, AZ); scene.add(S9.silh.g);
+  S9.cocoonSolid = [AX - 3, AZ - 3, AX + 3, AZ + 3];
+  // os 3 geradores
+  for (let i=0;i<3;i++) { const a = Math.PI/2 + i*Math.PI*2/3, gx = AX + Math.cos(a)*11, gz = AZ + Math.sin(a)*11;
+    box(2.2, 0.5, 2.2, 0x3a3e44, gx, 0.25, gz); box(1.4, 4, 1.4, 0x5a5e64, gx, 2.5, gz);
+    const core = new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.5,2.6,14), new THREE.MeshBasicMaterial({ color:0x40e0ff })); core.position.set(gx, 2.6, gz); scene.add(core);
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map:glowTex, color:0x40e0ff, blending:THREE.AdditiveBlending, depthWrite:false })); glow.scale.set(4,5,1); glow.position.set(gx, 2.6, gz); scene.add(glow);
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.08,1,6), new THREE.MeshBasicMaterial({ color:0x9a4aff, transparent:true, opacity:0.7 }));
+    const dx = AX - gx, dz = AZ - gz, d = Math.hypot(dx, dz); beam.scale.y = d - 3; beam.position.set((gx + AX)/2, 3, (gz + AZ)/2); beam.rotation.z = Math.PI/2; beam.rotation.y = -Math.atan2(dz, dx); scene.add(beam);
+    solid(gx - 1.1, gz - 1.1, gx + 1.1, gz + 1.1);
+    S9.gens.push({ x:gx, z:gz, core, glow, beam, off:false }); }
+}
+function flashScreen(){ const f = $('fade'); f.style.transition = 'none'; f.style.background = '#fff'; f.style.opacity = 0.85;
+  setTimeout(() => { f.style.transition = 'opacity 1.2s'; f.style.opacity = 0; setTimeout(() => { f.style.background = ''; }, 1300); }, 60); }
+function updateLab9(dt){
+  if (!S9.active) return;
+  const t = gameTime;
+  if (S9.cocoon.visible) { S9.cocoon.scale.setScalar(1 + Math.sin(t*2)*0.04); S9.silh.g.rotation.y = Math.sin(t*0.5)*0.4; }
+  for (const g of S9.gens) if (!g.off) g.glow.material.opacity = 0.7 + Math.sin(t*6 + g.x)*0.3;
+  const b = S9.boss;
+  if (!b || b.dead) return;
+  $('bossFill').style.width = (b.hp / b.maxHp * 100) + '%';
+  if (S9.leap) { const L = S9.leap; L.t += dt; const k = Math.min(1, L.t / 1.1);
+    b.g.position.x = L.from.x + (L.to.x - L.from.x)*k; b.g.position.z = L.from.z + (L.to.z - L.from.z)*k; b.g.position.y = Math.sin(k*Math.PI)*6;
+    b.hitT = 0.3;
+    if (k >= 1) { S9.leap = null; b.leaping = false; b.g.position.y = 0; shake = 0.5; big('BUM!', 'bang', 0.8);
+      for (let i=0;i<24;i++) spawnPart(_v.set(b.g.position.x + rand(-2,2), 0.3, b.g.position.z + rand(-2,2)), _v2.set(rand(-3,3),rand(0.5,2),rand(-3,3)), 0.8, 0.5, 0x8a8a8a, false, 2);
+      const d = dist2d(player.pos, b.g.position); if (d < 3.6) { hurtPlayer(18); const dx = player.pos.x - b.g.position.x, dz = player.pos.z - b.g.position.z; movePlayer(dx/(d||1)*2.5, dz/(d||1)*2.5); } }
+    return; }
+  if (b.downed || mode !== 'roam') return;
+  b.state = 'chase'; b.target.copy(player.pos); b.alertT = 5;
+  S9.leapT -= dt; S9.screamT -= dt;
+  if (S9.leapT <= 0) { S9.leapT = rand(6,9); S9.leap = { t:0, from:b.g.position.clone(), to:player.pos.clone() }; b.leaping = true; caption('ELA VAI PULAR! CORRE!', 1.2); }
+  if (S9.screamT <= 0) { S9.screamT = rand(11,14); big('AAAAIIIIIII!!!', 'growl', 1.4); flashScreen(); shake = 0.3;
+    if (aliveZombies().length < 10) for (let i=0;i<3;i++) { const a = rand(0, Math.PI*2); spawnZombie(AX + Math.cos(a)*15, AZ + Math.sin(a)*15, { state:'chase', speed:rand(2.4,2.9), r:3, sighted:Math.random() < 0.6 }); }
+    caption('O grito dela cega por um segundo... e chama zumbis que ENXERGAM!', 2.6); }
+}
+async function chapter9(fromStart){
+  newPhase();
+  if (fromStart) { applyAfterCh3(); if (player.ammo <= 0) player.ammo = 18; road.money = Math.max(road.money, 40); }
+  S7.active = false; S7.night = false; S8.active = false; S9.active = false;
+  hasRadio = true; road.active = false; clearZombies(); setTime('day'); player.flash = false; $('road').classList.add('hidden'); $('boss').classList.add('hidden');
+  if (BUILD.lights) for (const l of BUILD.lights) l.intensity = 0;
+  if (!player.weapons.includes('cura')) giveWeapon('cura', false);
+  player.cureAmt = 100; player.cureWarned = false;
+  const group = [nic, lr, ll, josias, leo, pedro, davi];
+  [...group, irma, teacher].forEach(n => { n.riding = null; n.seated = false; n.follow = false; n.fight = false; n.guard = null; n.crouch = false; n.path = null; n.headLook = null; n.anim = null; n.g.position.y = 0; n.g.visible = true; });
+  if (!davi.label) davi.label = textSprite('Davi', { fg:'#7fe0ff', font:36, scale:0.22 });
+  if (!josias.label) josias.label = textSprite('Josias', { fg:josias.color, font:36, scale:0.22 });
+  // no sítio, na mesa do laboratório
+  const lx = LAB[0], lz = LAB[1];
+  ramos.g.visible = true; standAt(ramos, lx, lz - 0.9, 0);
+  standAt(davi, lx - 1.6, lz + 1.4, Math.PI*0.8); standAt(nic, lx + 1.6, lz + 1.6, -Math.PI*0.8); standAt(lr, lx + 2.6, lz + 2.4, -Math.PI*0.7); standAt(ll, lx - 2.8, lz + 2.4, Math.PI*0.7);
+  standAt(josias, lx - 3.4, lz + 3.6, Math.PI*0.75); standAt(leo, lx + 3.4, lz + 3.8, -Math.PI*0.75); standAt(pedro, lx + 0.6, lz + 4.4, Math.PI); standAt(irma, lx + 1.2, lz + 4.6, Math.PI);
+  standAt(pai, lx - 5, lz + 1, Math.PI/2); standAt(teacher, lx - 4.6, lz + 4.6, Math.PI*0.7); familia.forEach(n => { n.g.position.y = 0; n.g.visible = true; });
+  teleport(lx, lz + 3, 0);
+  mode = 'cut'; hudOn = false; renderHUD(); setObj('');
+  $('fade').style.opacity = 1;
+  await chapterCard(9, 'O Laboratório Secreto');
+  await fadeTo(0, 1.2);
+  caption('Um mês depois...', 3);
+  lookTarget = () => headPos(ramos);
+  await say(ramos, 'Mais uma caixa de vacina pronta. Com essa, a cidade inteira tá protegida.');
+  await say('davi', 'E o rádio parou de chiar faz uma semana. Nenhum zumbi novo.');
+  shake = 0.08; big('📻 CHHHHHH...', 'growl', 1.6);
+  const SOS = { name:'📻 ??? (rádio)', color:'#ff8a8a' };
+  lookTarget = null;
+  await say(SOS, '...alguém... na escuta... aqui é a Estação Bioverde 2... nas montanhas...');
+  await say(SOS, '...ela acordou... a vacina não funciona nela... ela ENXERGA... socorro... chhh...');
+  big('...', 'growl', 1);
+  lookTarget = () => headPos(ramos);
+  await say(ramos, '...não. Não pode ser.');
+  await say('eu', 'Dr. Ramos? Quem é "ela"?');
+  await say(ramos, 'Antes de mim... teve outra pessoa. A Dra. Lúcia, minha chefe. Ela testou uma versão MAIS FORTE do remédio nela mesma, escondida.');
+  await say(ramos, 'Num laboratório secreto, embaixo da montanha. A gente chamava ela de... PACIENTE UM.');
+  lookTarget = () => headPos(davi);
+  await say('davi', 'Se ela enxerga... então agachar não adianta. E os zumbis dela também vão enxergar.');
+  await say(ramos, 'E a vacina normal não funciona nela. Mas... eu fiz um Borrifador 2.0. Mais forte. Só nunca testei.');
+  await say('eu', 'Então a gente testa lá.');
+  await say('davi', 'Dessa vez eu vou junto. Laboratório secreto tem porta com senha. E porta com senha é comigo.');
+  lookTarget = () => headPos(nic);
+  await say('nic', 'O Davi no time?! Agora sim!');
+  await say('eu', 'Pessoal... estão prontos?');
+  for (const n of group) bubble(n, 'PRONTOS!', 2.4);
+  await say('todos', 'PRONTOS!');
+  // viagem até a montanha
+  await fadeTo(1, 1.2);
+  caption('Algumas horas de estrada depois... nas montanhas', 3.5);
+  setTime('dawn'); ramos.g.visible = false;
+  truck.g.position.set(MX + 1.5, 0, MZ + 58); truck.g.rotation.y = 0; truck.speed = 0; truck.path = null; updateTruckSolid();
+  group.forEach((n,i) => { standAt(n, MX - 2 + (i % 4)*1.2, MZ + 50 + Math.floor(i/4)*1.3, Math.PI); n.follow = true; n.collide = true; });
+  irma.g.visible = false; teacher.g.visible = false; familia.forEach(n => n.g.visible = false);
+  teleport(MX, MZ + 47, 0);
+  checkpoint = { pos:new THREE.Vector3(MX, 0, MZ + 47), yaw:0 };
+  // zumbis do lado de fora (alguns enxergam!)
+  for (let i=0;i<8;i++) spawnZombie(MX + rand(-25,25), MZ + rand(-45,15), { r:4, sighted:i < 3 });
+  S9.active = true; S9.cured = false; S9.hack = 0; S9.hacking = false; S9.doorOpen = false; S9.gensOff = 0; S9.boss = null; S9.leap = null;
+  for (const g of S9.gens) { g.off = false; g.core.material.color.setHex(0x40e0ff); g.glow.visible = true; g.beam.visible = true; }
+  S9.cocoon.visible = true; S9.silh.g.visible = true; if (!solids.includes(S9.cocoonSolid)) solids.push(S9.cocoonSolid);
+  if (!solids.includes(S9.doorSolid)) solids.push(S9.doorSolid); S9.door.position.y = 2; S9.panelScr.material.color.setHex(0xff3030);
+  await wait(1.5);
+  await fadeTo(0, 1.2);
+  lookTarget = new THREE.Vector3(MX, 2, MZ + 22);
+  await say('davi', 'Ali. Bioverde 2. Acesso restrito.');
+  await say('josias', 'Olha os olhos daqueles zumbis... são VERMELHOS.');
+  await say('davi', 'Esses enxergam. Não adianta agachar perto deles. Cura eles antes que eles vejam vocês!');
+  hudOn = true; renderHUD(); selectWeapon('cura');
+  setObj('Chegue na porta do laboratório<br><small style="color:#cdbfa5;letter-spacing:0">zumbis de olho vermelho ENXERGAM você • use o 💧 borrifador</small>');
+  mode = 'roam';
+  // frascos de cura espalhados
+  const flask = (x, z) => { const g = new THREE.Group(); g.position.set(x,0,z); scene.add(g);
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.08,0.28,10), new THREE.MeshBasicMaterial({ color:0x6ab8ff })); c.position.y = 0.15; g.add(c);
+    const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map:glowTex, color:0x6ab8ff, blending:THREE.AdditiveBlending, depthWrite:false })); gl.scale.set(0.6,0.6,1); gl.position.y = 0.2; g.add(gl);
+    const it = { taken:false };
+    interactables.push({ pos:() => g.position, label:() => 'Pegar 💧 frasco de cura', cond:() => !it.taken, act:() => { it.taken = true; scene.remove(g); player.cureAmt = Math.min(100, (player.cureAmt || 0) + 45); player.cureWarned = false; toast('💧 +45% de cura'); renderHUD(); } }); };
+  flask(MX - 6, MZ + 30); flask(MX + 14, MZ + 5); flask(MX - 20, MZ - 10); flask(MX + 4, MZ - 20);
+  for (const g of S9.gens) flask(g.x + (g.x > AX ? -2 : 2), g.z + (g.z > AZ ? -2 : 2));
+  flask(AX - 14, AZ - 14); flask(AX + 14, AZ + 14);
+  const ammo = (x, z) => { const g = new THREE.Group(); g.position.set(x,0,z); scene.add(g); box(0.25,0.15,0.18,0x3a3a2a,0,0.08,0,g); box(0.26,0.04,0.19,0xe0b030,0,0.1,0,g);
+    const it = { taken:false }; interactables.push({ pos:() => g.position, label:() => 'Pegar 🔫 12 balas', cond:() => !it.taken, act:() => { it.taken = true; scene.remove(g); player.ammo += 12; if (!player.weapons.includes('pistola')) giveWeapon('pistola', false); toast('🔫 +12 balas'); renderHUD(); } }); };
+  ammo(MX + 25, MZ + 12); ammo(AX + 14, AZ - 14); ammo(AX - 14, AZ + 14);
+  await until(() => dist2d(player.pos, _v3.set(MX, 0, MZ - 23)) < 5);
+  // o Davi hackeia a porta
+  mode = 'cut';
+  lookTarget = () => headPos(davi);
+  davi.follow = false; standAt(davi, MX + 3.2, MZ - 22.9, Math.PI);
+  await say('davi', 'Porta com senha. Me dá um tempinho... e me protege!');
+  await say('eu', 'Todo mundo em volta do Davi!');
+  setObj('Proteja o Davi enquanto ele hackeia a porta!');
+  S9.hacking = true; mode = 'roam';
+  let spawnT = 0, lastT = gameTime;
+  await until(() => {
+    const dd = Math.min(0.1, gameTime - lastT); lastT = gameTime;
+    if (mode === 'roam') { S9.hack += dd * 6; spawnT -= dd;
+      if (spawnT <= 0 && aliveZombies().length < 9) { spawnT = 2.2; const sx = Math.random() < 0.5 ? -1 : 1; spawnZombie(MX + sx*rand(15,30), MZ + rand(-45,10), { state:'chase', speed:rand(2.3,2.8), r:3, sighted:Math.random() < 0.5 }); } }
+    setObj(`Proteja o Davi enquanto ele hackeia a porta!<br><small style="color:#7fe0ff;letter-spacing:0">💻 ${Math.min(100, Math.floor(S9.hack))}%</small>`);
+    return S9.hack >= 100; });
+  S9.hacking = false;
+  S9.panelScr.material.color.setHex(0x30ff60);
+  big('ACESSO LIBERADO', 'bang', 1.6);
+  const i9 = solids.indexOf(S9.doorSolid); if (i9 >= 0) solids.splice(i9, 1);
+  tween(1.5, k => S9.door.position.y = 2 + k*3.8);
+  bubble(davi, 'Senha: 1-2-3-4. Sério?!', 3);
+  davi.follow = true;
+  await until(() => aliveZombies().length === 0 || dist2d(player.pos, _v3.set(MX, 0, MZ - 33)) < 2.6);
+  setObj('Entre no elevador');
+  await until(() => dist2d(player.pos, _v3.set(MX, 0, MZ - 33)) < 2.4);
+  // descendo
+  mode = 'cut';
+  await fadeTo(1, 1);
+  caption('Descendo... nível -5', 2.5); await wait(2);
+  clearZombies(); setTime("night"); scene.fog.near = 14; scene.fog.far = 75; player.flash = true; hemi.intensity = 0.95; hemi.color.setHex(0x9aa8e0); hemi.groundColor.setHex(0x3a2a4a); renderer.toneMappingExposure = 1.3;
+  teleport(AX, AZ + AR - 3, 0);
+  group.forEach((n,i) => { standAt(n, AX - 3 + (i % 4)*1.6, AZ + AR - 1.6 - Math.floor(i/4)*1.0, Math.PI); n.follow = false; n.fight = false; });
+  checkpoint = { pos:new THREE.Vector3(AX, 0, AZ + AR - 3), yaw:0 };
+  lookTarget = new THREE.Vector3(AX, 3, AZ);
+  await fadeTo(0, 1.2);
+  await say('lr', '...que lugar é esse...');
+  await say('davi', 'Aquilo no meio... é um casulo. E ela tá DENTRO.');
+  await say('davi', 'Tá vendo os três geradores? Eles mandam energia pro casulo. Desliga os três e o escudo cai!');
+  await say('eu', 'E depois?');
+  await say('davi', 'Depois... a gente torce pro Borrifador 2.0 funcionar.');
+  group.forEach(n => { n.fight = true; n.follow = true; });
+  setObj('Desligue os 3 geradores<br><small style="color:#cdbfa5;letter-spacing:0">chegue perto e aperte E • 0/3</small>');
+  for (const g of S9.gens) interactables.push({ pos:() => _v3.set(g.x + (AX - g.x)*0.13, 0, g.z + (AZ - g.z)*0.13), label:() => '⚡ Desligar o gerador', cond:() => !g.off && S9.active, act:async () => {
+    caption('Desligando...', 1.4); await wait(1.2);
+    g.off = true; g.core.material.color.setHex(0x2a2a2a); g.glow.visible = false; g.beam.visible = false; S9.gensOff++;
+    shake = 0.2; big(`GERADOR ${S9.gensOff}/3`, 'bang', 1.2);
+    setObj(`Desligue os 3 geradores<br><small style="color:#cdbfa5;letter-spacing:0">chegue perto e aperte E • ${S9.gensOff}/3</small>`);
+    S9.cocoon.material.opacity = 0.35 - S9.gensOff*0.08;
+    for (let k=0;k<2 + S9.gensOff*2;k++) { const a = rand(0, Math.PI*2); spawnZombie(AX + Math.cos(a)*16, AZ + Math.sin(a)*16, { state:'chase', speed:rand(2.3,2.8), r:3, sighted:Math.random() < 0.5 }); }
+    if (S9.gensOff === 1) caption('O casulo tremeu... e ela chamou mais zumbis!', 2.5);
+    if (S9.gensOff === 3) S9.shieldDown = true; }, r:2.6 });
+  mode = 'roam';
+  for (let k=0;k<4;k++) { const a = rand(0, Math.PI*2); spawnZombie(AX + Math.cos(a)*16, AZ + Math.sin(a)*16, { r:3, sighted:k < 2 }); }
+  await until(() => S9.gensOff >= 3);
+  await wait(1.2);
+  // o escudo cai
+  mode = 'cut';
+  for (const zb of [...zombies]) if (!zb.dead) cureZombie(zb);
+  lookTarget = new THREE.Vector3(AX, 3, AZ);
+  for (let k=0;k<3;k++) { shake = 0.2; S9.cocoon.material.opacity = 0.3; await wait(0.3); S9.cocoon.material.opacity = 0.1; await wait(0.3); }
+  big('CRAAACK!', 'bang', 1.2); shake = 0.6;
+  for (let k=0;k<50;k++) spawnPart(_v.set(AX + rand(-3,3), rand(0.5,5), AZ + rand(-3,3)), _v2.set(rand(-4,4),rand(0,3),rand(-4,4)), 1.3, 0.35, pick([0x9a4aff,0xd0a0ff,0xffffff]), true, 2);
+  S9.cocoon.visible = false; S9.silh.g.visible = false;
+  const ci = solids.indexOf(S9.cocoonSolid); if (ci >= 0) solids.splice(ci, 1);
+  const boss = spawnZombie(AX, AZ, { boss:true, bossOne:true, state:'wander', r:0 }); S9.boss = boss; boss.g.rotation.y = 0;
+  $('bossName').textContent = '☣ PACIENTE UM';
+  await wait(0.8);
+  big('A PACIENTE UM', 'growl', 2.6);
+  await say('pedro', 'Ela tá... OLHANDO pra gente.');
+  await say('davi', 'Cuidado! Ela pula e o grito dela cega! Derruba ela e depois CURA!');
+  $('boss').classList.remove('hidden');
+  boss.state = 'chase'; boss.target.copy(player.pos); boss.alertT = 5;
+  S9.leapT = 5; S9.screamT = 9;
+  setObj('Derrote a Paciente Um!<br><small style="color:#cdbfa5;letter-spacing:0">quando ela cair, use o 💧 borrifador nela</small>');
+  mode = 'roam';
+  await until(() => boss.downed);
+  S9.leap = null; boss.leaping = false; boss.g.position.y = 0;
+  for (const zb of [...zombies]) if (zb !== boss && !zb.dead) cureZombie(zb);
+  big('ELA CAIU!', 'bang', 1.6);
+  setObj('RÁPIDO! Use o 💧 Borrifador 2.0 na Paciente Um!');
+  if ((player.cureAmt || 0) < 25) { player.cureAmt = 40; toast('💧 O Davi te jogou um frasco! +40%'); }
+  selectWeapon('cura');
+  interactables.push({ pos:() => boss.g.position, label:() => 'Usar a 💧 CURA na Paciente Um', cond:() => boss.downed && !S9.cured, act:() => { boss.cureT = 99; }, r:3.4 });
+  await until(() => (boss.cureT || 0) > 1.8);
+  // a cura da Paciente Um
+  S9.cured = true; mode = 'cut'; $('boss').classList.add('hidden'); setObj('');
+  group.forEach(n => { n.fight = false; n.follow = false; n.path = null; });
+  const bi = zombies.indexOf(boss); if (bi >= 0) zombies.splice(bi, 1);
+  lookTarget = () => boss.p.head.getWorldPosition(new THREE.Vector3());
+  for (let k=0;k<60;k++) spawnPart(_v.copy(boss.g.position).add(_v2.set(rand(-1,1), rand(0.3,3), rand(-1,1))), _v2.set(rand(-1,1),rand(0.5,2),rand(-1,1)), 1.6, 0.3, pick([0x6ab8ff,0x9fe0ff,0xffffff,0xd0a0ff]), true, 3);
+  shake = 0.3;
+  const back = new THREE.Color(0xc58c63);
+  await tween(3, k => { const s = 2.0 - 0.95*k; boss.g.scale.set(s,s,s); boss.g.rotation.x = 0.5*(1 - k); boss.g.position.y = -0.4*(1 - k);
+    boss.g.traverse(m => { if (!m.isMesh || !m.material || !m.material.color || m.material.isMeshBasicMaterial) return; if (!m.userData.c9) m.userData.c9 = m.material.color.clone();
+      const c = m.userData.c9; if (c.b > c.g) m.material.color.copy(c).lerp(back, k); }); });
+  boss.p.head.children.filter(c => c.isSprite).forEach(c => c.visible = false);
+  boss.g.children.filter(c => c.geometry && c.geometry.type === 'ConeGeometry').forEach(c => c.visible = false);
+  if (boss.p.armL) boss.p.armL.rotation.x = boss.p.armR.rotation.x = 0;
+  await wait(1);
+  const lucia = { name:'Dra. Lúcia', color:'#ffc8f0' };
+  await say(lucia, '...que luz forte... Onde... é o meu laboratório?');
+  await say('eu', 'Dra. Lúcia? A senhora era a Paciente Um. O Borrifador 2.0 funcionou.');
+  await say(lucia, 'Eu lembro... eu queria um remédio pra que ninguém mais ficasse surdo. Testei em mim primeiro, pra não arriscar ninguém.');
+  await say(lucia, 'Mas ficou forte demais. Eu deixei o Ramos de fora... e mesmo assim tudo deu errado.');
+  lookTarget = () => headPos(davi);
+  await say('davi', 'A senhora queria ajudar. Igual a gente.');
+  lookTarget = () => boss.p.head.getWorldPosition(new THREE.Vector3());
+  await say(lucia, 'Quantos anos você tem, menino?');
+  await say('davi', 'Nove.');
+  await say(lucia, '...e vocês salvaram o mundo duas vezes. Eu acho que eu preciso de uns assistentes novos.');
+  for (const n of group) bubble(n, pick(['🎉','A GENTE CONSEGUIU!','DE NOVO!','UHUUU!']), 3);
+  await wait(1.2);
+  shake = 0.05; big('📻 Chhhh...', 'growl', 1.4);
+  await say({ name:'📻 Dr. Ramos (rádio)', color:'#bfe9ff' }, 'Miguel?! Os sensores aqui no sítio... o vírus SUMIU do mapa. De todo lugar.');
+  await say('eu', 'A gente achou a Paciente Um, doutor. Ela tá bem. E ela tá com saudade do senhor.');
+  await say(lucia, 'Ramos? Seu bobo... deixa o café pronto. A gente tá indo pra casa.');
+  await fadeTo(1, 2);
+  S9.active = false; player.flash = false; setTime('day');
+  caption('E foi assim que o Zpocalipse acabou de vez...', 3.5); await wait(3.5);
+  caption('...ou será que não? 👀', 2.5); await wait(2.5);
+}
+
 // ======================================================================
 // início / salvar
 // ======================================================================
 const SAVE_KEY = 'rumoAoSitio_v1';
-const CHAPTERS = [null, ['A Sala de Aula', chapter1], ['Os Esquadrões', chapter2], ['A Segunda Noite', chapter3], ['A Fuga', chapter4], ['O Jacofer', chapter5], ['A Estrada', chapter6], ['O Paraíso', chapter7], ['O Paciente Zero', chapter8]];
+const CHAPTERS = [null, ['A Sala de Aula', chapter1], ['Os Esquadrões', chapter2], ['A Segunda Noite', chapter3], ['A Fuga', chapter4], ['O Jacofer', chapter5], ['A Estrada', chapter6], ['O Paraíso', chapter7], ['O Paciente Zero', chapter8], ['O Laboratório Secreto', chapter9]];
 function loadSave(){ try { return JSON.parse(localStorage.getItem(SAVE_KEY)) || { cap:1 }; } catch (e) { return { cap:1 }; } }
 function saveCap(c){ try { const s = loadSave(); s.cap = Math.max(s.cap || 1, c); localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (e) {} }
 function buildMenu(){
@@ -3441,12 +3755,12 @@ async function startFrom(c){
   }
   mode = 'end'; hudOn = false; renderHUD(); camOverride = null; player.inTruck = false; updateVM();
   document.exitPointerLock?.();
-  $('endStats').innerHTML = `🧟 Zumbis derrotados: ${killCount}<br>👥 No grupo: Miguel, Nicolas, Lorenzo R, Lorenzo L, Josias, Leo C, Pedro e a irmã dele<br>💰 Dinheiro que sobrou: R$ ${road.money}<br>💧 Pessoas curadas: ${S8.cured} + o Paciente Zero<br>🥪 Comida: ${inv.food} lanches • 🛏️ cobertores, travesseiros e laptops`;
+  $('endStats').innerHTML = `🧟 Zumbis derrotados: ${killCount}<br>👥 No grupo: Miguel, Nicolas, Lorenzo R, Lorenzo L, Josias, Leo C, Pedro e a irmã dele<br>💰 Dinheiro que sobrou: R$ ${road.money}<br>💧 Pessoas curadas: ${S8.cured} + o Paciente Zero + a Paciente Um<br>🥪 Comida: ${inv.food} lanches • 🛏️ cobertores, travesseiros e laptops`;
   $('endScreen').classList.remove('hidden');
 }
 buildMenu();
 setTime('class');
-if (location.search.includes('dbg')) window.__dbg = { player, st, pickups, npcs, zombies, truck, startFrom, deer, deerEv, road, S7, get mode(){ return mode; }, get phase(){ return phase; } };
+if (location.search.includes('dbg')) window.__dbg = { player, st, pickups, npcs, zombies, truck, startFrom, deer, deerEv, road, S7, S9, get mode(){ return mode; }, get phase(){ return phase; } };
 frame();
 </script>
 </body>
