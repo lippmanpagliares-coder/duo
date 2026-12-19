@@ -230,7 +230,10 @@
     <b>Clique esquerdo</b> jab · <b>clique direito</b> direto<br>
     <b>Espaço</b> (segurar) — defender. Gasta energia; se a energia acabar, a guarda quebra.<br>
     <b>Shift</b> — esquivar pro lado que você está andando<br>
-    <b>F</b> — com a barra amarela cheia: o golpe especial <b>Cruzado de Aço</b><br><br>
+    <b>F</b> — com a barra amarela cheia: o golpe especial. Cada braço direito tem o seu: Martelada, Soco Foguete, Metralhadora, Bigorna, Cano Giratório, Rajada Atômica...<br><br>
+    <b>FATALITY:</b> o golpe que derruba o robô pela 3ª vez acaba com ele! <b>Uppercut</b> arranca a cabeça, <b>gancho</b> arranca os braços, <b>jab/direto</b> parte no meio e o <b>especial</b> desmonta tudo.<br><br>
+    Quanto mais o robô apanha, mais ele se quebra: ombreira, antena e símbolo saem voando, o olho falha e sai faísca.<br>
+    Vencer um robô pela primeira vez te dá um <b>troféu</b>: uma peça arrancada dele, pra colocar no seu robô.<br><br>
     Cada peça muda o robô: braço de <b>marreta</b> bate forte mas é lento, braço <b>leve</b> é rápido, pernas de <b>mola</b> esquivam melhor... Os dois braços podem ser diferentes!<br>
     Acertar <b>enquanto o outro prepara o soco</b> é contra-golpe (+35%). Caiu? Aperte <b>Espaço</b> sem parar. Três quedas = nocaute técnico.
   </div>
@@ -445,7 +448,7 @@ ARENAS.forEach(a => { a.first = a.opps[0].gi; });
 // ======================================================================
 const SAVE_KEY = 'cruzadoDeAco_v2';
 const defBot = () => ({ head:'visor', torso:'padrao', armL:'padrao', armR:'padrao', legs:'padrao', pad:'redondas', symbol:'estrela', finish:'brilho', antena:false, exaust:false, a:'#c0392b', b:'#e8e8e8', m:'#2a2c31', eye:'#36d6ff' });
-const defSave = () => ({ money:200, up:{pow:0,spd:0,arm:0,bat:0}, name:'Cruzado', bot:defBot(), owned:[], beaten:0, wins:0, losses:0, kos:0 });
+const defSave = () => ({ money:200, up:{pow:0,spd:0,arm:0,bat:0}, name:'Cruzado', bot:defBot(), owned:[], trophies:[], beaten:0, wins:0, losses:0, kos:0 });
 let save;
 try {
   const raw = localStorage.getItem(SAVE_KEY);
@@ -469,7 +472,8 @@ try {
 } catch(e) { save = null; }
 save = Object.assign(defSave(), save || {});
 save.ver = 3;
-save.up = Object.assign({pow:0,spd:0,arm:0,bat:0}, save.up); save.bot = Object.assign(defBot(), save.bot); if (!Array.isArray(save.owned)) save.owned = [];
+save.up = Object.assign({pow:0,spd:0,arm:0,bat:0}, save.up); save.bot = Object.assign(defBot(), save.bot); if (!Array.isArray(save.owned)) save.owned = []; if (!Array.isArray(save.trophies)) save.trophies = [];
+for (const o of OPPS) if (o.gi < save.beaten && !save.trophies.includes(o.name)) save.trophies.push(o.name);   // troféus de quem já venceu antes
 const store = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch(e){} };
 if (localStorage.getItem(SAVE_KEY)) store();   // grava já convertido pra não converter de novo
 const owns = (cat, p) => !p.price || save.owned.includes(cat + ':' + p.id);
@@ -924,17 +928,19 @@ function buildRobot(cfg){
   const headIn = new THREE.Group(); head.add(headIn);
   if (cfg.junk) headIn.rotation.z = (ctx.rnd() - .5)*.3;
   buildHead(headIn, cfg.head, ctx);
-  if (cfg.antena) { add(headIn, C(.02,.02,.42,6), mJ, .17, .6, -.08); add(headIn, Sp(.05), ctx.mEye, .17, .82, -.08); }
-  if (cfg.exaust) for (const s of [1,-1]) { const e = add(torso, C(.07,.08,.55,10), mJ, s*.26, 1.18, -.6); e.rotation.x = -.25; add(torso, C(.09,.09,.06,10), mD, s*.26, 1.45, -.67); }
+  const brk = [];
+  if (cfg.antena) { const ag = new THREE.Group(); headIn.add(ag); add(ag, C(.02,.02,.42,6), mJ, .17, .6, -.08); add(ag, Sp(.05), ctx.mEye, .17, .82, -.08); brk.push({ o:ag, name:'A ANTENA', r:.05 }); }
+  if (cfg.exaust) for (const s of [1,-1]) { const eg = new THREE.Group(); torso.add(eg); brk.push({ o:eg, name:'O ESCAPAMENTO', r:.08 }); const e = add(eg, C(.07,.08,.55,10), mJ, s*.26, 1.18, -.6); e.rotation.x = -.25; add(eg, C(.09,.09,.06,10), mD, s*.26, 1.45, -.67); }
   if (cfg.symbol && cfg.symbol !== 'nenhum') {
     const sm = new THREE.Mesh(new THREE.PlaneGeometry(T.sym[3], T.sym[3]), STD({ map:symbolTex(cfg.symbol, cfg.symbol === 'atomo' ? (cfg.glow || cfg.b) : cfg.b), transparent:true, alphaTest:.3, roughness:.5, metalness:.3, emissive:cfg.symbol === 'atomo' ? new THREE.Color(cfg.glow || '#000') : new THREE.Color(0), emissiveMap:cfg.symbol === 'atomo' ? symbolTex('atomo', '#ffffff') : null, emissiveIntensity:1.5 }));
-    sm.position.set(T.sym[0], T.sym[1], T.sym[2]); torso.add(sm);
+    sm.position.set(T.sym[0], T.sym[1], T.sym[2]); torso.add(sm); brk.push({ o:sm, name:'O SÍMBOLO', r:.03 });
   }
   const arms = [];
   for (const s of [1,-1]) {
     const sh = new THREE.Group(); sh.rotation.order = 'YXZ'; sh.position.set(s*T.sx, 1.0, 0); torso.add(sh);
     const pad = s > 0 ? (cfg.padL || cfg.pad) : (cfg.padR || cfg.pad);
-    arms.push(buildArm(sh, s, s > 0 ? cfg.armL : cfg.armR, pad, ctx));
+    const A = buildArm(sh, s, s > 0 ? cfg.armL : cfg.armR, pad, ctx); arms.push(A);
+    if (A.padG) brk.unshift({ o:A.padG, name:'A OMBREIRA', r:.15 });
   }
   const legs = [];
   for (const s of [1,-1]) legs.push(buildLeg(pelvis, s, cfg.legs, ctx));
@@ -946,7 +952,7 @@ function buildRobot(cfg){
     const aura = new THREE.Mesh(new THREE.SphereGeometry(.55, 20, 14), new THREE.MeshBasicMaterial({ color:new THREE.Color(cfg.glow), transparent:true, opacity:.18, blending:THREE.AdditiveBlending, depthWrite:false }));
     aura.position.set(0, .8, .45); aura.scale.set(1.2, 1, .5); torso.add(aura);
   }
-  return { root, body, pelvis, torso, head, arms, legs, flashMats, core:T.core, coreBase:T.core.material.emissiveIntensity, mGlow:ctx.mGlow, glow:cfg.glow, light, junk:!!cfg.junk };
+  return { brk, headIn, mEye:ctx.mEye, root, body, pelvis, torso, head, arms, legs, flashMats, core:T.core, coreBase:T.core.material.emissiveIntensity, mGlow:ctx.mGlow, glow:cfg.glow, light, junk:!!cfg.junk };
 }
 const TORSO = {
   padrao(t, c){ const { bk, add, B, RB, C, mJ, mB, mD } = c, mA = c.main('torso');
@@ -1069,12 +1075,13 @@ function buildHead(h, type, c){
 }
 function buildArm(sh, s, type, pad, c){
   const { bk, add, B, RB, C, Sp, Co, mJ, mB, mD } = c, mA = c.main(s > 0 ? 'armL' : 'armR');
-  // ombreira
-  if (pad === 'redondas') { const p = add(sh, Sp(.28*bk), mB, s*.06, .04, 0); p.scale.set(1, .78, 1.05); }
-  else if (pad === 'blocos') { const p = add(sh, RB(.5*bk,.3,.56*bk,.06), mB, s*.08, .12, 0); p.rotation.z = -s*.2; }
-  else if (pad === 'espinhos') { const p = add(sh, Sp(.26*bk), mB, s*.06, .04, 0); p.scale.set(1,.8,1); for (const [x,y,z] of [[.12,.24,0],[.22,.1,.12],[.22,.1,-.12]]) { const k = add(sh, Co(.06,.26,8), mD, s*x, y, z); k.rotation.z = -s*.7; } }
-  else if (pad === 'escudo') { add(sh, Sp(.2), mJ); const p = add(sh, RB(.12,.62,.66,.04), mB, s*.3, 0, 0); p.rotation.z = -s*.25; add(sh, RB(.13,.5,.08,.02), mD, s*.31, 0, .2).rotation.z = -s*.25; }
-  else add(sh, Sp(.17), mJ);
+  // ombreira (num grupo próprio, pra poder voar longe quando o robô apanha muito)
+  add(sh, Sp(.17), mJ);
+  const pg = (pad && pad !== 'nenhuma') ? new THREE.Group() : null; if (pg) sh.add(pg);
+  if (pad === 'redondas') { const p = add(pg, Sp(.28*bk), mB, s*.06, .04, 0); p.scale.set(1, .78, 1.05); }
+  else if (pad === 'blocos') { const p = add(pg, RB(.5*bk,.3,.56*bk,.06), mB, s*.08, .12, 0); p.rotation.z = -s*.2; }
+  else if (pad === 'espinhos') { const p = add(pg, Sp(.26*bk), mB, s*.06, .04, 0); p.scale.set(1,.8,1); for (const [x,y,z] of [[.12,.24,0],[.22,.1,.12],[.22,.1,-.12]]) { const k = add(pg, Co(.06,.26,8), mD, s*x, y, z); k.rotation.z = -s*.7; } }
+  else if (pad === 'escudo') { const p = add(pg, RB(.12,.62,.66,.04), mB, s*.3, 0, 0); p.rotation.z = -s*.25; add(pg, RB(.13,.5,.08,.02), mD, s*.31, 0, .2).rotation.z = -s*.25; }
   // braço
   if (type === 'leve') { add(sh, C(.08,.08,.62,10), mJ, 0, -.32, 0); add(sh, RB(.2,.22,.2,.04), mA, 0, -.16, 0); }
   else if (type === 'pesado' || type === 'marreta') { add(sh, RB(.36,.6,.36,.06), mA, 0, -.32, 0); add(sh, B(.38,.06,.38), mD, 0, -.5, 0); }
@@ -1091,7 +1098,7 @@ function buildArm(sh, s, type, pad, c){
   else if (type === 'sucata') { add(el, C(.13,.15,.55,10), mA, 0, -.28, 0); add(el, C(.16,.16,.07,10), c.mTape, 0, -.18, 0); add(fist, B(.38,.36,.4), mB); for (const [x,z] of [[.12,.21],[-.12,.21],[.12,-.21],[-.12,-.21]]) add(fist, Sp(.03), mJ, x, .1, z); add(fist, B(.4,.08,.42), mD, 0, -.18, 0); }
   else if (type === 'atomico') { add(el, RB(.38*bk,.54,.4*bk,.07), mA, 0, -.28, 0); add(el, B(.03,.4,.03), c.mGlow, 0, -.28, .21*bk); add(el, B(.03,.4,.03), c.mGlow, s*.2*bk, -.28, 0); add(fist, RB(.46*bk,.42,.48*bk,.08), mB); add(fist, RB(.48*bk,.1,.5*bk,.03), c.mGlow, 0, -.21, 0); }
   else { add(el, RB(.34*bk,.52,.36*bk,.06), mA, 0, -.28, 0); add(el, B(.38*bk,.08,.4*bk), mD, 0, -.1, 0); add(fist, RB(.42*bk,.38,.44*bk,.07), mB); add(fist, RB(.44*bk,.09,.46*bk,.02), mD, 0, -.19, 0); }
-  return { sh, el, fist, s, type };
+  return { sh, el, fist, s, type, padG:pg };
 }
 function buildLeg(pelvis, s, type, c){
   const { bk, add, B, RB, C, Sp, mJ, mB, mD } = c, mA = c.main('legs');
@@ -1205,6 +1212,20 @@ const PUNCH = {
   upper:  { kind:'upper',  arm:-1, wind:.30, act:.12, rec:.34, dmg:16, cost:13, reach:1.9,  blockMul:.3,  stun:.55, kb:2.0 },
   special:{ kind:'special',arm:1,  wind:.55, act:.14, rec:.5,  dmg:30, cost:0,  reach:2.5,  blockMul:.5,  stun:1.1, kb:5.0 },
 };
+// golpe especial de cada braço direito
+const SPECIALS = {
+  padrao:  { name:'CRUZADO DE AÇO', desc:'um direto muito forte', col:'#ffd65a' },
+  leve:    { name:'METRALHADORA', desc:'5 socos rápidos seguidos', col:'#7ee8ff', multi:5, dmg:8, wind:.28, act:.7, rec:.35, stun:.3, kb:.9, blockMul:.3 },
+  pesado:  { name:'BIGORNA', desc:'a pancada mais forte do jogo', col:'#ffb347', dmg:40, wind:.8, act:.16, rec:.6, kb:7.5, stun:1.5,
+             pose:{ w:{ x:.9, y:.9, z:.2, e:-1.9 }, h:{ x:-1.7, y:-.25, z:0, e:0 } } },
+  marreta: { name:'MARTELADA', desc:'martela o chão: acerta até de lado', col:'#ff9a3a', dmg:34, wind:.7, act:.17, rec:.6, reach:3.3, omni:true, blockMul:.75, stun:1.6, kb:3, quake:true,
+             pose:{ w:{ x:-3.0, y:0, z:.25, e:-.5 }, h:{ x:-.9, y:0, z:0, e:-.1 } } },
+  pistao:  { name:'SOCO FOGUETE', desc:'o punho voa longe', col:'#ff7a2a', dmg:30, wind:.45, act:.22, rec:.55, reach:4.8, kb:6.5, rocket:true },
+  sucata:  { name:'CANO GIRATÓRIO', desc:'gira e acerta em volta', col:'#e0c070', dmg:28, wind:.3, act:.42, rec:.4, reach:2.9, omni:true, spin:true, kb:4.5,
+             pose:{ w:{ x:-.6, y:.4, z:-.9, e:-.4 }, h:{ x:-1.5, y:.2, z:-1.1, e:0 } } },
+  atomico: { name:'RAJADA ATÔMICA', desc:'um raio verde que vai longe', col:'#5aff8a', dmg:34, wind:.6, act:.28, rec:.5, reach:6.5, blockMul:.6, kb:6, beam:true },
+};
+const specOf = (type) => Object.assign({}, PUNCH.special, SPECIALS[type] || SPECIALS.padrao);
 const mixP = (a,b,k) => ({ x:lerp(a.x,b.x,k), y:lerp(a.y,b.y,k), z:lerp(a.z,b.z,k), e:lerp(a.e,b.e,k) });
 function setArm(A, p, k){
   A.sh.rotation.x = lerp(A.sh.rotation.x, p.x, k); A.sh.rotation.y = lerp(A.sh.rotation.y, p.y*A.s, k);
@@ -1251,6 +1272,10 @@ const sfx = {
   part(){ if (!AC) return; noise(.12,'bandpass',2500,3,.3); tone(300,.1,'square',.05); tone(450,.08,'square',.04,.07); },
   charge(){ if (!AC) return; tone(200,.5,'sawtooth',.08,0,900); },
   horn(){ if (!AC) return; tone(330,.5,'sawtooth',.08); tone(415,.5,'sawtooth',.06); },
+  clank(){ if (!AC) return; tone(rand(700,1300),.22,'square',.04); noise(.07,'highpass',2600,1,.14); },
+  boom(){ if (!AC) return; noise(1.2,'lowpass',260,1,1); tone(48,1.1,'sine',.8,0,22); noise(.4,'highpass',2000,1,.35); },
+  rip(){ if (!AC) return; noise(.5,'bandpass',1800,2,.5); tone(220,.5,'sawtooth',.1,0,60); tone(1400,.35,'square',.05,0,300); },
+  beam(){ if (!AC) return; tone(140,.7,'sawtooth',.14,0,520); tone(900,.6,'sine',.08,0,1800); noise(.6,'bandpass',3000,2,.25); },
 };
 
 // ======================================================================
@@ -1282,6 +1307,76 @@ function updateParts(dt){
     if (p.life <= 0) { scene.remove(p.m); parts.splice(i,1); continue; }
     p.vy -= p.g*dt; p.m.position.x += p.vx*dt; p.m.position.y += p.vy*dt; p.m.position.z += p.vz*dt;
     const k = p.life/p.max; p.m.scale.setScalar(p.smoke ? 1 + (1-k)*3 : k*1.4 + .2); }
+  updateWreck(dt); updateFx(dt);
+}
+
+// ---------- peças soltas (voam, quicam e ficam caídas no ringue) ----------
+const wreck = [];
+const debrisG = new THREE.BoxGeometry(1, 1, 1);
+function detach(o, vx, vy, vz, spin = 8, r = .1, sparky = false){
+  if (!o || !o.parent) return;
+  scene.attach(o);
+  wreck.push({ o, v:new THREE.Vector3(vx, vy, vz), w:new THREE.Vector3(rand(-spin, spin), rand(-spin, spin), rand(-spin, spin)), r, sparky:sparky ? 2.5 : 0, rest:false });
+  while (wreck.length > 90) { const w = wreck.shift(); scene.remove(w.o); }
+}
+function debris(pos, n, mats, dirX = 0, dirZ = 0, power = 1){
+  for (let i=0;i<n;i++){
+    const s = rand(.05, .16), m = new THREE.Mesh(debrisG, mats[(Math.random()*mats.length)|0]); m.scale.set(s, s*rand(.3, 1), s*rand(.5, 1.4)); m.castShadow = true;
+    m.position.copy(pos); scene.add(m);
+    wreck.push({ o:m, v:new THREE.Vector3(dirX*power*rand(2,5) + rand(-2.5,2.5), rand(2.5,6)*power, dirZ*power*rand(2,5) + rand(-2.5,2.5)), w:new THREE.Vector3(rand(-14,14), rand(-14,14), rand(-14,14)), r:s*.3, sparky:0, rest:false, deb:true });
+  }
+  while (wreck.length > 90) { const w = wreck.shift(); scene.remove(w.o); }
+}
+function updateWreck(dt){
+  for (const w of wreck) {
+    if (w.rest) continue;
+    w.v.y -= 15*dt; w.o.position.addScaledVector(w.v, dt);
+    w.o.rotation.x += w.w.x*dt; w.o.rotation.y += w.w.y*dt; w.o.rotation.z += w.w.z*dt;
+    const inRing = Math.abs(w.o.position.x) < RING && Math.abs(w.o.position.z) < RING;
+    const floor = (inRing ? 0 : -1.2) + w.r;
+    if (w.o.position.y < floor) {
+      w.o.position.y = floor; w.v.y *= -.32; w.v.x *= .55; w.v.z *= .55; w.w.multiplyScalar(.5);
+      if (Math.abs(w.v.y) > 2 && !w.deb) { sfx.clank(); spawnSparks(w.o.position, 4, 'orange', .5); }
+      if (Math.abs(w.v.y) < .6 && w.v.length() < 1) { w.rest = true; w.o.position.y = floor; }
+    }
+    if (w.sparky > 0) { w.sparky -= dt; if (Math.random() < dt*25) spawnSparks(w.o.getWorldPosition(tmpW2), 2, 'orange', .6); }
+  }
+}
+const tmpW2 = new THREE.Vector3();
+function clearWreck(){ for (const w of wreck) { scene.remove(w.o); if (w.deb) continue; w.o.traverse(x => { if (x.geometry && x.geometry !== debrisG) x.geometry.dispose(); }); } wreck.length = 0; for (const f of fxList) scene.remove(f.m); fxList.length = 0; }
+
+// ---------- efeitos (onda de choque da martelada, raio atômico) ----------
+const fxList = [];
+const ringFxG = new THREE.RingGeometry(.7, 1, 40); ringFxG.rotateX(-Math.PI/2);
+function shockRing(pos, color){
+  const m = new THREE.Mesh(ringFxG, new THREE.MeshBasicMaterial({ color, transparent:true, opacity:.9, blending:THREE.AdditiveBlending, depthWrite:false, side:THREE.DoubleSide }));
+  m.position.set(pos.x, .08, pos.z); scene.add(m); fxList.push({ m, t:0, max:.6, grow:6 });
+}
+function updateFx(dt){
+  for (let i=fxList.length-1;i>=0;i--){ const f = fxList[i]; f.t += dt;
+    if (f.t >= f.max) { scene.remove(f.m); f.m.material.dispose(); fxList.splice(i,1); continue; }
+    const k = f.t/f.max; f.m.scale.setScalar(.3 + k*f.grow); f.m.material.opacity = .9*(1 - k); }
+}
+
+// ---------- robô se quebrando durante a luta ----------
+const DIRT = new THREE.Color(0x3a2a1c);
+function damageRobot(d, a, dmg){
+  d.dmgTaken = (d.dmgTaken || 0) + dmg;
+  const stage = Math.floor(d.dmgTaken/(d.maxHp*.26));
+  while ((d.broke || 0) < stage) {
+    d.broke = (d.broke || 0) + 1;
+    const rb = d.rb, hp = headPos(d), dx = d.x - a.x, dz = d.z - a.z, l = Math.hypot(dx, dz) || 1;
+    const piece = rb.brk.find(b => b.o.parent && b.o.parent !== scene);
+    if (piece) {
+      detach(piece.o, dx/l*rand(3,5) + rand(-1.5,1.5), rand(4,7), dz/l*rand(3,5) + rand(-1.5,1.5), 10, piece.r, true);
+      pop(hp.clone().add(new THREE.Vector3(0, .5, 0)), 'SOLTOU ' + piece.name + '!', '#ff9a3a');
+    }
+    debris(hp.clone().setY(hp.y - .6), 4 + d.broke, rb.flashMats.slice(0, 3).concat([rb.flashMats[rb.flashMats.length - 1]]), dx/l, dz/l, .8);
+    spawnSparks(hp, 20, 'orange', 1.3); sfx.part(); sfx.clank();
+    // amassa e suja um pouco o robô
+    for (const m of rb.flashMats) m.color.lerp(DIRT, .1);
+    rb.headIn.rotation.z += (Math.random() < .5 ? -1 : 1)*.06;
+  }
 }
 
 // ======================================================================
@@ -1309,15 +1404,16 @@ function makeFighter(cfg, st, isPlayer){
     move:st.move || 1, spGain:st.spGain || 1, dodgeK:st.dodge || 0, armMul:st.armMul || [1,1], armSpd:st.armSpd || [1,1],
     sp:0, state:'idle', punch:null, pt:0, hitDone:false, whoosh:false, stunT:0, dodgeT:0, dodgeDir:0, kbx:0, kbz:0, react:0, flash:0,
     knock:0, walk:0, moveAmt:0, fall:0, time:Math.random()*5, buffer:null, lastAlt:0, combo:0, comboT:0, punchAmt:0, punchSide:1, curPose:null, restT:0,
-    st:{ thrown:0, landed:0, dmg:0, blocked:0 }, ai:null };
+    st:{ thrown:0, landed:0, dmg:0, blocked:0 }, ai:null, specP:specOf(cfg.armR), dmgTaken:0, broke:0, fatal:null, hitN:0 };
 }
 function canAct(f){ return f.state === 'idle' || f.state === 'block'; }
 const punchSpd = (f) => f.spd*(f.punch ? f.armSpd[f.punch.arm] : 1)*(f.punch && f.punch.weak ? .75 : 1);
 function startPunch(f, kind){
   if (f.state === 'punch') { if (f.isPlayer && f.pt > f.punch.P.wind/punchSpd(f)) f.buffer = kind; return; }
   if (!canAct(f)) return;
-  const P = PUNCH[kind];
-  if (kind === 'special') { if (f.sp < 100) return; f.sp = 0; sfx.charge(); pop(headPos(f), f.rb.glow ? 'SOCO ATÔMICO!' : 'CRUZADO DE AÇO!', f.rb.glow ? '#5aff8a' : '#ffd65a'); f.rb.core.material.emissiveIntensity = 9; }
+  const P = kind === 'special' ? f.specP : PUNCH[kind];
+  if (kind === 'special') { if (f.sp < 100) return; f.sp = 0; sfx.charge(); if (P.beam) sfx.beam(); pop(headPos(f), P.name + '!', P.col); f.rb.core.material.emissiveIntensity = 9; }
+  f.hitN = 0;
   let arm = P.arm; if (arm === -1) { arm = f.lastAlt; f.lastAlt = 1 - f.lastAlt; }
   f.state = 'punch'; f.punch = { P, kind, arm, weak:f.en < P.cost, seen:false }; f.pt = 0; f.hitDone = false; f.whoosh = false;
   f.en = Math.max(0, f.en - P.cost); f.st.thrown++;
@@ -1335,7 +1431,7 @@ function resolveHit(a, d){
   const dx = d.x - a.x, dz = d.z - a.z, dist = Math.hypot(dx, dz) || .001;
   const dot = (dx*Math.sin(a.yaw) + dz*Math.cos(a.yaw))/dist;
   if (d.state === 'down' || d.state === 'ko' || d.state === 'rise') return;
-  if (dist > P.reach*Math.max(1, d.rb.root.scale.x*.5+.5) || dot < .55) return;
+  if (dist > P.reach*Math.max(1, d.rb.root.scale.x*.5+.5) || (dot < .55 && !P.omni)) return;
   const hp = headPos(d); hp.y -= .15;
   if (d.state === 'dodge' && d.dodgeT > .06) { pop(hp, 'ESQUIVOU!', '#7ee8ff'); d.sp = Math.min(100, d.sp + 8); return; }
   const hitP = a.rb.arms[a.punch.arm].fist.getWorldPosition(new THREE.Vector3()).lerp(hp, .5);
@@ -1354,7 +1450,8 @@ function resolveHit(a, d){
   }
   const counter = d.state === 'punch' && d.pt < d.punch.P.wind/punchSpd(d);
   if (counter) dmg *= 1.35;
-  d.hp = Math.max(0, d.hp - dmg); d.react = 1; d.flash = 1;
+  d.hp = Math.max(0, d.hp - dmg); d.react = 1; d.flash = 1; d.lastHit = P.kind === 'special' ? 'special' : P.kind;
+  damageRobot(d, a, dmg);
   a.st.landed++; a.st.dmg += dmg; a.combo++; a.comboT = 1.1;
   a.sp = Math.min(100, a.sp + dmg*1.6*a.spGain); d.sp = Math.min(100, d.sp + dmg*.6*d.spGain);
   d.kbx += nx*P.kb; d.kbz += nz*P.kb;
@@ -1363,7 +1460,8 @@ function resolveHit(a, d){
     if (d.ai) d.ai.blockT = rand(.5, .9);
   } else if (d.state === 'punch' || d.state === 'block' || d.state === 'idle') { stopPunch(d); d.state = 'stun'; d.stunT = P.stun*(counter ? 1.6 : 1); }
   else if (d.state === 'stun') d.stunT = Math.max(d.stunT, P.stun*.5);
-  spawnSparks(hitP, 10 + Math.round(dmg), atomic ? 'green' : 'orange'); sfx.hit(dmg); if (atomic) sfx.zap(); shake(Math.min(.7, dmg/30));
+  const green = atomic || P.beam;
+  spawnSparks(hitP, 10 + Math.round(dmg), green ? 'green' : 'orange'); sfx.hit(dmg); if (atomic) sfx.zap(); shake(Math.min(.7, dmg/30));
   excite = Math.min(1, excite + dmg/40);
   pop(hp, (counter ? 'CONTRA! ' : '') + '-' + Math.round(dmg), atomic ? '#5aff8a' : counter ? '#ff9a3a' : (dmg > 14 ? '#ffd65a' : '#fff'));
   if (a.isPlayer && a.combo >= 3) showCombo(a.combo);
@@ -1400,12 +1498,22 @@ function updFighter(f, o, dt, inp){
   if (f.state === 'punch') {
     const P = f.punch.P, sp = punchSpd(f);
     f.pt += dt; const w = P.wind/sp, a = P.act/sp, r = P.rec/sp;
-    const D = PP[P.kind]; let pose, amt;
+    const D = P.pose || PP[P.kind]; let pose, amt;
     if (f.pt < w) { const k = easeOut(f.pt/w); pose = mixP(POSE.guard, D.w, k); amt = -.4*k; }
-    else if (f.pt < w + a) { const k = (f.pt - w)/a; pose = mixP(D.w, D.h, easeOut(k)); amt = -.4 + 1.4*k; if (!f.whoosh) { f.whoosh = true; sfx.whoosh(); } }
-    else { const k = Math.min(1, (f.pt - w - a)/r); pose = mixP(D.h, POSE.guard, easeInOut(k)); amt = 1 - k; }
+    else if (f.pt < w + a) {
+      const k = (f.pt - w)/a;
+      if (P.multi) { const q = (k*P.multi) % 1; f.punch.arm = Math.floor(k*P.multi) % 2; pose = mixP(PP.jab.w, PP.jab.h, Math.sin(q*Math.PI)); amt = Math.sin(q*Math.PI); if (q < .2 && f.lastWh !== Math.floor(k*P.multi)) { f.lastWh = Math.floor(k*P.multi); sfx.whoosh(); } }
+      else { pose = mixP(D.w, D.h, easeOut(k)); amt = -.4 + 1.4*k; }
+      if (!f.whoosh) { f.whoosh = true; sfx.whoosh(); }
+    }
+    else { const k = Math.min(1, (f.pt - w - a)/r); pose = mixP(P.multi ? PP.jab.h : D.h, POSE.guard, easeInOut(k)); amt = 1 - k; }
     f.curPose = pose; f.punchAmt = amt; f.punchSide = f.rb.arms[f.punch.arm].s;
-    if (!f.hitDone && f.pt >= w + a*.55) { f.hitDone = true; resolveHit(f, o); }
+    if (P.multi) { while (f.punch && f.state === 'punch' && f.hitN < P.multi && f.pt >= w + a*(f.hitN + .5)/P.multi) { f.hitN++; resolveHit(f, o); } }
+    else if (!f.hitDone && f.pt >= w + a*.55) {
+      f.hitDone = true;
+      if (P.quake) { const fp = f.rb.arms[f.punch.arm].fist.getWorldPosition(new THREE.Vector3()); shockRing(fp, 0xffa040); shockRing(fp, 0xffffff); shake(.6); sfx.fall(); for (let i=0;i<6;i++) spawnSmoke(fp.clone().add(new THREE.Vector3(rand(-1,1), 0, rand(-1,1)))); spawnSparks(fp, 25, 'orange', 1.2); }
+      resolveHit(f, o);
+    }
     if (f.state === 'punch' && f.pt >= w + a + r) {
       f.state = 'idle'; const b = f.buffer; stopPunch(f, true);
       if (b) startPunch(f, b);
@@ -1425,7 +1533,9 @@ function animFighter(f, dt){
   const down = f.state === 'down' || f.state === 'ko';
   f.fall = down ? Math.min(1, f.fall + dt*2.4) : Math.max(0, f.fall - dt*1.4);
   const fe = down ? f.fall*f.fall : easeInOut(f.fall);
-  rb.root.rotation.x = -1.5*fe; rb.root.position.y = (f.baseY || 0) + .62*fe*rb.root.scale.y;
+  if (f.fatal && f.fatal.standing) { rb.root.rotation.x = 0; rb.root.position.y = f.baseY || 0; }
+  else { rb.root.rotation.x = -1.5*fe; rb.root.position.y = (f.baseY || 0) + .62*fe*rb.root.scale.y; }
+  if (f.fatal) { animFatal(f, dt); return; }
   const kSm = 1 - Math.exp(-dt*18);
   for (let i=0;i<2;i++){
     const A = rb.arms[i];
@@ -1455,6 +1565,32 @@ function animFighter(f, dt){
     if (rb.light && Math.random() < dt*14) { rb.torso.getWorldPosition(tmpW); tmpW.x += rand(-.8,.8); tmpW.y += rand(0, 1.4); tmpW.z += rand(-.8,.8); spawnMote(tmpW); }
   }
   if (rb.junk && !down && Math.random() < dt*.7) { rb.arms[(Math.random()*2)|0].el.getWorldPosition(tmpW); spawnSparks(tmpW, 3, 'orange', .5); }
+  // estragos: olho falhando, faísca saindo do peito
+  if (f.broke >= 2) rb.mEye.emissiveIntensity = Math.random() < (f.broke >= 4 ? .14 : .06) ? .15 : 2.6;
+  if (f.broke >= 3 && !down && Math.random() < dt*(f.broke*.8)) { rb.torso.getWorldPosition(tmpW); tmpW.y += rand(.4, 1.1); tmpW.x += rand(-.5,.5); spawnSparks(tmpW, 3, 'orange', .6); }
+  if (f.broke >= 4 && Math.random() < dt*2) spawnSmoke(headPos(f, tmpW).setY(tmpW.y - .5));
+  // especiais: soco foguete, cano giratório, raio atômico
+  const P = f.state === 'punch' && f.punch ? f.punch.P : null;
+  for (const A of rb.arms) {
+    const ext = P && P.rocket && f.punch.arm === rb.arms.indexOf(A) ? Math.max(0, f.punchAmt)*2.8 : 0;
+    A.fist.position.y = -.68 - ext;
+    if (ext > .4 && Math.random() < .8) { A.fist.getWorldPosition(tmpW); spawnSparks(tmpW, 2, 'orange', .4); if (Math.random() < .3) spawnSmoke(tmpW); }
+  }
+  if (P && P.spin) {
+    const w = P.wind/punchSpd(f), a = P.act/punchSpd(f);
+    const k = f.pt < w ? -.5*easeOut(f.pt/w) : f.pt < w + a ? -.5 + (Math.PI*2 + .5)*easeInOut((f.pt - w)/a) : 0;
+    rb.torso.rotation.y = k;
+  }
+  if (P && P.beam) {
+    const w = P.wind/punchSpd(f), a = P.act/punchSpd(f);
+    if (!f.beam) { const g = new THREE.CylinderGeometry(.16, .16, 1, 12, 1, true); g.rotateX(Math.PI/2); g.translate(0, 0, .5);
+      f.beam = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color:0x7affa0, transparent:true, opacity:0, blending:THREE.AdditiveBlending, depthWrite:false })); scene.add(f.beam); }
+    const on = f.pt > w*.9 && f.pt < w + a*2.2;
+    f.beam.visible = on;
+    if (on) { const A = rb.arms[f.punch.arm]; A.fist.getWorldPosition(tmpW); f.beam.position.copy(tmpW); f.beam.rotation.set(0, f.yaw, 0);
+      f.beam.scale.set(1 + Math.sin(f.time*60)*.25, 1 + Math.sin(f.time*60)*.25, P.reach); f.beam.material.opacity = .8;
+      if (Math.random() < .9) { const t = Math.random()*P.reach; tmpW.x += Math.sin(f.yaw)*t; tmpW.z += Math.cos(f.yaw)*t; spawnSparks(tmpW, 2, 'green', .4); } }
+  } else if (f.beam) f.beam.visible = false;
 }
 
 // ======================================================================
@@ -1520,9 +1656,58 @@ function knockdown(d){
   stopPunch(d); stopPunch(o); if (o.state !== 'win') o.state = 'idle';
   d.state = 'down'; d.knock++; F.state = 'down'; F.downF = d; F.count = 0; F.countT = -.6; F.mash = 0; F.getting = false;
   F.tko = d.knock >= 3;
+  if (F.tko) { F.countT = -.4; doFatality(d, fatalKind(d)); }
   F.getUpAt = d.knock === 1 ? randInt(3, 6) : randInt(6, 9);
   big(F.tko ? 'NOCAUTE!' : 'KNOCKDOWN!', '#ffd65a'); sfx.fall(); shake(.8); excite = 1; sfx.cheer(); slowT = .6;
   if (d.isPlayer && !F.tko) $('mash').classList.remove('hidden');
+}
+// ---------- fatalities: o golpe final quebra o robô ----------
+// uppercut arranca a cabeça · gancho arranca os braços · jab/direto parte no meio · especial desmonta tudo
+const FATAL_TXT = { cabeca:'CABEÇA ARRANCADA!', bracos:'ARRANCOU OS BRAÇOS!', meio:'PARTIU NO MEIO!', desmontado:'DESMONTADO!' };
+function fatalKind(d){
+  if (d.rb.glow === '#39ff6a' && !d.isPlayer) return 'desmontado';
+  return { upper:'cabeca', gancho:'bracos', jab:'meio', direto:'meio', special:'desmontado' }[d.lastHit] || ['cabeca','bracos','meio','desmontado'][(Math.random()*4)|0];
+}
+function doFatality(d, kind){
+  if (d.fatal) return;
+  const rb = d.rb, w = d === F.p ? F.e : F.p;
+  let nx = d.x - w.x, nz = d.z - w.z; const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l;
+  const sx = -nz, sz = nx;   // lado
+  const standing = d.fall < .3;
+  const anchors = [];
+  const mats = rb.flashMats.concat([]);
+  const atomic = rb.glow === '#39ff6a';
+  d.fatal = { kind, t:0, standing, anchors, atomic };
+  if (kind === 'cabeca') {
+    anchors.push([rb.torso, new THREE.Vector3(0, 1.3, 0)]);
+    detach(rb.head, nx*4.5 + rand(-1,1), 10, nz*4.5 + rand(-1,1), 13, .3, true);
+  } else if (kind === 'bracos') {
+    rb.arms.forEach((A, i) => { anchors.push([rb.torso, A.sh.position.clone()]); const s = i ? -1 : 1; detach(A.sh, sx*s*5 + nx*2, 7 + rand(0,2), sz*s*5 + nz*2, 11, .3, true); });
+  } else if (kind === 'meio') {
+    anchors.push([rb.pelvis, new THREE.Vector3(0, .15, 0)]);
+    detach(rb.torso, nx*5, 7.5, nz*5, 5, .6, true);
+  } else {
+    anchors.push([rb.pelvis, new THREE.Vector3(0, .15, 0)]);
+    detach(rb.head, nx*3 + rand(-2,2), 11, nz*3 + rand(-2,2), 14, .3, true);
+    rb.arms.forEach((A, i) => { const s = i ? -1 : 1; detach(A.sh, sx*s*6 + rand(-1,1), 8, sz*s*6 + rand(-1,1), 12, .3, true); });
+    detach(rb.torso, nx*4, 6, nz*4, 7, .6, true);
+    rb.legs.forEach((L, i) => { const s = i ? -1 : 1; detach(L.hip, sx*s*3 + nx*2, 5, sz*s*3 + nz*2, 9, .2, true); });
+    const c = rb.pelvis.getWorldPosition(new THREE.Vector3()); c.y += .6;
+    spawnSparks(c, 60, atomic ? 'green' : 'orange', 2); for (let i=0;i<10;i++) spawnSmoke(c.clone().add(new THREE.Vector3(rand(-1,1), rand(0,1.5), rand(-1,1))));
+    shockRing(c, atomic ? 0x5aff8a : 0xffa040); sfx.boom(); flash(.9, atomic ? '#5aff8a' : '#ffd0a0');
+  }
+  const c = headPos(d); c.y -= .5;
+  debris(c, 12, mats, nx, nz, 1.2);
+  spawnSparks(c, 40, atomic ? 'green' : 'orange', 1.6);
+  sfx.rip(); sfx.hit(30); shake(1); slowT = 1.3; excite = 1; sfx.cheer();
+  setTimeout(() => { if (F && d.fatal) big(FATAL_TXT[kind], '#ff5a3a'); }, 350);
+}
+function animFatal(f, dt){
+  const ft = f.fatal; ft.t += dt;
+  if (ft.standing && ft.t > 1.5) { ft.standing = false; f.fall = 0; }
+  if (ft.t < 3) for (const [obj, v] of ft.anchors) {
+    if (Math.random() < dt*30) { tmpW.copy(v); obj.localToWorld(tmpW); spawnSparks(tmpW, 2, ft.atomic ? 'green' : 'orange', .7); if (Math.random() < .25) spawnSmoke(tmpW); }
+  }
 }
 function getUp(d){
   F.getting = true; F.getT = 0; d.state = 'rise';
@@ -1533,7 +1718,7 @@ function finish(winner, how){
   const loser = winner === F.p ? F.e : F.p;
   F.state = 'end'; F.winner = winner; F.how = how; F.endT = 4.2;
   stopPunch(winner); winner.state = 'win'; if (loser.state !== 'down' && loser.state !== 'ko') { stopPunch(loser); loser.state = 'stun'; loser.stunT = 99; }
-  if (how === 'KO') { loser.state = 'ko'; big('K.O.!', '#ff6a5a'); }
+  if (how === 'KO') { loser.state = 'ko'; big('K.O.!', '#ff6a5a'); doFatality(loser, Math.random() < .5 ? 'cabeca' : 'desmontado'); }
   else if (how === 'TKO') big('NOCAUTE TÉCNICO!', '#ff6a5a');
   else big(winner.isPlayer ? 'VOCÊ VENCEU!' : 'VOCÊ PERDEU', winner.isPlayer ? '#ffd65a' : '#ff6a5a');
   sfx.bell(); sfx.cheer(); excite = 1; $('mash').classList.add('hidden');
@@ -1572,8 +1757,8 @@ function updateFight(dt){
     } else {
       F.countT += dt;
       if (F.countT >= 1) {
-        F.countT = 0; F.count++; big(String(F.count)); sfx.tick();
-        if (F.tko && F.count >= 3) finish(o, 'TKO');
+        F.countT = 0; F.count++; if (!F.tko) { big(String(F.count)); sfx.tick(); }
+        if (F.tko && F.count >= 2) finish(o, 'TKO');
         else if (F.count >= 10) finish(o, 'KO');
         else if (!d.isPlayer && !F.tko && F.count >= F.getUpAt) getUp(d);
       }
@@ -1611,7 +1796,7 @@ function updateHUD(){
   }
   $('rnd').textContent = 'ROUND ' + F.round; $('time').textContent = Math.ceil(F.time);
   $('spFill').style.width = p.sp + '%'; $('spWrap').classList.toggle('full', p.sp >= 100);
-  $('spTxt').textContent = p.sp >= 100 ? '★ APERTE F — CRUZADO DE AÇO ★' : '★ CRUZADO DE AÇO';
+  $('spTxt').textContent = p.sp >= 100 ? '★ APERTE F — ' + p.specP.name + ' ★' : '★ ' + p.specP.name;
   $('vig').style.opacity = p.hp/p.maxHp < .3 ? (.5 + Math.sin(T*6)*.25) : p.react*.6;
 }
 function showResult(){
@@ -1628,6 +1813,8 @@ function showResult(){
     if (F.gi === OPPS.length - 1) extra = ' VOCÊ VENCEU O ATÔMICO E É O CAMPEÃO DE TUDO! As peças atômicas foram liberadas na Montagem.';
     else if (o.name === 'Titã Supremo') extra = ' Você é o campeão da liga oficial! A Coroa foi liberada na Montagem... e agora o Atômico quer lutar com você na Usina.';
     else if (ar.opps[ar.opps.length - 1] === o && next) extra = ' Nova arena liberada no mapa: ' + next.name + '!';
+    const tr = trophyOf(o);
+    if (!save.trophies.includes(o.name)) { save.trophies.push(o.name); store(); extra += ` 🏆 Troféu: você arrancou ${tr.label}! Vá na Montagem, aba Troféus, pra colocar no seu robô.`; }
   }
   $('resTitle').textContent = won ? 'VITÓRIA!' : 'DERROTA';
   $('resHow').textContent = (won ? 'Você venceu ' : 'Você perdeu ') + how + ' contra ' + o.name + '.' + extra;
@@ -1638,7 +1825,8 @@ function showResult(){
   showScreen('result');
 }
 function endFightCleanup(){
-  if (!F) return; disposeRobot(F.p.rb); disposeRobot(F.e.rb); F = null;
+  if (!F) return; clearWreck(); for (const f of [F.p, F.e]) if (f.beam) { scene.remove(f.beam); f.beam.geometry.dispose(); }
+  disposeRobot(F.p.rb); disposeRobot(F.e.rb); F = null;
   $('hud').classList.add('hidden'); $('touch').classList.add('hidden'); $('mash').classList.add('hidden'); $('vig').style.opacity = 0;
 }
 
@@ -1895,10 +2083,41 @@ let bet = 0;
 $('bFight').onclick = () => { sfx.click(); fadeTo(() => startFight(selOpp)); };
 $('bArMap').onclick = () => { sfx.click(); openMap(); };
 
+// ---------- troféus: peças arrancadas dos robôs derrotados ----------
+const PRIZE = { 'Ferrugem':'armL', 'Lata-Velha':'armR', 'Catraca':'head', 'Sucatão':'armL', 'Gambiarra':'armL', 'Parafuso Louco':'legs', 'Âncora':'armL', 'Remendo':'head',
+  'Trilho':'armR', 'Vagão':'armR', 'Fantasma do Túnel':'head', 'Prensa':'armL', 'Soldador':'torso', 'Engrenagem':'head', 'Bigorna':'armR', 'Vespa':'legs',
+  'Martelo Vermelho':'armR', 'Gelo Azul':'head', 'Trovão':'torso', 'Titã Supremo':'armR', 'Atômico':'torso' };
+const SLOT = { head:['head','a cabeça'], torso:['torso','o tronco'], armL:['arm','o braço esquerdo'], armR:['arm','o braço direito'], legs:['legs','as pernas'] };
+function trophyOf(o){
+  const slot = PRIZE[o.name] || 'armR', type = o.bot[slot], cat = SLOT[slot][0];
+  const part = PARTS[cat].find(p => p.id === type) || { name:type };
+  return { slot, type, cat, part, col:(o.bot.cols && o.bot.cols[slot]) || o.bot.a, from:o.name, label:`${SLOT[slot][1]} (${part.name}) do ${o.name}` };
+}
+function trophyGrid(el){
+  const l = document.createElement('div'); l.className = 'lab';
+  l.textContent = save.trophies.length ? 'Peças arrancadas dos robôs que você venceu. Vêm com a cor original deles — o seu robô fica remendado e torto!' : 'Ainda não tem troféus. Vença um robô pela primeira vez pra arrancar uma peça dele!';
+  el.appendChild(l);
+  const box = document.createElement('div'); box.className = 'items';
+  for (const name of save.trophies) {
+    const o = OPPS.find(x => x.name === name); if (!o) continue;
+    const t = trophyOf(o), on = save.bot[t.slot] === t.type && save.bot.cols && save.bot.cols[t.slot] === t.col;
+    const d = document.createElement('div'); d.className = 'item' + (on ? ' on' : '');
+    d.innerHTML = `<b>🏆 ${t.part.name} do ${t.from}</b><small><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${t.col};vertical-align:middle"></span> ${SLOT[t.slot][1]}${t.part.st ? ' · ' + partDesc(t.part.st) : ''}</small><div class="pr">${on ? '✔ usando' : 'colocar'}</div>`;
+    d.onclick = () => {
+      if (on) { delete save.bot.cols[t.slot]; sfx.part(); refreshBot(); return; }
+      save.bot[t.slot] = t.type; save.bot.cols = Object.assign({}, save.bot.cols, { [t.slot]:t.col });
+      if (!save.owned.includes(t.cat + ':' + t.type)) save.owned.push(t.cat + ':' + t.type);
+      sfx.buy(); refreshBot();
+    };
+    box.appendChild(d);
+  }
+  el.appendChild(box);
+}
+
 // ---------- montagem ----------
 const TABS = [
   { id:'head', name:'Cabeça', focus:'head' }, { id:'torso', name:'Tronco', focus:'torso' }, { id:'armL', name:'Braço esq.', focus:'arm' }, { id:'armR', name:'Braço dir.', focus:'arm' },
-  { id:'legs', name:'Pernas', focus:'legs' }, { id:'pad', name:'Ombreiras', focus:'torso' }, { id:'paint', name:'Pintura', focus:'paint' }, { id:'extra', name:'Extras', focus:'torso' }, { id:'up', name:'Melhorias', focus:'all' },
+  { id:'legs', name:'Pernas', focus:'legs' }, { id:'pad', name:'Ombreiras', focus:'torso' }, { id:'paint', name:'Pintura', focus:'paint' }, { id:'extra', name:'Extras', focus:'torso' }, { id:'trofeus', name:'🏆 Troféus', focus:'all' }, { id:'up', name:'Melhorias', focus:'all' },
 ];
 let mTab = 'head';
 function openBuild(){ enterOficina(); mTab = 'head'; camFocus = 'head'; renderBuild(); showScreen('montagem'); }
@@ -1912,7 +2131,7 @@ function itemGrid(cat, key, el){
     if (!lk) d.onclick = () => {
       if (!own) { if (save.money < p.price) { sfx.click(); return; } save.money -= p.price; save.owned.push(cat + ':' + p.id); sfx.buy(); }
       else sfx.part();
-      save.bot[key] = p.id; refreshBot();
+      save.bot[key] = p.id; if (save.bot.cols) delete save.bot.cols[key]; refreshBot();
     };
     box.appendChild(d);
   }
@@ -1931,7 +2150,10 @@ function renderBuild(){
   const body = $('mBody'); body.innerHTML = '';
   if (mTab === 'head') itemGrid('head', 'head', body);
   else if (mTab === 'torso') itemGrid('torso', 'torso', body);
-  else if (mTab === 'armL' || mTab === 'armR') { const n = document.createElement('div'); n.className = 'lab'; n.textContent = mTab === 'armL' ? 'Braço esquerdo — o do JAB (J)' : 'Braço direito — o do DIRETO (K) e do especial'; body.appendChild(n); itemGrid('arm', mTab, body); }
+  else if (mTab === 'armL' || mTab === 'armR') { const n = document.createElement('div'); n.className = 'lab'; n.textContent = mTab === 'armL' ? 'Braço esquerdo — o do JAB (J)' : 'Braço direito — o do DIRETO (K) e do ESPECIAL (F). Cada braço tem um especial diferente!'; body.appendChild(n); itemGrid('arm', mTab, body);
+    if (mTab === 'armR') { const sp = SPECIALS[save.bot.armR] || SPECIALS.padrao; const s2 = document.createElement('div'); s2.className = 'lab'; s2.innerHTML = `Especial agora: <b style="color:${sp.col}">${sp.name}</b> — ${sp.desc}`; body.appendChild(s2);
+      const ls = document.createElement('div'); ls.style.cssText = 'font-size:12px;color:#93a3b8'; ls.textContent = Object.entries(SPECIALS).map(([k, v]) => `${(PARTS.arm.find(p => p.id === k) || {}).name}: ${v.name}`).join(' · '); body.appendChild(ls); } }
+  else if (mTab === 'trofeus') trophyGrid(body);
   else if (mTab === 'legs') itemGrid('legs', 'legs', body);
   else if (mTab === 'pad') itemGrid('pad', 'pad', body);
   else if (mTab === 'paint') {
@@ -1967,9 +2189,9 @@ $('nameIn').addEventListener('keydown', ev => ev.stopPropagation());
 // ======================================================================
 // loop
 // ======================================================================
-let last = performance.now();
+let last = performance.now(), stepping = false;
 function loop(now){
-  requestAnimationFrame(loop);
+  if (!stepping) requestAnimationFrame(loop);
   const dt = Math.min(.05, (now - last)/1000); last = now;
   if (paused) { renderer.render(scene, camera); return; }
   let ts = 1; if (slowT > 0) { slowT -= dt; ts = .3; }
@@ -1999,7 +2221,8 @@ function loop(now){
 }
 goMenu(true);
 requestAnimationFrame(loop);
-window.__cruzado = { get F(){ return F; }, save, startFight, OPPS, ARENAS, travel, openArena, openBuild, setShow };
+window.__cruzado = { get F(){ return F; }, save, startFight, OPPS, ARENAS, travel, openArena, openBuild, setShow, startPunch, knockdown, wreck,
+  step(n = 1){ stepping = true; for (let i=0;i<n;i++) loop(last + 1000/60); stepping = false; } };
 </script>
 </body>
 </html>
