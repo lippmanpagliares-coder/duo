@@ -1355,6 +1355,7 @@ function beginRound(){
   else if (M.super && M.round === 1) { rivAnim(1, '⚡ SUPER BATALHA!'); anim = true; }
   else if (M.super) { bigMsg('⚡ SUPER · RODADA ' + M.round, '#ffb020'); sfx('evo'); }
   else if (M.riv) { rivAnim(1, '🔥 RIVALIDADE!'); anim = true; }
+  if (powMult() > 1) setTimeout(() => M && M.texts.push({ x:W / 2, y:H / 2 + 40, t:powMult() >= 2 ? '🤯 PODERES x2!' : '🔥 PODERES TURBINADOS!', col:powMult() >= 2 ? '#ff8af0' : '#ffb020', life:-1.6, big:true }), 60);
   else bigMsg('RODADA ' + M.round, '#ffd23f');
   if (M.loser === 'p') setTimeout(() => M.texts.push({ x:W / 2, y:H - 120, t:'Perdeu a rodada: +1 carta pra você!', col:'#ffd23f', life:-1, big:true }), 50);
   openOv(null); $('hud').classList.add('on');
@@ -1545,20 +1546,21 @@ function startFight(){
   mission('army', M.units.filter(u => u.side === 'p').length);
   for (const s of ['p', 'e']) for (const sp of M.spec[s]) {
     const mine = M.units.filter(u => u.side === s);
-    if (sp === 'escudo') mine.forEach(u => u.shield = u.max * .4);
-    if (sp === 'furia') mine.forEach(u => { u.cdMax *= .6; u.spd *= 1.15; u.fury = true; });
+    const PW = powMult();
+    if (sp === 'escudo') mine.forEach(u => u.shield = u.max * .4 * PW);
+    if (sp === 'furia') mine.forEach(u => { u.cdMax *= .6 / Math.sqrt(PW); u.spd *= 1.15 * Math.sqrt(PW); u.dmg *= PW > 1 ? 1 + (PW - 1) * .4 : 1; u.fury = true; });
     if (sp === 'chefao') {
       const R = M.roster[s], ts = Object.keys(R).filter(x => R[x].n > 0).sort((a, b) => CH[b].hp * CH[b].dmg - CH[a].hp * CH[a].dmg);
       if (ts.length) {
         const tp = ts[0], y0 = s === 'p' ? H / 2 + 80 : H / 2 - 80;
         const bu = mkUnit(tp, R[tp].lvl || 1, 2, s, W / 2, y0);
-        bu.max = bu.hp = bu.max * 6; bu.dmg *= 2.5; bu.r *= 1.7; bu.base = bu.r; bu.spd *= .8; bu.boss = true;
+        bu.max = bu.hp = bu.max * 6 * PW; bu.dmg *= 2.5 * PW; bu.r *= 1.7 * Math.sqrt(PW); bu.base = bu.r; bu.spd *= .8; bu.boss = true;
         M.units.push(bu); M.fx.push({ k:'boom', x:W / 2, y:y0, life:0, max:.5, r:70 }); sfx('boom');
       }
     }
-    if (sp === 'troca') M.units.filter(u => u.side !== s && u.alive && !CH[u.type].hidden).sort(() => Math.random() - .5).slice(0, 3).forEach(u => { u.side = s; u.f = s === 'p' ? 1 : -1; M.fx.push({ k:'ring', x:u.x, y:u.y, life:0, max:.6, r:28, col:'#c58aff' }); });
-    if (sp === 'reviver') mine.forEach(u => u.revive = true);
-    if (sp === 'meteoro') for (let i = 0; i < (M.riv ? 6 : 3); i++) M.meteors.push({ side:s, t:1 + i * .7, fall:false });
+    if (sp === 'troca') M.units.filter(u => u.side !== s && u.alive && !CH[u.type].hidden).sort(() => Math.random() - .5).slice(0, Math.round(3 * PW * PW)).forEach(u => { u.side = s; u.f = s === 'p' ? 1 : -1; M.fx.push({ k:'ring', x:u.x, y:u.y, life:0, max:.6, r:28, col:'#c58aff' }); });
+    if (sp === 'reviver') mine.forEach(u => u.revive = PW);
+    if (sp === 'meteoro') for (let i = 0; i < Math.round(3 * PW * PW); i++) M.meteors.push({ side:s, t:1 + i * .7, fall:false });
   }
 }
 
@@ -1573,6 +1575,7 @@ function mkUnit(type, star, evo, side, x, y, mini){
     slowT:0, stunT:0, f:side === 'p' ? 1 : -1, t:Math.random() * 5, flash:0, hits:0, abil:is(type, 'construtor') ? .8 : 1.5, built:0, eyes:is(type, 'slime') ? 2 + evo : 0, burrow:is(type, 'toupeira'), grow:0, base:b.r * (1 + .12 * evo), burnT:0, jump:is(type, 'assassino') ? .5 : -1, alive:true, mv:false };
 }
 // super animação quando começa a rivalidade
+const powMult = () => !M ? 1 : M.riv === 2 ? 2 : (M.riv || M.superMode) ? 1.5 : 1;
 function rivAnim(lv, txt){
   const el = $('rivFx'); el.className = ''; void el.offsetWidth;
   const fire = lv === 2 ? ['🔥', '⚡', '🤯', '💥', '🌈', '⭐'] : ['🔥', '🔥', '💥', '⚡'];
@@ -1606,7 +1609,7 @@ function hurt(src, t, n, opts = {}){
   if (M.fx.length < 260) M.fx.push({ k:'spark', x:t.x + (Math.random() * 8 - 4), y:t.y - t.r * .4, life:0, max:opts.crit ? .4 : .28, a:Math.random() * 6.28, col:opts.crit ? '#ffd23f' : '#ffffff', big:!!opts.crit });
   if (src) addDmg(src, Math.min(n, n + Math.min(0, t.hp)));
   text(t.x + (Math.random() * 14 - 7), t.y - t.r - 6, (opts.crit ? '💥' : '') + n, opts.crit ? '#ffd23f' : '#fff', opts.crit);
-  if (t.hp <= 0 && t.revive) { t.revive = false; t.hp = t.max * .5; text(t.x, t.y - t.r - 14, '💖', '#ff7ab0', true); M.fx.push({ k:'ring', x:t.x, y:t.y, life:0, max:.45, r:30, col:'#ff7ab0' }); return; }
+  if (t.hp <= 0 && t.revive) { t.hp = t.max * Math.min(1, .5 * (t.revive === true ? 1 : t.revive)); t.revive = false; text(t.x, t.y - t.r - 14, '💖', '#ff7ab0', true); M.fx.push({ k:'ring', x:t.x, y:t.y, life:0, max:.45, r:30, col:'#ff7ab0' }); return; }
   if (t.hp <= 0) {
     t.alive = false; onDeath(t);
     if (t.side === 'e' && !CH[t.type].hidden) M.kills = (M.kills || 0) + 1;
@@ -1823,8 +1826,9 @@ function update(dt){
       M.fx.push({ k:'meteor', x:m.x, y:m.y, life:0, max:.55 });
     } else {
       m.done = true;
-      M.fx.push({ k:'boom', x:m.x, y:m.y, life:0, max:.5, r:64 }); sfx('boom');
-      for (const e of M.units) if (e.alive && e.side !== m.side && !e.burrow && Math.hypot(e.x - m.x, e.y - m.y) < 58 + e.r) hurt(null, e, 55 + M.round * 8);
+      const PW = powMult(), mr = 58 * Math.sqrt(PW);
+      M.fx.push({ k:'boom', x:m.x, y:m.y, life:0, max:.5, r:64 * Math.sqrt(PW) }); sfx('boom');
+      for (const e of M.units) if (e.alive && e.side !== m.side && !e.burrow && Math.hypot(e.x - m.x, e.y - m.y) < mr + e.r) hurt(null, e, (55 + M.round * 8) * PW);
     }
   }
   // projéteis
@@ -2122,11 +2126,13 @@ function strike(side, x, y){
   const pts = []; let px = x + (Math.random() - .5) * 60;
   for (let i = 0; i <= 8; i++) { px += (Math.random() - .5) * 34; pts.push([i === 8 ? x : px, y - 430 + i * 430 / 8]); }
   M.fx.push({ k:'bolt', x, y, life:0, max:.5, pts });
-  M.fx.push({ k:'boom', x, y, life:0, max:.45, r:58 });
+  const PW = powMult(), RR = 58 * Math.sqrt(PW);
+  M.fx.push({ k:'boom', x, y, life:0, max:.45, r:RR });
   M.fx.push({ k:'ring', x, y, life:0, max:.4, r:64, col:'#fff36b' });
   sfx('boom'); text(x, y - 70, '⚡ RAIO!', '#fff36b', true);
-  const dmg = 70 + M.round * 12;
-  for (const e of M.units.slice()) if (e.alive && e.side !== side && !e.burrow && Math.hypot(e.x - x, e.y - y) < 58 + e.r) { hurt(null, e, dmg); if (e.alive) e.stunT = Math.max(e.stunT || 0, .8); }
+  const dmg = (70 + M.round * 12) * PW;
+  for (const e of M.units.slice()) if (e.alive && e.side !== side && !e.burrow && Math.hypot(e.x - x, e.y - y) < RR + e.r) { hurt(null, e, dmg); if (e.alive) e.stunT = Math.max(e.stunT || 0, .8 * PW); }
+  if (PW > 1) text(x, y - 92, PW >= 2 ? '🤯 RAIO ABSURDO!' : '🔥 RAIO TURBINADO!', PW >= 2 ? '#ff8af0' : '#ffb020', true);
 }
 cv.addEventListener('pointerdown', ev => {
   if (!M || state !== 'fight' || !M.raio) return;
