@@ -112,6 +112,26 @@
   .pLv { width:42px; flex:none; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:22px; background:#c058ff; color:#fff; border:3px solid #1b1b1b; border-radius:10px; }
   .pCell { flex:1; font-size:13px; font-weight:bold; text-align:center; padding:4px; }
   .pCell.gold { background:linear-gradient(160deg,#fff6c0,#ffd23f); border:3px solid #1b1b1b; border-radius:10px; }
+  .btn.superBtn { background:linear-gradient(90deg,#ff3ad0,#ffb020,#3ad0ff) !important; color:#fff; -webkit-text-stroke:1px #1b1b1b; paint-order:stroke fill; font-weight:900; animation:raraPulse .8s infinite alternate; }
+  #jogarBtn small { display:block; font-size:13px; }
+  #rivFx { position:fixed; inset:0; z-index:13; pointer-events:none; display:none; overflow:hidden; }
+  #rivFx.show { display:block; animation:rivBg 2.6s forwards; }
+  #rivFx.absurd.show { animation:rivBgA 2.6s forwards; }
+  @keyframes rivBg { 0% { background:rgba(255,255,255,.9); } 8% { background:rgba(70,0,0,.75); } 80% { background:rgba(70,0,0,.5); } 100% { background:rgba(0,0,0,0); } }
+  @keyframes rivBgA { 0% { background:rgba(255,255,255,.95); } 10% { background:rgba(80,0,100,.8); } 80% { background:rgba(40,0,80,.6); } 100% { background:rgba(0,0,0,0); } }
+  .rivTxt { position:absolute; left:0; right:0; top:36%; text-align:center; font-weight:900; font-size:clamp(40px,10vw,104px); line-height:1; color:#ffb020; -webkit-text-stroke:4px #1b1b1b; paint-order:stroke fill; text-shadow:0 8px 0 #1b1b1b, 0 0 40px #ff3a00; animation:rivSlam 2.6s cubic-bezier(.2,1.6,.4,1) forwards; }
+  .rivSub { position:absolute; left:0; right:0; top:calc(36% + clamp(56px,12vw,124px)); text-align:center; font-weight:900; font-size:clamp(18px,4vw,34px); color:#fff; -webkit-text-stroke:2px #1b1b1b; paint-order:stroke fill; opacity:0; animation:rivSub 2.6s forwards; }
+  @keyframes rivSlam { 0% { transform:scale(6) rotate(-14deg); opacity:0; } 12% { transform:scale(1) rotate(-4deg); opacity:1; } 16% { transform:scale(1.18) rotate(3deg); } 21% { transform:scale(1) rotate(-2deg); } 30% { transform:scale(1.04) rotate(1deg); } 80% { transform:scale(1.06) rotate(-2deg); opacity:1; } 100% { transform:scale(.5) translateY(-220px); opacity:0; } }
+  @keyframes rivSub { 0%, 18% { opacity:0; transform:translateY(30px); } 26% { opacity:1; transform:translateY(0); } 80% { opacity:1; } 100% { opacity:0; } }
+  .absurd .rivTxt { color:#ff3ad0; animation:rivSlam 2.6s cubic-bezier(.2,1.6,.4,1) forwards, rivRain .4s linear infinite; }
+  .absurd .rivSub { top:calc(36% + clamp(100px,21vw,220px)); animation:rivSub 2.6s forwards, rivRain .4s linear infinite; color:#ffe36b; }
+  @keyframes rivRain { from { filter:hue-rotate(0deg); } to { filter:hue-rotate(360deg); } }
+  .rivFire { position:absolute; bottom:-90px; opacity:0; animation:rivUp 1.8s ease-in forwards; }
+  @keyframes rivUp { 0% { transform:translateY(0) scale(.6); opacity:0; } 15% { opacity:1; } 100% { transform:translateY(-80vh) scale(1.3) rotate(25deg); opacity:0; } }
+  .rivBolt { position:absolute; top:0; width:110px; height:62vh; opacity:0; animation:rivFlash .16s steps(1) 4; }
+  @keyframes rivFlash { 0% { opacity:1; } 50% { opacity:0; } }
+  #cv.rivShake { animation:rivShk .09s linear 7; }
+  @keyframes rivShk { 0% { transform:translate(0,0); } 25% { transform:translate(-9px,5px); } 50% { transform:translate(8px,-6px); } 75% { transform:translate(-6px,-4px); } 100% { transform:translate(0,0); } }
   .badge { display:inline-block; background:#e23b3b; color:#fff; border:2px solid #1b1b1b; border-radius:12px; padding:0 8px; font-size:15px; margin-left:4px; }
   #missList { width:min(560px,94vw); }
   .card.deal { animation:deal .45s backwards; }
@@ -209,6 +229,7 @@
   <button class="btn small gray" id="spdBtn" onclick="toggleSpeed()">⏩ 1x</button>
 </div>
 <div id="bigMsg"></div>
+<div id="rivFx"></div>
 <div id="fightBar">
   <button class="btn small" id="raioBtn" onclick="armRaio('p')">⚡ Raio</button>
   <button class="btn small gray" id="emoBtn" onclick="toggleEmo('p')">😀</button>
@@ -223,7 +244,8 @@
   <h1 class="logo bounce">ARENA DOS<span>BONECOS</span></h1>
   <div class="panel worldBox"><button class="btn small gray" id="wPrev" onclick="changeWorld(-1)">◀</button><div><div id="worldName" class="wn"></div><div class="teamRow" id="worldChars"></div></div><button class="btn small gray" id="wNext" onclick="changeWorld(1)">▶</button></div>
   <div class="panel lvlBox"><span class="lvBadge" id="lvlTxt"></span><div class="xpbar"><i id="xpFill"></i></div><span id="xpTxt" style="font-size:12px"></span></div>
-  <button class="btn green big" onclick="startMatch()">⚔️ JOGAR</button>
+  <button class="btn green big" id="jogarBtn" onclick="startMatch()">⚔️ JOGAR</button>
+  <button class="btn hidden superBtn" id="superBtn" onclick="startMatch({ superMode:true })">⚡ MODO SUPER</button>
   <div class="menuGrid">
     <button class="btn" style="background:#ffb020" id="tourBtn" onclick="openTour()">🏆 Torneio</button>
     <button class="btn" style="background:#ff5ad0;color:#fff" id="ligaBtn" onclick="openLiga()">🏅 Liga</button>
@@ -1302,6 +1324,7 @@ function startMatch(opts = {}){
   };
   M.alvo += ligaDiv() * .02;
   if (opts.tour) { M.alvo += .05 + opts.stage * .07; M.smart = Math.min(1, M.smart + .15 + opts.stage * .1); }
+  M.superMode = !!opts.superMode; M.super = M.superMode || (!opts.tour && !opts.duo && ((save.matchN || 0) + 1) % 5 === 0);
   if (opts.duo) { M.duo = true; M.rival = 'Jogador 2'; M.deckE = save.duoDeck.slice(); M.lvlE = Math.max(1, Math.round(M.deckE.reduce((a, t) => a + bLvl(t), 0) / 4)); M.evoCapE = Math.max(...M.deckE.map(evoUnlocked)); }
   makeDeco();
   $('hud').classList.add('on');
@@ -1313,10 +1336,10 @@ const sideLvl = (side, type) => side === 'p' ? bLvl(type) : M.lvlE;
 function updHud(){
   $('scP').textContent = '❤️'.repeat(M.lives.p) + '🖤'.repeat(4 - M.lives.p);
   $('scE').textContent = '❤️'.repeat(M.lives.e) + '🖤'.repeat(4 - M.lives.e);
-  $('rdTxt').textContent = 'Rodada ' + M.round + (M.riv ? ' · 🔥 RIVALIDADE' : '') + ' · ' + M.rival;
+  $('rdTxt').textContent = 'Rodada ' + M.round + (M.riv === 2 ? ' · 🤯 ABSURDA' : M.super ? ' · ⚡ SUPER' : M.riv ? ' · 🔥 RIVALIDADE' : '') + ' · ' + M.rival;
 }
 function beginRound(){
-  M.round++; M.riv = rivalry();
+  M.round++; M.riv = M.super ? (rivalry() ? 2 : 1) : (rivalry() ? 1 : 0);
   M.pools = []; M.spec = { p:[], e:[] }; M.meteors = []; M.picks = { p:[], e:[] }; M.units = []; M.proj = []; M.fx = []; M.texts = []; M.time = 0; M.ending = false;
   layoutSide('p'); layoutSide('e');
   // quem perdeu a rodada passada começa escolhendo e ganha uma carta a mais
@@ -1327,11 +1350,15 @@ function beginRound(){
   M.step = 0;
   state = 'pick';
   updHud();
-  if (M.riv) { bigMsg('🔥 RIVALIDADE!', '#ff7a2e'); sfx('evo'); }
+  let anim = false;
+  if (M.riv === 2) { rivAnim(2, '🤯 RIVALIDADE ABSURDA!'); anim = true; }
+  else if (M.super && M.round === 1) { rivAnim(1, '⚡ SUPER BATALHA!'); anim = true; }
+  else if (M.super) { bigMsg('⚡ SUPER · RODADA ' + M.round, '#ffb020'); sfx('evo'); }
+  else if (M.riv) { rivAnim(1, '🔥 RIVALIDADE!'); anim = true; }
   else bigMsg('RODADA ' + M.round, '#ffd23f');
   if (M.loser === 'p') setTimeout(() => M.texts.push({ x:W / 2, y:H - 120, t:'Perdeu a rodada: +1 carta pra você!', col:'#ffd23f', life:-1, big:true }), 50);
   openOv(null); $('hud').classList.add('on');
-  setTimeout(nextPick, 1500);
+  setTimeout(nextPick, anim ? 2700 : 1500);
 }
 const ESP = {
   meteoro:{ ic:'☄️', nome:'Chuva de Meteoros', desc:'Na luta caem meteoros em cima dos inimigos!' },
@@ -1345,7 +1372,7 @@ function buildPool(side){
   const deck = side === 'p' ? save.deck : M.deckE;
   const pool = [];
   for (const type of deck) {
-    const n = M.riv ? CH[type].nR : CH[type].n;
+    const n = M.riv === 2 ? Math.min(50, CH[type].nR * 2) : M.riv ? CH[type].nR : CH[type].n;
     const cur = (M.roster[side][type] || {}).evo || 0;
     pool.push({ k:'char', type, evo:cur, n, w:4 });
     if (have(side, type) > 0) pool.push({ k:'x2', type, evo:cur, n:0, w:1.4 }); // x2 só aparece se você já tem esse boneco
@@ -1544,6 +1571,20 @@ function mkUnit(type, star, evo, side, x, y, mini){
     r:b.r * (1 + .12 * evo) * (mini ? .7 : 1), max:b.hp * sm, hp:b.hp * sm, dmg:b.dmg * sm, range:b.range,
     cdMax:b.cd * (is(type, 'arqueiro') && evo >= 2 ? .65 : 1), cd:.2 + Math.random() * .5, spd:b.spd * (is(type, 'bombinha') && evo >= 2 ? 1.5 : is(type, 'vampiro') && evo >= 1 ? 1.3 : 1),
     slowT:0, stunT:0, f:side === 'p' ? 1 : -1, t:Math.random() * 5, flash:0, hits:0, abil:is(type, 'construtor') ? .8 : 1.5, built:0, eyes:is(type, 'slime') ? 2 + evo : 0, burrow:is(type, 'toupeira'), grow:0, base:b.r * (1 + .12 * evo), burnT:0, jump:is(type, 'assassino') ? .5 : -1, alive:true, mv:false };
+}
+// super animação quando começa a rivalidade
+function rivAnim(lv, txt){
+  const el = $('rivFx'); el.className = ''; void el.offsetWidth;
+  const fire = lv === 2 ? ['🔥', '⚡', '🤯', '💥', '🌈', '⭐'] : ['🔥', '🔥', '💥', '⚡'];
+  let h = `<div class="rivTxt">${txt}</div><div class="rivSub">${lv === 2 ? 'GRUPOS GIGANTES DE BONECOS!!!' : 'Grupos ENORMES de bonecos!'}</div>`;
+  for (let i = 0; i < (lv === 2 ? 42 : 26); i++) h += `<span class="rivFire" style="left:${Math.random() * 100}%;font-size:${40 + Math.random() * 60}px;animation-delay:${Math.random() * .9}s">${fire[i % fire.length]}</span>`;
+  const bc = lv === 2 ? '#ff8af0' : '#fff36b';
+  for (let i = 0; i < (lv === 2 ? 6 : 3); i++) { const pts = '35,0 15,110 38,120 10,300'; h += `<svg class="rivBolt" style="left:${6 + Math.random() * 82}%;animation-delay:${.1 + Math.random() * 1.3}s" viewBox="0 0 60 300" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="#1b1b1b" stroke-width="16" stroke-linejoin="round"/><polyline points="${pts}" fill="none" stroke="${bc}" stroke-width="8" stroke-linejoin="round"/></svg>`; }
+  el.innerHTML = h; el.classList.add('show'); if (lv === 2) el.classList.add('absurd');
+  const cvEl = $('cv'); cvEl.classList.remove('rivShake'); void cvEl.offsetWidth; cvEl.classList.add('rivShake');
+  if (M) for (let i = 0; i < (lv === 2 ? 5 : 3); i++) M.fx.push({ k:'ring', x:W / 2, y:H / 2, life:-i * .18, max:.6, r:120 + i * 40, col:lv === 2 ? '#ff3ad0' : '#ff7a2e' });
+  sfx('boom'); setTimeout(() => sfx('evo'), 250); if (lv === 2) { setTimeout(() => sfx('boom'), 600); setTimeout(() => sfx('boom'), 1000); }
+  clearTimeout(el._t); el._t = setTimeout(() => { el.className = ''; el.innerHTML = ''; cvEl.classList.remove('rivShake'); }, 2700);
 }
 function bigMsg(t, col){ const b = $('bigMsg'); b.textContent = t; b.style.color = col; b.classList.remove('show'); void b.offsetWidth; b.classList.add('show'); }
 function toggleSpeed(){ speed = speed === 1 ? 2 : speed === 2 ? 3 : 1; $('spdBtn').textContent = '⏩ ' + speed + 'x'; }
@@ -2044,6 +2085,7 @@ const CODES = {
   DUO2026:   { coins:1000, gems:20, pe:20 },
   ARENA:     { pe:15, coins:200 },
   '29NOITESNOBANHEIRO': { coins:10000, gems:500, pe:200, frag:200, pack:3 },
+  SUPERARENA: { unlock:'super' },
 };
 function openCode(){ openOv('codigo'); $('codeIn').value = ''; $('codeMsg').style.display = 'none'; setTimeout(() => $('codeIn').focus(), 50); }
 function useCode(){
@@ -2058,6 +2100,7 @@ function useCode(){
   save.coins += r.coins || 0; save.gems += r.gems || 0; save.pe += r.pe || 0;
   if (r.frag) for (const t of save.deck) save.frag[t] = (save.frag[t] || 0) + Math.ceil(r.frag / 4);
   persist(); sfx('win');
+  if (r.unlock === 'super') { save.superMode = true; persist(); return msg('⚡ MODO SUPER LIBERADO! Volte no menu e aperte ⚡ MODO SUPER.', true); }
   if (r.pack != null) { const got = openTierPack(r.pack, save.world); persist(); showPack('🔑 ' + code + ': ' + TIERS[r.pack].ic + ' Pacote ' + TIERS[r.pack].nome, TIERS[r.pack].cor, got, 'openCode()'); return; }
   msg('✅ Código ' + code + ': ' + [r.coins ? '💰 ' + r.coins : '', r.gems ? '💎 ' + r.gems : '', r.pe ? '⚡ ' + r.pe : '', r.frag ? '🧩 ' + r.frag + ' pro deck' : ''].filter(Boolean).join(' + ') + '!', true);
 }
@@ -2148,7 +2191,7 @@ function renderDuo(){
 }
 function pickDuo(t){ const D = save.duoDeck, i = D.indexOf(t); if (i >= 0) D.splice(i, 1); else if (D.length < 4) D.push(t); sfx('pick'); persist(); renderDuo(); }
 function startDuo(){ if (!save.duoDeck || save.duoDeck.length !== 4) { openDuo(); return; } startMatch({ duo:true }); }
-function playAgain(){ if (M && M.duo) startDuo(); else startMatch(); }
+function playAgain(){ if (M && M.duo) startDuo(); else if (M && M.superMode) startMatch({ superMode:true }); else startMatch(); }
 function duoEnd(){
   const w1 = M.lives.p > M.lives.e; sfx('win');
   $('resTitle').innerHTML = w1 ? '🔵 JOGADOR 1 VENCEU!' : '🔴 JOGADOR 2 VENCEU!';
@@ -2245,11 +2288,14 @@ function endMatch(){
   if (win) { save.v++; sfx('win'); } else { save.d++; sfx('lose'); }
   mission('play'); if (win) mission('win'); if (M.won) mission('hearts', M.won); if (M.kills) mission('kills', M.kills);
   const oldMax = save.trophMax;
-  const tg = M.tour ? 0 : win ? 30 : -12;
+  if (!M.tour && !M.superMode) save.matchN = (save.matchN || 0) + 1;
+  const tg = M.tour ? 0 : win ? (M.super ? 45 : 30) : -12;
   save.troph = Math.max(0, save.troph + tg); save.trophMax = Math.max(save.trophMax, save.troph);
-  const coinGain = 25 + M.won * 15 + (win ? 50 : 0);
+  const coinGain = (25 + M.won * 15 + (win ? 50 : 0)) * (M.super ? 2 : 1);
+  if (M.super) { if (win) save.gems += 5; }
   save.coins += coinGain;
   let lines = M.tour ? tourResult(win) : [`🏆 Troféus: ${tg > 0 ? '+' : ''}${tg} (total ${save.troph})`, ...ligaAdd(win)];
+  if (M.super) lines.push(`<span style="color:#e0359a">⚡ Super Batalha: dobro de moedas${win ? ", +15 troféus e 💎 5" : ""}!</span>`);
   lines.push(...passAdd(win));
   lines.push(`💰 Moedas: +${coinGain}`, `🖤 Corações negros: +${M.won} (vidas que você tirou)`);
 
@@ -2312,6 +2358,8 @@ function renderMenu(){
   $('ligaBtn').innerHTML = LIGAS[ligaDiv()].ic + ' Liga ' + LIGAS[ligaDiv()].nome;
   $('tourBtn').innerHTML = save.tour ? '🏆 Torneio <span class="badge">' + STAGES[save.tour.st] + '</span>' : '🏆 Torneio';
   updChest();
+  { const nx = 5 - (save.matchN || 0) % 5; $('jogarBtn').innerHTML = nx === 1 ? '⚡ SUPER BATALHA!<small>a luta inteira é rivalidade!</small>' : `⚔️ JOGAR<small>⚡ Super Batalha em ${nx} partidas</small>`; $('jogarBtn').classList.toggle('superBtn', nx === 1); }
+  $('superBtn').classList.toggle('hidden', !save.superMode);
   shopCheck(); $('lojaBtn').innerHTML = '🛒 Loja do dia' + (save.loja.b.includes('free') ? '' : ' <span class="badge">!</span>');
   { const pr = passReady(); $('passBtn').innerHTML = '🎟️ Passe' + (pr ? ' <span class="badge">' + pr + '</span>' : ''); }
 }
