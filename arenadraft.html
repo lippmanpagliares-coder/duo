@@ -136,6 +136,24 @@
   @keyframes rivFlash { 0% { opacity:1; } 50% { opacity:0; } }
   #cv.rivShake { animation:rivShk .09s linear 7; }
   @keyframes rivShk { 0% { transform:translate(0,0); } 25% { transform:translate(-9px,5px); } 50% { transform:translate(8px,-6px); } 75% { transform:translate(-6px,-4px); } 100% { transform:translate(0,0); } }
+  #menu { gap:7px; padding-top:8px; padding-bottom:10px; }
+  #menu .panel { padding-top:6px; padding-bottom:6px; }
+  #menu h1.logo { font-size:clamp(34px,6.5vw,60px); }
+  .tile .ico { width:32px; height:32px; }
+  #menu .btn.big { padding:8px 30px; font-size:28px; }
+  #menu .superBtn { padding:6px 20px; font-size:18px; min-width:200px; }
+  .tiles { display:grid; grid-template-columns:repeat(4, 1fr); gap:9px; width:min(440px,94vw); }
+  .tile { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; height:66px; border:4px solid #1b1b1b; border-radius:16px; box-shadow:0 5px 0 #1b1b1b; cursor:pointer; color:#fff; font-family:'Lilita One','Fredoka',sans-serif; font-size:12.5px; -webkit-text-stroke:1px #1b1b1b; paint-order:stroke fill; padding:4px 2px; transition:transform .1s; }
+  .tile:hover { transform:translateY(-3px); }
+  .tile:active { transform:translateY(3px); box-shadow:0 2px 0 #1b1b1b; }
+  .tile span { line-height:1; white-space:nowrap; }
+  .tile .tb { position:absolute; top:-9px; right:-7px; background:#e23b3b; color:#fff; border:3px solid #1b1b1b; border-radius:12px; min-width:24px; padding:0 5px; font-size:13px; line-height:19px; font-weight:400; -webkit-text-stroke:0; }
+  .tile .tb:empty { display:none; }
+  .ico { width:36px; height:36px; fill:#fff; stroke:#1b1b1b; stroke-width:2.1; stroke-linejoin:round; stroke-linecap:round; overflow:visible; filter:drop-shadow(0 2px 0 rgba(0,0,0,.35)); flex:none; }
+  .ico .nf { fill:none; } .ico .dot { fill:#1b1b1b; }
+  .lojaTop { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
+  .lojaTop .btn { min-width:0; font-size:16px; padding:6px 14px; display:flex; align-items:center; gap:6px; }
+  .lojaTop .ico { width:26px; height:26px; }
   .badge { display:inline-block; background:#e23b3b; color:#fff; border:2px solid #1b1b1b; border-radius:12px; padding:0 8px; font-size:15px; margin-left:4px; }
   #missList { width:min(560px,94vw); }
   .card.deal { animation:deal .45s backwards; }
@@ -184,6 +202,7 @@
   .wal { background:#f6ead0; color:#2a2010; border:3px solid #1b1b1b; border-radius:12px; padding:3px 12px; font-weight:900; font-size:17px; box-shadow:0 3px 0 #1b1b1b; }
   .worldBox { display:flex; align-items:center; gap:10px; }
   .worldBox .wn { font-weight:900; font-size:20px; margin-bottom:4px; }
+  .lvBadge .ico { width:20px; height:20px; vertical-align:-4px; }
   .lvBadge { background:#ffd23f; border:3px solid #1b1b1b; border-radius:10px; padding:1px 9px; }
   .menuGrid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
   .menuGrid .btn { min-width:0; width:190px; font-size:18px; }
@@ -248,28 +267,9 @@
   <h1 class="logo bounce">DRAFT<span>RIVALS</span></h1>
   <div class="panel worldBox"><button class="btn small gray" id="wPrev" onclick="changeWorld(-1)">◀</button><div><div id="worldName" class="wn"></div><div class="teamRow" id="worldChars"></div></div><button class="btn small gray" id="wNext" onclick="changeWorld(1)">▶</button></div>
   <div class="panel lvlBox"><span class="lvBadge" id="lvlTxt"></span><div class="xpbar"><i id="xpFill"></i></div><span id="xpTxt" style="font-size:12px"></span></div>
-  <button class="btn green big" id="jogarBtn" onclick="startMatch()">⚔️ JOGAR</button>
-  <button class="btn hidden superBtn" id="superBtn" onclick="startMatch({ superMode:true })">⚡ MODO SUPER</button>
-  <div class="menuGrid">
-    <button class="btn" style="background:#ffb020" id="tourBtn" onclick="openTour()">🏆 Torneio</button>
-    <button class="btn" style="background:#ff5ad0;color:#fff" id="ligaBtn" onclick="openLiga()">🏅 Liga</button>
-    <button class="btn blue" id="missBtn" onclick="openMissions()">📅 Missões do dia</button>
-    <button class="btn gray" id="chestBtn" onclick="openChest()">🎁 Baú grátis</button>
-    <button class="btn blue" onclick="openDeck()">🃏 Deck</button>
-    <button class="btn purple" onclick="openMastery()">⭐ Bonecos</button>
-    <button class="btn" onclick="openShop()">🎁 Recompensas</button>
-    <button class="btn" style="background:#d65ad0;color:#fff" onclick="openFusion()">🧪 Fusão</button>
-    <button class="btn" style="background:#3ab08a;color:#fff" onclick="openAlbum()">📖 Álbum</button>
-    <button class="btn" style="background:#2ec4b6;color:#fff" id="lojaBtn" onclick="openLoja()">🛒 Loja do dia</button>
-    <button class="btn" style="background:#c058ff;color:#fff" id="passBtn" onclick="openPass()">🎟️ Passe</button>
-    <button class="btn blue" onclick="openDuo()">👥 2 Jogadores</button>
-    <button class="btn gray" onclick="openOv('howto')">❓ Como jogar</button>
-  </div>
-  <div class="row">
-    <button class="btn small gray" id="muteBtn" onclick="toggleMute()"></button>
-    <button class="btn small gray" onclick="openCode()">🔑 Código</button>
-    <span style="font-weight:bold" class="out" id="recTxt"></span>
-  </div>
+  <button class="btn green big" id="jogarBtn" onclick="startMatch()">JOGAR</button>
+  <button class="btn hidden superBtn" id="superBtn" onclick="startMatch({ superMode:true })">MODO SUPER</button>
+  <div class="tiles" id="tiles"></div>
 </div>
 
 <!-- DECK -->
@@ -315,7 +315,12 @@
 <div id="fuseAnim" class="ov dim mid"></div>
 <div id="loja" class="ov dim">
   <div class="topWal" id="lojaWallet"></div>
-  <h2>🛒 Loja do dia</h2>
+  <h2>🛒 Loja</h2>
+  <div class="lojaTop">
+    <button class="btn gray" id="chestBtn" onclick="openChest()"></button>
+    <button class="btn" style="background:#ff7a2e" id="rewBtn" onclick="openShop()"></button>
+    <button class="btn blue" id="codeBtn" onclick="openCode()"></button>
+  </div>
   <div id="lojaBox" style="display:flex;flex-direction:column;align-items:center;gap:10px"></div>
   <button class="btn gray" onclick="openOv('menu')">← Voltar</button>
 </div>
@@ -356,7 +361,7 @@
   <input id="codeIn" class="codeIn" maxlength="24" placeholder="DIGITE AQUI" onkeydown="if(event.key==='Enter')useCode()">
   <button class="btn green" onclick="useCode()">✅ Usar código</button>
   <div id="codeMsg" class="panel" style="display:none;font-weight:900;text-align:center"></div>
-  <button class="btn gray" onclick="openOv('menu')">← Voltar</button>
+  <button class="btn gray" onclick="openLoja()">← Voltar</button>
 </div>
 <div id="missoes" class="ov dim">
   <div class="topWal" id="missWallet"></div>
@@ -2069,8 +2074,8 @@ function chestLeft(){ return Math.max(0, (save.chestAt || 0) - Date.now()); }
 function updChest(){
   const b = $('chestBtn'); if (!b) return;
   const l = chestLeft();
-  if (!l) { b.innerHTML = '🎁 Baú grátis! <span class="badge">!</span>'; b.classList.remove('gray'); b.classList.add('orange'); }
-  else { const h = Math.floor(l / 36e5), m = Math.floor(l % 36e5 / 6e4), s = Math.floor(l % 6e4 / 1000); b.innerHTML = `🎁 Baú em ${h}h ${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s`; b.classList.add('gray'); b.classList.remove('orange'); }
+  if (!l) { b.innerHTML = ico('bau') + 'Baú grátis! <span class="badge">!</span>'; b.classList.remove('gray'); b.classList.add('orange'); }
+  else { const h = Math.floor(l / 36e5), m = Math.floor(l % 36e5 / 6e4), s = Math.floor(l % 6e4 / 1000); b.innerHTML = ico('bau') + `Baú em ${h}h ${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s`; b.classList.add('gray'); b.classList.remove('orange'); }
 }
 setInterval(updChest, 1000);
 function openChest(){
@@ -2082,7 +2087,7 @@ function openChest(){
   if (Math.random() < .35) { const g = 2 + Math.floor(Math.random() * 3); save.gems += g; got.push({ t:null, txt:'+' + g + ' 💎', ic:'💎' }); }
   if (Math.random() < .35) { save.pe += 3; got.push({ t:null, txt:'+3 ⚡', ic:'⚡' }); }
   persist(); updChest();
-  showPack('🎁 Baú Grátis', '#ffb020', got, "openOv('menu')");
+  showPack('🎁 Baú Grátis', '#ffb020', got, 'openLoja()');
 }
 
 // =============== CÓDIGOS ===============
@@ -2228,7 +2233,7 @@ function shopOffers(){
   return out;
 }
 function shopCheck(){ if (!save.loja || save.loja.d !== dayKey()) save.loja = { d:dayKey(), b:[] }; }
-function openLoja(){ openOv('loja'); renderLoja(); }
+function openLoja(){ openOv('loja'); $('rewBtn').innerHTML = ico('presente') + 'Recompensas'; $('codeBtn').innerHTML = ico('chave') + 'Código'; updChest(); renderLoja(); }
 function renderLoja(){
   shopCheck(); const left = new Date().setHours(24, 0, 0, 0) - Date.now();
   $('lojaWallet').innerHTML = wallet();
@@ -2355,25 +2360,57 @@ function renderMenu(){
   const SW = WORLDS.findIndex(w => w.secret);
   if (worldOpen(SW) && !save.secretOpen) { save.secretOpen = true; const c0 = WORLDS[SW].chars[0]; if (!unlocked(c0)) save.owned.push(c0); save.gems += 50; persist(); setTimeout(() => alert('🌙 Você achou todas as receitas secretas!\nO MUNDO DAS SOMBRAS abriu e você ganhou o ' + CH[c0].nomes[0] + ' e 💎 50!'), 300); }
   const Wd = WORLDS[save.world], nx = WORLDS.find(w => !w.secret && w.troph > save.trophMax);
-  $('lvlTxt').textContent = '🏆 ' + save.troph;
-  { const mr = missReady(); $('missBtn').innerHTML = '📅 Missões do dia' + (mr ? ' <span class="badge">' + mr + '</span>' : ''); }
+  $('lvlTxt').innerHTML = ico('trofeu') + ' ' + save.troph;
+
   $('worldName').textContent = Wd.ic + ' ' + Wd.nome;
   $('wPrev').disabled = save.world <= 0; $('wNext').disabled = !(save.world + 1 < WORLDS.length && worldOpen(save.world + 1));
   $('worldChars').innerHTML = Wd.chars.map((t, k) => `<div class="mini" title="${howToGet(t)}"><canvas data-t="${t}" data-e="0" data-sil="${unlocked(t) ? '' : 1}"></canvas><b>${['🌍', '🥈', '💎'][k]}</b></div>`).join('');
   drawPortraits($('worldChars'));
   $('xpFill').style.width = (nx ? Math.min(100, save.trophMax / nx.troph * 100) : 100) + '%';
   $('xpTxt').textContent = nx ? 'Próximo mundo: ' + nx.ic + ' ' + nx.troph + ' 🏆' : 'Todos os mundos liberados!';
-  $('muteBtn').textContent = save.mute ? '🔇 Som' : '🔊 Som';
-  $('recTxt').textContent = `Vitórias: ${save.v} · Derrotas: ${save.d}`;
+
   $('menuWallet').innerHTML = wallet();
-  $('ligaBtn').innerHTML = LIGAS[ligaDiv()].ic + ' Liga ' + LIGAS[ligaDiv()].nome;
-  $('tourBtn').innerHTML = save.tour ? '🏆 Torneio <span class="badge">' + STAGES[save.tour.st] + '</span>' : '🏆 Torneio';
-  updChest();
-  { const nx = 5 - (save.matchN || 0) % 5; $('jogarBtn').innerHTML = nx === 1 ? '⚡ SUPER BATALHA!<small>a luta inteira é rivalidade!</small>' : `⚔️ JOGAR<small>⚡ Super Batalha em ${nx} partidas</small>`; $('jogarBtn').classList.toggle('superBtn', nx === 1); }
+
+  { const nx = 5 - (save.matchN || 0) % 5; $('jogarBtn').innerHTML = nx === 1 ? 'SUPER BATALHA!<small>a luta inteira é rivalidade!</small>' : `JOGAR<small>Super Batalha em ${nx} partidas</small>`; $('jogarBtn').classList.toggle('superBtn', nx === 1); }
   $('superBtn').classList.toggle('hidden', !save.superMode);
-  shopCheck(); $('lojaBtn').innerHTML = '🛒 Loja do dia' + (save.loja.b.includes('free') ? '' : ' <span class="badge">!</span>');
-  { const pr = passReady(); $('passBtn').innerHTML = '🎟️ Passe' + (pr ? ' <span class="badge">' + pr + '</span>' : ''); }
+  shopCheck();
+  const mr = missReady(), pr = passReady(), lj = !save.loja.b.includes('free') || !chestLeft();
+  const T = [
+    ['deck', 'Deck', '#3e8cf0', 'openDeck()', ''],
+    ['estrela', 'Bonecos', '#a45ff0', 'openMastery()', ''],
+    ['frasco', 'Fusão', '#d65ad0', 'openFusion()', ''],
+    ['livro', 'Álbum', '#3ab08a', 'openAlbum()', ''],
+    ['loja', 'Loja', '#2ec4b6', 'openLoja()', lj ? '!' : ''],
+    ['trofeu', 'Torneio', '#ffb020', 'openTour()', save.tour ? '!' : ''],
+    ['medalha', 'Liga ' + LIGAS[ligaDiv()].nome, LIGAS[ligaDiv()].cor, 'openLiga()', ''],
+    ['calendario', 'Missões', '#4a7af0', 'openMissions()', mr || ''],
+    ['ingresso', 'Passe', '#c058ff', 'openPass()', pr || ''],
+    ['dupla', '2 Jogadores', '#ff7a2e', 'openDuo()', ''],
+    ['ajuda', 'Ajuda', '#8a8f99', "openOv('howto')", ''],
+    [save.mute ? 'mudo' : 'som', save.mute ? 'Sem som' : 'Som', '#8a8f99', 'toggleMute()', ''],
+  ];
+  $('tiles').innerHTML = T.map(([ic, nm, col, fn, bd]) => `<button class="tile" style="background:${col}" onclick="${fn}">${ico(ic)}<span>${nm}</span><b class="tb">${bd}</b></button>`).join('');
 }
+// símbolos desenhados (SVG) dos botões
+const ICO = {
+  deck:'<rect x="3" y="5" width="11" height="15" rx="2" transform="rotate(-12 8.5 12.5)"/><rect x="10" y="4" width="11" height="15" rx="2" transform="rotate(9 15.5 11.5)"/>',
+  estrela:'<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z"/>',
+  frasco:'<path d="M9.5 3h5v6l5.6 9.9a2 2 0 0 1-1.7 3.1H5.6a2 2 0 0 1-1.7-3.1L9.5 9z"/><path class="nf" d="M7 15.5h10M8.5 2.5h7"/>',
+  livro:'<path d="M2.5 5.5c3.2-1.6 6.3-1.6 9.5 0v15c-3.2-1.6-6.3-1.6-9.5 0zM12 5.5c3.2-1.6 6.3-1.6 9.5 0v15c-3.2-1.6-6.3-1.6-9.5 0z"/>',
+  loja:'<path d="M2.5 4h3l2.2 11h10.8l2.5-8H6.3"/><path d="M6.3 7h14.2l-2.5 8H7.7z"/><circle cx="9.5" cy="19.5" r="2"/><circle cx="17" cy="19.5" r="2"/>',
+  trofeu:'<path class="nf" d="M7 5.5H4a3.5 3.5 0 0 0 3.5 4.5M17 5.5h3a3.5 3.5 0 0 1-3.5 4.5"/><path d="M7 3h10v5.5a5 5 0 0 1-10 0z"/><path d="M10.5 13.2h3v3.8h-3z"/><rect x="7" y="17" width="10" height="4.5" rx="1.2"/>',
+  medalha:'<path d="M6.5 2h4l1.5 4.5L13.5 2h4l-3.8 8h-3.4z"/><circle cx="12" cy="15.5" r="6"/><path class="nf" d="M12 12.5v6"/>',
+  calendario:'<rect x="3" y="5" width="18" height="16" rx="2.5"/><path class="nf" d="M3 10.5h18M8 3v4M16 3v4"/><rect x="7" y="13.5" width="3" height="3" rx=".6"/>',
+  ingresso:'<path d="M2.5 6.5h19v3.5a2 2 0 0 0 0 4v3.5h-19V14a2 2 0 0 0 0-4z"/><path class="nf" d="M15 7v10" stroke-dasharray="2 2"/>',
+  dupla:'<circle cx="8" cy="7.5" r="3.3"/><circle cx="16.5" cy="7.5" r="3.3"/><path d="M2 20.5a6 6 0 0 1 12 0z"/><path d="M10.5 20.5a6 6 0 0 1 12 0z"/>',
+  ajuda:'<circle cx="12" cy="12" r="10"/><path class="nf" d="M9 9.2a3 3 0 1 1 4.1 2.8c-.9.4-1.1 1.1-1.1 2"/><circle class="dot" cx="12" cy="17.6" r=".6"/>',
+  som:'<path d="M3 9h4l5-4.5v15L7 15H3z"/><path class="nf" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>',
+  mudo:'<path d="M3 9h4l5-4.5v15L7 15H3z"/><path class="nf" d="M15.5 9l6 6M21.5 9l-6 6"/>',
+  bau:'<path d="M3 10h18v10.5H3z"/><path d="M4 5.5h16l1 4.5H3z"/><rect x="10" y="9" width="4" height="4.5" rx="1"/>',
+  presente:'<rect x="4" y="10" width="16" height="11" rx="1"/><rect x="3" y="6.5" width="18" height="4" rx="1"/><path class="nf" d="M12 6.5V21"/><path d="M12 6.5C9 2 5.5 4 8 6.5zM12 6.5C15 2 18.5 4 16 6.5z"/>',
+  chave:'<circle cx="7.5" cy="12" r="4.5"/><path d="M11.5 10.5h10v3h-2v2.5h-3v-2.5h-5z"/><circle class="dot" cx="7" cy="12" r=".5"/>',
+};
+const ico = n => `<svg class="ico" viewBox="0 0 24 24">${ICO[n] || ''}</svg>`;
 function openDeck(){ openOv('deck'); renderDeck(); }
 function bonecoCard(t, extra = ''){
   const lock = !unlocked(t);
