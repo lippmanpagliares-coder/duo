@@ -95,6 +95,23 @@
   .tGap { height:8px; }
   .codeIn { font-size:26px; font-weight:900; text-align:center; text-transform:uppercase; padding:10px; width:min(320px,80vw); border:4px solid #1b1b1b; border-radius:14px; background:#fff7e2; font-family:inherit; }
   .fPick span { font-size:9px; text-align:center; color:#6a5a3a; }
+  #fightBar { position:fixed; bottom:10px; left:50%; transform:translateX(-50%); display:none; gap:8px; z-index:6; align-items:center; }
+  #raioBtn, #raio2Btn { background:#ffd23f; white-space:nowrap; }
+  #raioBtn.armed, #raio2Btn.armed { background:#fff36b; animation:raraPulse .4s infinite alternate; }
+  #emoPick { position:absolute; bottom:54px; left:50%; transform:translateX(-50%); display:flex; gap:2px; background:#fff7e2; border:3px solid #1b1b1b; border-radius:14px; padding:4px; box-shadow:0 4px 0 #1b1b1b; }
+  #emoPick.hidden { display:none; }
+  #emoPick button { font-size:28px; background:none; border:none; cursor:pointer; padding:2px 4px; }
+  #emoPick button:hover { transform:scale(1.25); }
+  .lojaGrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; width:min(620px,94vw); }
+  .lojaItem { display:flex; flex-direction:column; align-items:center; gap:6px; text-align:center; }
+  .lojaItem canvas { width:80px; height:80px; border:3px solid #1b1b1b; border-radius:10px; background:#9ad46d; }
+  .lojaItem span { font-size:12px; }
+  .lojaIc { font-size:52px; line-height:80px; }
+  .lojaItem.off, .passRow.off { opacity:.55; }
+  .passRow { display:flex; align-items:stretch; gap:8px; width:min(560px,94vw); box-sizing:border-box; padding:6px !important; }
+  .pLv { width:42px; flex:none; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:22px; background:#c058ff; color:#fff; border:3px solid #1b1b1b; border-radius:10px; }
+  .pCell { flex:1; font-size:13px; font-weight:bold; text-align:center; padding:4px; }
+  .pCell.gold { background:linear-gradient(160deg,#fff6c0,#ffd23f); border:3px solid #1b1b1b; border-radius:10px; }
   .badge { display:inline-block; background:#e23b3b; color:#fff; border:2px solid #1b1b1b; border-radius:12px; padding:0 8px; font-size:15px; margin-left:4px; }
   #missList { width:min(560px,94vw); }
   .card.deal { animation:deal .45s backwards; }
@@ -192,6 +209,13 @@
   <button class="btn small gray" id="spdBtn" onclick="toggleSpeed()">⏩ 1x</button>
 </div>
 <div id="bigMsg"></div>
+<div id="fightBar">
+  <button class="btn small" id="raioBtn" onclick="armRaio('p')">⚡ Raio</button>
+  <button class="btn small gray" id="emoBtn" onclick="toggleEmo('p')">😀</button>
+  <button class="btn small gray hidden" id="emo2Btn" onclick="toggleEmo('e')">😀 J2</button>
+  <button class="btn small hidden" id="raio2Btn" onclick="armRaio('e')">⚡ J2</button>
+  <div id="emoPick" class="hidden"></div>
+</div>
 
 <!-- MENU -->
 <div id="menu" class="ov on mid">
@@ -210,6 +234,9 @@
     <button class="btn" onclick="openShop()">🎁 Recompensas</button>
     <button class="btn" style="background:#d65ad0;color:#fff" onclick="openFusion()">🧪 Fusão</button>
     <button class="btn" style="background:#3ab08a;color:#fff" onclick="openAlbum()">📖 Álbum</button>
+    <button class="btn" style="background:#2ec4b6;color:#fff" id="lojaBtn" onclick="openLoja()">🛒 Loja do dia</button>
+    <button class="btn" style="background:#c058ff;color:#fff" id="passBtn" onclick="openPass()">🎟️ Passe</button>
+    <button class="btn blue" onclick="openDuo()">👥 2 Jogadores</button>
     <button class="btn gray" onclick="openOv('howto')">❓ Como jogar</button>
   </div>
   <div class="row">
@@ -260,6 +287,25 @@
   <button class="btn gray" onclick="openOv('menu')">← Voltar</button>
 </div>
 <div id="fuseAnim" class="ov dim mid"></div>
+<div id="loja" class="ov dim">
+  <div class="topWal" id="lojaWallet"></div>
+  <h2>🛒 Loja do dia</h2>
+  <div id="lojaBox" style="display:flex;flex-direction:column;align-items:center;gap:10px"></div>
+  <button class="btn gray" onclick="openOv('menu')">← Voltar</button>
+</div>
+<div id="passe" class="ov dim">
+  <div class="topWal" id="passWallet"></div>
+  <h2>🎟️ Passe de temporada</h2>
+  <div id="passBox" style="display:flex;flex-direction:column;align-items:center;gap:6px"></div>
+  <button class="btn gray" onclick="openOv('menu')">← Voltar</button>
+</div>
+<div id="duo" class="ov dim">
+  <h2>👥 2 Jogadores</h2>
+  <div class="panel help" style="text-align:center">🔵 Jogador 1 usa o seu deck. 🔴 <b>Jogador 2, escolha 4 bonecos!</b><br>Vocês jogam no mesmo aparelho: cada um escolhe a carta na sua vez. Partida amistosa, não vale troféu.</div>
+  <div id="duoBox" class="fGrid" style="width:min(620px,94vw)"></div>
+  <button class="btn green big" id="duoGo" onclick="startDuo()">⚔️ Começar!</button>
+  <button class="btn gray" onclick="openOv('menu')">← Voltar</button>
+</div>
 <div id="liga" class="ov dim">
   <div class="topWal" id="ligaWallet"></div>
   <h2>🏅 Liga</h2>
@@ -310,6 +356,7 @@
     🟣 <b>Evoluir</b> — seus bonecos daquele tipo mudam de forma (estágio). Só aparece se você liberou na Maestria.<br>
     🔴 <b>Especial</b> — ☄️ Chuva de Meteoros, 🛡️ Escudo pra Todos ou 🔥 Fúria. Vale só naquela rodada!<br><br>
     🧪 <b>Fusão</b>: junte 2 bonecos e nasce um NOVO. 💎 Diamantes compram moedas. Os bonecos que você usa ganham <b>⭐ exp</b> (ou gaste <b>⚡ pontos de evolução</b>) pra subir de nível.<br>
+    ⚡ Na luta aperte <b>Raio</b> e toque na arena (1 vez por luta). 😀 Mande <b>emotes</b>! 🛒 Loja do dia, 🎟️ Passe de temporada e 👥 2 jogadores no mesmo aparelho.<br>
     🏅 <b>Liga</b>: suba de divisão vencendo. 🏆 <b>Torneio</b>: ganhe 3 lutas seguidas pra ser campeão. ✨ <b>Cartas raras</b> douradas aparecem às vezes. 🎁 Baú grátis a cada 3 horas. 🔑 Tem <b>códigos secretos</b>!<br>
     🏆 Ganhe troféus pra abrir <b>mundos novos</b>, cada um com bonecos novos. 📅 Faça as <b>missões do dia</b> pra ganhar prêmios!<br>
     💰 Moedas + 🧩 fragmentos (dos pacotes) sobem o <b>nível</b> dos bonecos. Subir o seu <b>nível de jogador</b> (XP) libera bonecos novos!
@@ -329,7 +376,7 @@
   <div class="panel rew" id="resRew"></div>
   <button class="btn purple hidden" id="packBtn" onclick="openLastPack()">🎁 Abrir pacote!</button>
   <button class="btn green" id="tourNext" onclick="openTour()">🏆 Continuar torneio</button>
-  <button class="btn green" id="againBtn" onclick="startMatch()">🔁 Jogar de novo</button>
+  <button class="btn green" id="againBtn" onclick="playAgain()">🔁 Jogar de novo</button>
   <button class="btn gray" onclick="openOv('menu')">🏠 Menu</button>
 </div>
 
@@ -1255,6 +1302,7 @@ function startMatch(opts = {}){
   };
   M.alvo += ligaDiv() * .02;
   if (opts.tour) { M.alvo += .05 + opts.stage * .07; M.smart = Math.min(1, M.smart + .15 + opts.stage * .1); }
+  if (opts.duo) { M.duo = true; M.rival = 'Jogador 2'; M.deckE = save.duoDeck.slice(); M.lvlE = Math.max(1, Math.round(M.deckE.reduce((a, t) => a + bLvl(t), 0) / 4)); M.evoCapE = Math.max(...M.deckE.map(evoUnlocked)); }
   makeDeco();
   $('hud').classList.add('on');
   beginRound();
@@ -1323,9 +1371,9 @@ function nextPick(){
   if (!M || state !== 'pick') return;
   if (M.step >= M.order.length) { openOv(null); $('hud').classList.add('on'); setTimeout(startFight, 600); return; }
   const side = M.order[M.step];
-  if (side === 'p') { curOpts = draw3(buildPool('p')); renderPick(true); }
+  if (side === 'p' || M.duo) { curOpts = draw3(buildPool(side)); renderPick(side); }
   else {
-    curOpts = []; renderPick(false);
+    curOpts = []; renderPick(null);
     setTimeout(() => { if (!M || state !== 'pick') return; placeGroup('e', enemyChoice()); M.step++; nextPick(); }, 1000);
   }
 }
@@ -1356,18 +1404,19 @@ function enemyChoice(){
 }
 // cor de cada carta especial (as raras ficam douradas)
 const ESPCOR = { meteoro:['#ff7a2e', '#6a1a0a'], escudo:['#4ab0ff', '#0a2a6a'], furia:['#ff3a3a', '#5a0a1a'] };
-function cardInfo(o){
+function cardInfo(o, side = 'p'){
   if (o.k === 'esp') return { lab:ESP[o.spec].rare ? '✨ RARA ✨' : '✦ ESPECIAL ✦', title:ESP[o.spec].nome, desc:ESP[o.spec].desc };
   const nome = CH[o.type].nomes[o.evo];
-  if (o.k === 'evo') return { lab:'EVOLUIR', title:'Evoluir ' + CH[o.type].nomes[o.evo - 1], desc:'Seus ' + have('p', o.type) + ' viram ' + nome + '! ' + CH[o.type].evos[o.evo - 1] + '.' };
-  if (o.k === 'x2') { const h = have('p', o.type); return { lab:'x2', title:nome, desc:h ? 'Dobra! Você tem ' + h + ' → fica com ' + Math.min(99, h * 2) : 'Você não tem nenhum... não faz nada!' }; }
+  if (o.k === 'evo') return { lab:'EVOLUIR', title:'Evoluir ' + CH[o.type].nomes[o.evo - 1], desc:'Seus ' + have(side, o.type) + ' viram ' + nome + '! ' + CH[o.type].evos[o.evo - 1] + '.' };
+  if (o.k === 'x2') { const h = have(side, o.type); return { lab:'x2', title:nome, desc:h ? 'Dobra! Você tem ' + h + ' → fica com ' + Math.min(99, h * 2) : 'Você não tem nenhum... não faz nada!' }; }
   return { lab:'BONECO', title:nome, desc:CH[o.type].desc };
 }
-function renderPick(mine){
-  $('pickTitle').textContent = mine ? `Escolha uma carta! (${M.picks.p.length + 1}/${M.total.p})` : `${M.rival} está escolhendo...`;
-  $('pickTitle').style.color = mine ? '#ffd23f' : '#ff8a8a';
+function renderPick(side){
+  const mine = !!side;
+  $('pickTitle').textContent = !mine ? `${M.rival} está escolhendo...` : M.duo ? `${side === 'p' ? '🔵 Jogador 1' : '🔴 Jogador 2'}, escolha! (${M.picks[side].length + 1}/${M.total[side]})` : `Escolha uma carta! (${M.picks.p.length + 1}/${M.total.p})`;
+  $('pickTitle').style.color = !mine ? '#ff8a8a' : M.duo ? (side === 'p' ? '#8ac4ff' : '#ff8a8a') : '#ffd23f';
   $('pickCards').innerHTML = mine ? curOpts.map((o, i) => {
-    const d = cardInfo(o);
+    const d = cardInfo(o, side);
     return `<div class="card ${o.k} ${o.k === 'esp' && ESP[o.spec].rare ? 'rara' : ''} deal" style="animation-delay:${i * .1}s;${o.k === 'esp' && ESPCOR[o.spec] ? `--c1:${ESPCOR[o.spec][0]};--c2:${ESPCOR[o.spec][1]}` : ''}" onclick="choose(${i})">
       <div class="ck">${d.lab}</div><div class="x2tag">${o.k === 'x2' ? 'x2' : o.k === 'evo' ? '⬆' : o.k === 'esp' ? '★' : '+' + o.n}</div>
       ${o.k === 'esp' ? `<div class="espIc"><span>${ESP[o.spec].ic}</span></div>` : `<canvas data-t="${o.type}" data-e="${o.evo}"></canvas>`}
@@ -1377,16 +1426,20 @@ function renderPick(mine){
   drawPortraits($('pick'));
 }
 function choose(i){
-  if (!M || state !== 'pick' || M.order[M.step] !== 'p' || !curOpts[i]) return;
+  if (!M || state !== 'pick') return;
+  const side = M.order[M.step];
+  if (!(side === 'p' || (M.duo && side === 'e')) || !curOpts[i]) return;
   const o = curOpts[i]; curOpts = [];
   $('pickCards').innerHTML = '';
   sfx(o.k === 'evo' ? 'evo' : 'pick');
-  const h0 = o.type ? have('p', o.type) : 0;
-  placeGroup('p', o);
-  if (o.type) M.used[o.type] = true;
-  if (o.k === 'evo') mission('evo');
-  if (o.k === 'x2' && h0 > 0) mission('x2');
-  if (o.k === 'esp') mission('esp');
+  const h0 = o.type ? have(side, o.type) : 0;
+  placeGroup(side, o);
+  if (side === 'p') {
+    if (o.type) M.used[o.type] = true;
+    if (o.k === 'evo') mission('evo');
+    if (o.k === 'x2' && h0 > 0) mission('x2');
+    if (o.k === 'esp') mission('esp');
+  }
   M.step++;
   setTimeout(nextPick, 500);
 }
@@ -1459,6 +1512,7 @@ function layoutSide(side, newType, newCount = 0){
 function startFight(){
   if (!M) return;
   M.time = 0; M.ending = false;
+  M.raio = { p:0, e:(M.duo || Math.random() < .6) ? 0 : 2 }; M.raioAt = 2.5 + Math.random() * 4;
   state = 'fight';
   bigMsg('LUTA!', '#ffd23f');
   mission('army', M.units.filter(u => u.side === 'p').length);
@@ -1633,6 +1687,7 @@ function attack(u, t){
 }
 function update(dt){
   M.time += dt;
+  if (!M.duo && M.raio && M.raio.e === 0 && M.time > M.raioAt && !M.ending) { const tg = clump('p'); if (tg) strike('e', tg.x, tg.y); }
   for (const u of M.units) {
     if (!u.alive) continue;
     u.t += dt; u.flash -= dt; u.lunge = Math.max(0, (u.lunge || 0) - dt);
@@ -1765,8 +1820,9 @@ function update(dt){
 function endRound(w){
   M.ending = true;
   M.loser = w === 'p' ? 'e' : w === 'e' ? 'p' : null;
-  if (w === 'p') { M.lives.e--; M.won++; save.black++; persist(); bigMsg('+1 🖤 CORAÇÃO NEGRO!', '#c58aff'); sfx('pick'); }
-  else if (w === 'e') { M.lives.p--; bigMsg('PERDEU 1 VIDA...', '#ff6363'); }
+  if (w === 'p') { M.lives.e--; if (M.duo) bigMsg('🔵 JOGADOR 1 GANHOU!', '#5ab0ff'); else { M.won++; save.black++; persist(); bigMsg('+1 🖤 CORAÇÃO NEGRO!', '#c58aff'); } sfx('pick'); }
+  else if (w === 'e') { M.lives.p--; bigMsg(M.duo ? '🔴 JOGADOR 2 GANHOU!' : 'PERDEU 1 VIDA...', M.duo ? '#ff5a5a' : '#ff6363'); }
+  if (!M.duo && Math.random() < .6) setTimeout(() => emote('e', w === 'e' ? (Math.random() < .5 ? '😎' : '😂') : w === 'p' ? (Math.random() < .5 ? '😭' : '😡') : '😱'), 600);
   else bigMsg('EMPATE!', '#fff');
   updHud();
   setTimeout(() => {
@@ -1798,6 +1854,7 @@ function dailyCheck(){
   persist();
 }
 function mission(id, n = 1){
+  if (M && M.duo) return;
   dailyCheck();
   for (const q of save.daily.list) if (q.id === id && !q.claimed) { const m = MISS.find(x => x.id === id); q.prog = Math.min(m.goal, m.max ? Math.max(q.prog, n) : q.prog + n); }
   persist();
@@ -2005,9 +2062,185 @@ function useCode(){
   msg('✅ Código ' + code + ': ' + [r.coins ? '💰 ' + r.coins : '', r.gems ? '💎 ' + r.gems : '', r.pe ? '⚡ ' + r.pe : '', r.frag ? '🧩 ' + r.frag + ' pro deck' : ''].filter(Boolean).join(' + ') + '!', true);
 }
 
+// =============== RAIO (habilidade do jogador) ===============
+function clump(side){
+  const us = M.units.filter(u => u.alive && u.side === side && !u.burrow);
+  let best = null, bn = -1;
+  for (const u of us) { const n = us.filter(o => dist(u, o) < 60).length; if (n > bn) { bn = n; best = u; } }
+  return best;
+}
+function armRaio(side){
+  if (!M || state !== 'fight' || !M.raio || M.raio[side] === 2) return;
+  M.raio[side] = M.raio[side] === 1 ? 0 : 1; sfx('pick');
+}
+function strike(side, x, y){
+  if (!M || state !== 'fight' || !M.raio || M.raio[side] === 2) return;
+  M.raio[side] = 2;
+  const pts = []; let px = x + (Math.random() - .5) * 60;
+  for (let i = 0; i <= 8; i++) { px += (Math.random() - .5) * 34; pts.push([i === 8 ? x : px, y - 430 + i * 430 / 8]); }
+  M.fx.push({ k:'bolt', x, y, life:0, max:.5, pts });
+  M.fx.push({ k:'boom', x, y, life:0, max:.45, r:58 });
+  M.fx.push({ k:'ring', x, y, life:0, max:.4, r:64, col:'#fff36b' });
+  sfx('boom'); text(x, y - 70, '⚡ RAIO!', '#fff36b', true);
+  const dmg = 70 + M.round * 12;
+  for (const e of M.units.slice()) if (e.alive && e.side !== side && !e.burrow && Math.hypot(e.x - x, e.y - y) < 58 + e.r) { hurt(null, e, dmg); if (e.alive) e.stunT = Math.max(e.stunT || 0, .8); }
+}
+cv.addEventListener('pointerdown', ev => {
+  if (!M || state !== 'fight' || !M.raio) return;
+  const side = M.raio.p === 1 ? 'p' : M.raio.e === 1 ? 'e' : null; if (!side) return;
+  const d = VIEW.d || 1, x = (ev.clientX * d - VIEW.ox) / VIEW.s, y = (ev.clientY * d - VIEW.oy) / VIEW.s;
+  if (x < 0 || x > W || y < 0 || y > H) return;
+  strike(side, x, y);
+});
+function updFightBar(){
+  const fb = $('fightBar'), show = !!M && (state === 'fight' || state === 'pick'), disp = show ? 'flex' : 'none';
+  if (fb.style.display !== disp) fb.style.display = disp;
+  if (!show) { $('emoPick').classList.add('hidden'); return; }
+  const lab = s => { const v = M.raio ? M.raio[s] : 0, pre = M.duo ? (s === 'p' ? 'J1 ' : 'J2 ') : '';
+    return state !== 'fight' ? pre + '⚡ Raio na luta' : v === 2 ? pre + '⚡ Usado' : v === 1 ? '👆 Toque na arena!' : pre + '⚡ Raio'; };
+  for (const [id, s] of [['raioBtn', 'p'], ['raio2Btn', 'e']]) {
+    const b = $(id), L = lab(s); if (b.textContent !== L) b.textContent = L;
+    b.classList.toggle('armed', state === 'fight' && !!M.raio && M.raio[s] === 1);
+    b.disabled = state !== 'fight' || !M.raio || M.raio[s] === 2;
+  }
+  $('raio2Btn').classList.toggle('hidden', !M.duo); $('emo2Btn').classList.toggle('hidden', !M.duo);
+  const e1 = M.duo ? '😀 J1' : '😀'; if ($('emoBtn').textContent !== e1) $('emoBtn').textContent = e1;
+}
+
+// =============== EMOTES ===============
+const EMOS = ['😂', '😡', '😎', '👍', '😭', '🤡', '😱', '🔥'];
+const RIV_REPLY = { '😂':['😡', '😂'], '😡':['😂', '😎'], '😎':['😡', '🤡'], '👍':['👍', '😎'], '😭':['😂', '🤡'], '🤡':['😡', '😭'], '😱':['😂', '😎'], '🔥':['🔥', '😱'] };
+let emoSide = 'p';
+function toggleEmo(side){
+  const el = $('emoPick');
+  if (!el.classList.contains('hidden') && emoSide === side) { el.classList.add('hidden'); return; }
+  emoSide = side; el.innerHTML = EMOS.map(e => `<button onclick="sendEmo('${e}')">${e}</button>`).join(''); el.classList.remove('hidden');
+}
+function sendEmo(e){
+  $('emoPick').classList.add('hidden'); emote(emoSide, e);
+  if (M && !M.duo && emoSide === 'p' && Math.random() < .75) { const r = RIV_REPLY[e] || EMOS; setTimeout(() => emote('e', r[Math.floor(Math.random() * r.length)]), 700 + Math.random() * 900); }
+}
+function emote(side, e){ if (!M) return; M.emo = M.emo || {}; M.emo[side] = { e, t:performance.now() / 1000 }; sfx('pick'); }
+function drawEmo(c, time){
+  if (!M || !M.emo || state === 'menu') return;
+  for (const s of ['p', 'e']) {
+    const em = M.emo[s]; if (!em) continue;
+    const age = time - em.t; if (age < 0 || age > 2.2) continue;
+    const sc = Math.min(1, age * 7) * (age > 1.9 ? (2.2 - age) / .3 : 1) * (1 + Math.max(0, .15 - age) * 2);
+    const bx = s === 'p' ? 62 : W - 62, by = s === 'p' ? H - 150 : 66;
+    c.save(); c.translate(bx, by); c.scale(sc, sc);
+    ell(c, s === 'p' ? -20 : 20, s === 'p' ? 30 : -30, 6, 5, '#fff', 2.5);
+    ell(c, 0, 0, 32, 28, '#fff', 3.5);
+    c.font = '34px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(em.e, 0, 2); c.textBaseline = 'alphabetic';
+    c.font = "900 11px 'Trebuchet MS',sans-serif"; c.lineWidth = 3; c.strokeStyle = OL;
+    const nm = s === 'p' ? (M.duo ? 'Jogador 1' : 'Você') : M.rival; c.strokeText(nm, 0, s === 'p' ? 42 : -36); c.fillStyle = s === 'p' ? '#8ac4ff' : '#ff8a8a'; c.fillText(nm, 0, s === 'p' ? 42 : -36);
+    c.restore();
+  }
+}
+
+// =============== 2 JOGADORES ===============
+function openDuo(){ save.duoDeck = (save.duoDeck || []).filter(unlocked); openOv('duo'); renderDuo(); }
+function renderDuo(){
+  const D = save.duoDeck;
+  $('duoBox').innerHTML = TYPES.filter(t => unlocked(t) && !CH[t].hidden).map(t => `<div class="fPick ${D.includes(t) ? 'sel' : ''}" onclick="pickDuo('${t}')"><canvas data-t="${t}" data-e="0"></canvas><b>${CH[t].nomes[0]}</b><span>Nv ${bLvl(t)}</span></div>`).join('');
+  $('duoGo').disabled = D.length !== 4; $('duoGo').textContent = D.length === 4 ? '⚔️ Começar!' : `Escolha mais ${4 - D.length}`;
+  drawPortraits($('duo'));
+}
+function pickDuo(t){ const D = save.duoDeck, i = D.indexOf(t); if (i >= 0) D.splice(i, 1); else if (D.length < 4) D.push(t); sfx('pick'); persist(); renderDuo(); }
+function startDuo(){ if (!save.duoDeck || save.duoDeck.length !== 4) { openDuo(); return; } startMatch({ duo:true }); }
+function playAgain(){ if (M && M.duo) startDuo(); else startMatch(); }
+function duoEnd(){
+  const w1 = M.lives.p > M.lives.e; sfx('win');
+  $('resTitle').innerHTML = w1 ? '🔵 JOGADOR 1 VENCEU!' : '🔴 JOGADOR 2 VENCEU!';
+  $('resTitle').style.color = w1 ? '#5ab0ff' : '#ff5a5a';
+  $('resRew').innerHTML = `<div style="font-size:20px;text-align:center">❤️ ${M.lives.p} x ${M.lives.e} ❤️</div><div style="text-align:center">👥 Partida de 2 jogadores (amistosa, sem troféus nem prêmios).</div>`;
+  $('hud').classList.remove('on'); $('packBtn').classList.add('hidden'); $('againBtn').classList.remove('hidden'); $('tourNext').classList.add('hidden');
+  setTimeout(() => openOv('result'), 400);
+}
+
+// =============== LOJA DO DIA ===============
+const dayKey = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+function seededR(seed){ let s = 7; for (const ch of seed) s = (s * 31 + ch.charCodeAt(0)) >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+function shopOffers(){
+  const r = seededR('loja' + dayKey()), out = [{ id:'free', ic:'🎁', nome:'Presente grátis', desc:'💰 80 + 💎 2', rew:{ coins:80, gems:2 }, cost:null }];
+  const mine = save.owned.filter(t => CH[t] && !CH[t].mix && !CH[t].hidden).sort();
+  const f1 = mine[Math.floor(r() * mine.length)], f2 = mine[Math.floor(r() * mine.length)];
+  out.push({ id:'frag', t:f1, nome:'20 🧩 de ' + CH[f1].nomes[0], rew:{ fragT:f1, n:20 }, cost:{ coins:300 } });
+  if (f2 !== f1) out.push({ id:'frag2', t:f2, nome:'35 🧩 de ' + CH[f2].nomes[0], rew:{ fragT:f2, n:35 }, cost:{ gems:15 } });
+  const miss = WORLDS.filter((w, i) => !w.secret && worldOpen(i)).flatMap(w => w.chars).filter(t => !unlocked(t));
+  if (miss.length) { const c = miss[Math.floor(r() * miss.length)]; out.push({ id:'char', t:c, nome:'Boneco ' + CH[c].nomes[0] + '!', desc:'Fica seu na hora', rew:{ char:c }, cost:{ gems:90 } }); }
+  out.push({ id:'pack', ic:TIERS[2].ic, nome:'Pacote Ouro', rew:{ pack:2 }, cost:{ coins:700 } });
+  out.push(r() < .5 ? { id:'pe', ic:'⚡', nome:'15 pontos de evolução', rew:{ pe:15 }, cost:{ coins:400 } } : { id:'dia', ic:TIERS[3].ic, nome:'Pacote Diamante', rew:{ pack:3 }, cost:{ gems:60 } });
+  return out;
+}
+function shopCheck(){ if (!save.loja || save.loja.d !== dayKey()) save.loja = { d:dayKey(), b:[] }; }
+function openLoja(){ openOv('loja'); renderLoja(); }
+function renderLoja(){
+  shopCheck(); const left = new Date().setHours(24, 0, 0, 0) - Date.now();
+  $('lojaWallet').innerHTML = wallet();
+  $('lojaBox').innerHTML = `<div class="panel" style="text-align:center;font-weight:bold">🕛 Ofertas novas em ${Math.floor(left / 36e5)}h ${Math.floor(left % 36e5 / 6e4)}m</div><div class="lojaGrid">` + shopOffers().map(o => {
+    const got = save.loja.b.includes(o.id), can = !o.cost || (save.coins >= (o.cost.coins || 0) && save.gems >= (o.cost.gems || 0));
+    return `<div class="panel lojaItem ${got ? 'off' : ''}">${o.t ? `<canvas data-t="${o.t}" data-e="0"></canvas>` : `<div class="lojaIc">${o.ic}</div>`}<b>${o.nome}</b>${o.desc ? `<span>${o.desc}</span>` : ''}
+      <button class="btn small ${!got && can ? 'green' : 'gray'}" ${got || !can ? 'disabled' : ''} onclick="buyLoja('${o.id}')">${got ? '✅ Pego' : !o.cost ? 'Pegar!' : o.cost.coins ? '💰 ' + o.cost.coins : '💎 ' + o.cost.gems}</button></div>`;
+  }).join('') + '</div>';
+  drawPortraits($('loja'));
+}
+function buyLoja(id){
+  shopCheck(); const o = shopOffers().find(x => x.id === id); if (!o || save.loja.b.includes(id)) return;
+  if (o.cost) { if (save.coins < (o.cost.coins || 0) || save.gems < (o.cost.gems || 0)) return; save.coins -= o.cost.coins || 0; save.gems -= o.cost.gems || 0; }
+  save.loja.b.push(id); const r = o.rew;
+  save.coins += r.coins || 0; save.gems += r.gems || 0; save.pe += r.pe || 0;
+  if (r.fragT) save.frag[r.fragT] = (save.frag[r.fragT] || 0) + r.n;
+  if (r.char && !unlocked(r.char)) save.owned.push(r.char);
+  sfx('win');
+  if (r.pack != null) { const got = openTierPack(r.pack, save.world); persist(); showPack(TIERS[r.pack].ic + ' Pacote ' + TIERS[r.pack].nome, TIERS[r.pack].cor, got, 'openLoja()'); return; }
+  persist(); renderLoja();
+}
+
+// =============== PASSE DE TEMPORADA ===============
+const PASS_XP = 100, PASS_N = 20, PASS_COST = 100;
+const PASS_FREE = l => l % 5 === 0 ? { pack:l >= 15 ? 2 : 1 } : l % 2 ? { coins:100 + l * 10 } : { frag:5 };
+const PASS_GOLD = l => l === 20 ? { pack:3, gems:100 } : l % 5 === 0 ? { pack:3 } : l % 3 === 0 ? { gems:15 } : l % 2 ? { pe:8 } : { coins:250 + l * 15 };
+function passCheck(){ const s = seasonNow(); if (!save.pass || save.pass.s !== s) save.pass = { s, xp:0, gold:false, cf:[], cg:[] }; }
+const passLvl = () => Math.min(PASS_N, Math.floor(save.pass.xp / PASS_XP));
+const passStr = r => [r.coins ? '💰 ' + r.coins : '', r.gems ? '💎 ' + r.gems : '', r.pe ? '⚡ ' + r.pe : '', r.frag ? '🧩 ' + r.frag + ' pra cada do deck' : '', r.pack != null ? TIERS[r.pack].ic + ' Pacote ' + TIERS[r.pack].nome : ''].filter(Boolean).join(' + ');
+function passReady(){ passCheck(); const L = passLvl(); let n = 0; for (let l = 1; l <= L; l++) { if (!save.pass.cf.includes(l)) n++; if (save.pass.gold && !save.pass.cg.includes(l)) n++; } return n; }
+function passAdd(win){
+  passCheck(); const b = passLvl(), g = win ? 40 : 15; save.pass.xp += g; const a = passLvl();
+  return [`🎟️ Passe: +${g} xp${a > b ? ` → <b style="color:#a03ad0">nível ${a}! Pegue o prêmio no Passe</b>` : ''}`];
+}
+function openPass(){ openOv('passe'); renderPass(); }
+function renderPass(){
+  passCheck(); const P = save.pass, L = passLvl();
+  const left = new Date(2026, 0, 5).getTime() + (seasonNow() + 1) * 7 * 864e5 - Date.now();
+  $('passWallet').innerHTML = wallet();
+  let h = `<div class="panel" style="text-align:center;width:min(560px,94vw);box-sizing:border-box"><div style="font-weight:900;font-size:22px">🎟️ Nível ${L} / ${PASS_N}</div>
+    <div class="fbar"><i style="width:${L >= PASS_N ? 100 : P.xp % PASS_XP}%;background:#c058ff"></i><span>${L >= PASS_N ? 'COMPLETO!' : (P.xp % PASS_XP) + ' / ' + PASS_XP + ' xp'}</span></div>
+    <div style="font-size:13px">Vitória +40 xp · Derrota +15 xp · A temporada acaba em <b>${Math.floor(left / 864e5)}d ${Math.floor(left % 864e5 / 36e5)}h</b></div>
+    ${P.gold ? '<b style="color:#c48a1f">👑 Passe Dourado liberado!</b>' : `<button class="btn" style="background:#ffd23f" ${save.gems >= PASS_COST ? '' : 'disabled'} onclick="buyPass()">👑 Liberar Passe Dourado: 💎 ${PASS_COST}</button>`}</div>`;
+  for (let l = 1; l <= PASS_N; l++) {
+    const ok = l <= L, cf = P.cf.includes(l), cg = P.cg.includes(l);
+    const bt = (gold, done) => done ? '<b>✅</b>' : ok && (!gold || P.gold) ? `<button class="btn small green" onclick="claimPass(${l},${gold})">Pegar</button>` : '🔒';
+    h += `<div class="panel passRow ${ok ? '' : 'off'}"><div class="pLv">${l}</div><div class="pCell">${passStr(PASS_FREE(l))}<br>${bt(false, cf)}</div><div class="pCell gold">👑 ${passStr(PASS_GOLD(l))}<br>${bt(true, cg)}</div></div>`;
+  }
+  $('passBox').innerHTML = h;
+}
+function buyPass(){ passCheck(); if (save.pass.gold || save.gems < PASS_COST) return; save.gems -= PASS_COST; save.pass.gold = true; persist(); sfx('evo'); renderPass(); }
+function claimPass(l, gold){
+  passCheck(); const P = save.pass, list = gold ? P.cg : P.cf;
+  if (l > passLvl() || list.includes(l) || (gold && !P.gold)) return;
+  list.push(l); const r = gold ? PASS_GOLD(l) : PASS_FREE(l);
+  save.coins += r.coins || 0; save.gems += r.gems || 0; save.pe += r.pe || 0;
+  if (r.frag) for (const t of save.deck) save.frag[t] = (save.frag[t] || 0) + r.frag;
+  sfx('win');
+  if (r.pack != null) { const got = openTierPack(r.pack, save.world); persist(); showPack('🎟️ ' + TIERS[r.pack].ic + ' Pacote ' + TIERS[r.pack].nome, TIERS[r.pack].cor, got, 'openPass()'); return; }
+  persist(); renderPass();
+}
+
 // =============== FIM DA PARTIDA ===============
 function endMatch(){
   state = 'result'; lastPack = null;
+  if (M.duo) { duoEnd(); return; }
   const win = M.lives.p > M.lives.e;
   if (win) { save.v++; sfx('win'); } else { save.d++; sfx('lose'); }
   mission('play'); if (win) mission('win'); if (M.won) mission('hearts', M.won); if (M.kills) mission('kills', M.kills);
@@ -2017,6 +2250,7 @@ function endMatch(){
   const coinGain = 25 + M.won * 15 + (win ? 50 : 0);
   save.coins += coinGain;
   let lines = M.tour ? tourResult(win) : [`🏆 Troféus: ${tg > 0 ? '+' : ''}${tg} (total ${save.troph})`, ...ligaAdd(win)];
+  lines.push(...passAdd(win));
   lines.push(`💰 Moedas: +${coinGain}`, `🖤 Corações negros: +${M.won} (vidas que você tirou)`);
 
   WORLDS.forEach((w, i) => { if (w.troph > oldMax && w.troph <= save.trophMax) { const c = w.chars[0]; if (!unlocked(c)) save.owned.push(c); save.world = i; lines.push(`<span style="color:#2a8a2a">🌍 Novo mundo: ${w.ic} ${w.nome}! Ganhou o boneco ${CH[c].nomes[0]} e 💎 20!</span>`); save.gems += 20; } });
@@ -2078,6 +2312,8 @@ function renderMenu(){
   $('ligaBtn').innerHTML = LIGAS[ligaDiv()].ic + ' Liga ' + LIGAS[ligaDiv()].nome;
   $('tourBtn').innerHTML = save.tour ? '🏆 Torneio <span class="badge">' + STAGES[save.tour.st] + '</span>' : '🏆 Torneio';
   updChest();
+  shopCheck(); $('lojaBtn').innerHTML = '🛒 Loja do dia' + (save.loja.b.includes('free') ? '' : ' <span class="badge">!</span>');
+  { const pr = passReady(); $('passBtn').innerHTML = '🎟️ Passe' + (pr ? ' <span class="badge">' + pr + '</span>' : ''); }
 }
 function openDeck(){ openOv('deck'); renderDeck(); }
 function bonecoCard(t, extra = ''){
@@ -2351,6 +2587,7 @@ function frame(now){
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   if (state === "fight" && M) { for (let i = 0; i < speed; i++) update(dt); }
   if (M) { for (const f of M.fx) f.life += dt; M.fx = M.fx.filter(f => f.life < f.max); for (const t of M.texts) { t.life += dt; if (t.life > 0) t.y -= 32 * dt; } M.texts = M.texts.filter(t => t.life < .9); }
+  updFightBar();
   render(now / 1000);
   requestAnimationFrame(frame);
 }
@@ -2413,6 +2650,12 @@ function render(time){
         c.save(); c.globalAlpha = 1 - p; c.lineCap = 'round';
         c.beginPath(); c.arc(f.x, f.y, R, a0 - 1.1 * (f.flip ? 1 : -1) * 0, a0 + (f.flip ? -1.8 : 1.8) * Math.min(1, p * 3), f.flip); c.lineWidth = 7; c.strokeStyle = OL; c.stroke(); c.lineWidth = 3.5; c.strokeStyle = '#fff'; c.stroke();
         c.restore();
+      } else if (f.k === 'bolt') {
+        c.save(); c.globalAlpha = 1 - p; c.lineJoin = 'round'; c.lineCap = 'round';
+        c.beginPath(); f.pts.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]));
+        c.lineWidth = 13; c.strokeStyle = OL; c.stroke(); c.lineWidth = 8; c.strokeStyle = '#fff36b'; c.stroke(); c.lineWidth = 3; c.strokeStyle = '#fff'; c.stroke();
+        c.restore();
+        if (p < .18) { c.save(); c.globalAlpha = .4 * (1 - p / .18); c.fillStyle = '#fff'; c.fillRect(-60, -60, W + 120, H + 120); c.restore(); }
       } else if (f.k === 'spark') {
         const L = f.big ? 1.6 : 1, r0 = (4 + p * 12) * L, r1 = r0 + 8 * (1 - p) * L;
         c.save(); c.lineCap = 'round';
@@ -2469,6 +2712,7 @@ function render(time){
     });
   }
   drawAmb(c, time);
+  drawEmo(c, time);
 }
 renderMenu();
 requestAnimationFrame(frame);
