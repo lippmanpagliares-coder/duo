@@ -1300,7 +1300,7 @@ function buildPool(side){
     const n = M.riv ? CH[type].nR : CH[type].n;
     const cur = (M.roster[side][type] || {}).evo || 0;
     pool.push({ k:'char', type, evo:cur, n, w:4 });
-    pool.push({ k:'x2', type, evo:cur, n:0, w:1.4 });
+    if (have(side, type) > 0) pool.push({ k:'x2', type, evo:cur, n:0, w:1.4 }); // x2 só aparece se você já tem esse boneco
     // carta EVOLUIR: só aparece se o estágio foi liberado na maestria e você já tem esse boneco no time
     const cap = side === 'p' ? evoUnlocked(type) : M.evoCapE;
     if (have(side, type) && cur < cap) pool.push({ k:'evo', type, evo:cur + 1, n:0, w:2.4 });
