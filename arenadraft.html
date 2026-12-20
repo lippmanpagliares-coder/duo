@@ -148,6 +148,35 @@
   .tile.big .ico { width:60px; height:60px; }
   .tile.big small { font-family:'Fredoka',sans-serif; font-size:13px; -webkit-text-stroke:0; color:#fff; text-shadow:0 1px 0 #1b1b1b, 0 -1px 0 #1b1b1b, 1px 0 0 #1b1b1b, -1px 0 0 #1b1b1b; }
   .compBox { display:flex; gap:14px; flex-wrap:wrap; justify-content:center; }
+  .playRow { display:flex; gap:8px; align-items:stretch; justify-content:center; }
+  /* parte de baixo colada na tela: super, JOGAR + 2 jogadores e a barra de botões */
+  #menu { justify-content:flex-start; padding-bottom:250px; }
+  .bottomZone { position:fixed; left:0; right:0; bottom:0; z-index:11; display:flex; flex-direction:column; align-items:center; gap:8px; pointer-events:none; }
+  .bottomZone > * { pointer-events:auto; }
+  .bottomZone .tiles { width:100%; max-width:none; justify-content:center; gap:8px; padding:9px 8px calc(9px + env(safe-area-inset-bottom)); background:linear-gradient(#4a3a22,#2e2414); border-top:4px solid #1b1b1b; box-shadow:0 -4px 0 rgba(0,0,0,.25); }
+  .bottomZone .tiles .tile { width:min(112px,23%); height:68px; }
+  @media (max-width:520px) {
+    #menu { padding-top:72px; }
+    #menu .topWal { position:fixed; top:9px; right:8px; gap:5px; }
+    #menu .wal { font-size:13px; padding:2px 7px; }
+    #menu h1.logo { font-size:40px; }
+    .passBtn { top:60px; left:2px; width:70px; }
+    .passArt { width:62px; height:50px; }
+    .sideBtn { top:60px; right:8px; width:58px; height:60px; }
+  }
+  .playRow .btn.big { min-width:0; width:min(290px,60vw); }
+  .duoBtn { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; width:84px; background:#ff7a2e; color:#fff; border:4px solid #1b1b1b; border-radius:16px; box-shadow:0 5px 0 #1b1b1b; cursor:pointer; font-family:'Lilita One','Fredoka',sans-serif; font-size:11.5px; -webkit-text-stroke:1px #1b1b1b; paint-order:stroke fill; line-height:1; padding:4px; }
+  .duoBtn:active, .sideBtn:active { transform:translateY(3px); box-shadow:0 2px 0 #1b1b1b; }
+  .duoBtn .ico { width:34px; height:34px; }
+  .sideBtn { position:fixed; top:58px; right:10px; z-index:11; width:66px; height:66px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; background:#4a7af0; color:#fff; border:4px solid #1b1b1b; border-radius:16px; box-shadow:0 4px 0 #1b1b1b; cursor:pointer; font-family:'Lilita One','Fredoka',sans-serif; font-size:11px; -webkit-text-stroke:1px #1b1b1b; paint-order:stroke fill; padding:2px; }
+  .sideBtn .ico { width:30px; height:30px; }
+  .sideBtn .tb, .passBtn .tb { position:absolute; top:-9px; right:-7px; background:#e23b3b; color:#fff; border:3px solid #1b1b1b; border-radius:12px; min-width:24px; padding:0 5px; font-size:13px; line-height:19px; font-family:'Lilita One',sans-serif; -webkit-text-stroke:0; }
+  .passBtn { position:fixed; top:68px; left:6px; z-index:11; width:78px; display:flex; flex-direction:column; align-items:center; background:none; border:none; cursor:pointer; padding:0; color:#ffd23f; font-family:'Lilita One','Fredoka',sans-serif; -webkit-text-stroke:1.5px #1b1b1b; paint-order:stroke fill; animation:passFloat 1.6s ease-in-out infinite alternate; }
+  .passBtn span { font-size:16px; line-height:1; margin-top:-2px; }
+  .passBtn small { font-size:11px; color:#fff; -webkit-text-stroke:1px #1b1b1b; }
+  .passArt { width:72px; height:58px; filter:drop-shadow(0 4px 0 rgba(0,0,0,.45)) drop-shadow(0 0 8px rgba(255,210,63,.7)); }
+  .passBtn:hover .passArt { transform:rotate(-6deg) scale(1.08); }
+  @keyframes passFloat { from { transform:translateY(0) rotate(-3deg); } to { transform:translateY(-5px) rotate(3deg); } }
   .cfgBtn { position:fixed; top:10px; left:10px; z-index:11; width:50px; height:50px; padding:0; display:flex; align-items:center; justify-content:center; background:#8a8f99; border:4px solid #1b1b1b; border-radius:14px; box-shadow:0 4px 0 #1b1b1b; cursor:pointer; }
   .cfgBtn:active { transform:translateY(3px); box-shadow:0 1px 0 #1b1b1b; }
   .cfgBtn .ico { width:32px; height:32px; }
@@ -272,13 +301,20 @@
 <!-- MENU -->
 <div id="menu" class="ov on mid">
   <button class="cfgBtn" id="cfgBtn" onclick="openCfg()"></button>
+  <button class="passBtn" id="passBtn" onclick="openPass()"></button>
+  <button class="sideBtn" id="missBtn" onclick="openMissions()"></button>
   <div class="topWal" id="menuWallet"></div>
   <h1 class="logo bounce">DRAFT<span>RIVALS</span></h1>
   <div class="panel worldBox"><button class="btn small gray" id="wPrev" onclick="changeWorld(-1)">◀</button><div><div id="worldName" class="wn"></div><div class="teamRow" id="worldChars"></div></div><button class="btn small gray" id="wNext" onclick="changeWorld(1)">▶</button></div>
   <div class="panel lvlBox"><span class="lvBadge" id="lvlTxt"></span><div class="xpbar"><i id="xpFill"></i></div><span id="xpTxt" style="font-size:12px"></span></div>
-  <button class="btn green big" id="jogarBtn" onclick="startMatch()">JOGAR</button>
+  <div class="bottomZone">
   <button class="btn hidden superBtn" id="superBtn" onclick="startMatch({ superMode:true })">MODO SUPER</button>
+  <div class="playRow">
+    <button class="btn green big" id="jogarBtn" onclick="startMatch()">JOGAR</button>
+    <button class="duoBtn" id="duoBtn" onclick="openDuo()"></button>
+  </div>
   <div class="tiles" id="tiles"></div>
+  </div>
 </div>
 
 <!-- DECK -->
@@ -2404,11 +2440,12 @@ function renderMenu(){
     ['deck', 'Deck', '#3e8cf0', 'openDeck()', ''],
     ['loja', 'Loja', '#2ec4b6', 'openLoja()', lj ? '!' : ''],
     ['trofeu', 'Competir', '#ffb020', 'openCompete()', save.tour ? '!' : ''],
-    ['calendario', 'Missões', '#4a7af0', 'openMissions()', mr || ''],
     ['livro', 'Álbum', '#3ab08a', 'openAlbum()', ''],
-    ['ingresso', 'Passe', '#c058ff', 'openPass()', pr || ''],
-    ['dupla', '2 Jogadores', '#ff7a2e', 'openDuo()', ''],
   ];
+  passCheck();
+  $('passBtn').innerHTML = PASS_SVG + `<span>PASSE</span><small>Nível ${passLvl()}</small>` + (pr ? `<b class="tb">${pr}</b>` : '');
+  $('missBtn').innerHTML = ico('calendario') + '<span>Missões</span>' + (mr ? `<b class="tb">${mr}</b>` : '');
+  $('duoBtn').innerHTML = ico('dupla') + '<span>2 Jogadores</span>';
   $('cfgBtn').innerHTML = ico('engrenagem');
   $('tiles').innerHTML = T.map(([ic, nm, col, fn, bd]) => `<button class="tile" style="background:${col}" onclick="${fn}">${ico(ic)}<span>${nm}</span><b class="tb">${bd}</b></button>`).join('');
 }
@@ -2447,6 +2484,16 @@ function renderCfg(){
     <button class="tile big" style="background:#3e8cf0" onclick="openCode()">${ico('chave')}<span>Código</span><small>códigos secretos</small></button>`;
   $('cfgStats').innerHTML = `Vitórias: ${save.v} · Derrotas: ${save.d} · Torneios ganhos: ${save.tourWins || 0}`;
 }
+// desenho especial do passe: ingresso dourado com coroa e estrela
+const PASS_SVG = `<svg class="passArt" viewBox="0 0 64 52">
+  <defs><linearGradient id="pg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3a0"/><stop offset=".5" stop-color="#ffd23f"/><stop offset="1" stop-color="#e09a1a"/></linearGradient></defs>
+  <path d="M4 14h56v8a5 5 0 0 0 0 10v8H4v-8a5 5 0 0 0 0-10z" fill="url(#pg)" stroke="#1b1b1b" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M44 15v24" stroke="#b5721a" stroke-width="2.5" stroke-dasharray="3 3"/>
+  <path d="M22 20l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" fill="#c058ff" stroke="#1b1b1b" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M20 13l-4-9 8 4 8-6 8 6 8-4-4 9z" fill="#ffd23f" stroke="#1b1b1b" stroke-width="2.5" stroke-linejoin="round"/>
+  <circle cx="32" cy="3" r="2.4" fill="#ff5ad0" stroke="#1b1b1b" stroke-width="1.6"/>
+  <path d="M9 18l5 0M9 22l3 0" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".8"/>
+</svg>`;
 const ico = n => `<svg class="ico" viewBox="0 0 24 24">${ICO[n] || ''}</svg>`;
 function openDeck(){ openOv('deck'); $('toMast').innerHTML = ico('estrela') + 'Bonecos'; $('toFus').innerHTML = ico('frasco') + 'Fusão'; renderDeck(); }
 function bonecoCard(t, extra = ''){
@@ -2837,11 +2884,11 @@ function render(time){
     const d = save.deck;
     TYPES.filter(t => !d.includes(t) && unlocked(t)).forEach((t, i) => {
       const p = ((time * 22 + i * 130) % (W - 40)) + 20;
-      drawChar(c, t, 0, p, 150 + (i % 2) * 60, 1.1, 1, time + i, true);
+      drawChar(c, t, 0, p, H / 2 - 50 + (i % 2) * 40, 1.1, 1, time + i, true);
     });
     d.forEach((t, i) => {
       const bx = W / 2 + (i - (d.length - 1) / 2) * 100, sw = Math.sin(time * .7 + i * 1.7);
-      drawChar(c, t, evoUnlocked(t), bx + sw * 14, H - 70 - Math.abs(Math.sin(time * 2 + i)) * 6, 1.45, Math.cos(time * .7 + i * 1.7) > 0 ? 1 : -1, time + i, true);
+      drawChar(c, t, evoUnlocked(t), bx + sw * 14, H / 2 + 70 - Math.abs(Math.sin(time * 2 + i)) * 6, 1.45, Math.cos(time * .7 + i * 1.7) > 0 ? 1 : -1, time + i, true);
     });
   }
   drawAmb(c, time);
