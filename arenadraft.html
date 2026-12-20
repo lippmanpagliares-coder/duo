@@ -49,6 +49,13 @@
   .fReq canvas { width:84px; height:84px; border:3px solid #1b1b1b; border-radius:12px; background:#e8dcc0; }
   .fReq.ok canvas { background:#9ad46d; } .fReq.res canvas { background:#e0c4ff; }
   .fReq b { font-size:13px; }
+  .fEmpty { width:84px; height:84px; border:3px dashed #1b1b1b; border-radius:12px; background:#fff7e2; display:flex; align-items:center; justify-content:center; font-size:40px; font-weight:900; color:#b9a77a; box-sizing:border-box; }
+  .fGrid { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; }
+  .fPick { width:78px; display:flex; flex-direction:column; align-items:center; font-size:10px; cursor:pointer; border:3px solid transparent; border-radius:12px; padding:2px; }
+  .fPick canvas { width:60px; height:60px; border:3px solid #1b1b1b; border-radius:10px; background:#9ad46d; }
+  .fPick b { font-size:11px; text-align:center; }
+  .fPick.sel { border-color:#c050e0; background:#f2dcff; }
+  .fPick.weak canvas { background:#d9cfb6; }
   .fOp { font-size:30px; font-weight:900; margin-top:28px; }
   .fuseStage { position:relative; width:300px; height:190px; }
   .fuseStage canvas { position:absolute; top:20px; width:140px; height:140px; }
@@ -218,7 +225,7 @@
 <div id="fusao" class="ov dim">
   <div class="topWal" id="fusWallet"></div>
   <h2>🧪 Fusão</h2>
-  <div class="panel help">Junte <b>2 bonecos</b> e nasce um boneco <b>NOVO</b> com os poderes dos dois! Os 2 precisam estar no <b>Nível 3</b> e ter <b>🧩 15 fragmentos</b> cada. Custa <b>💎 30 diamantes</b>. Você continua com os 2 bonecos!</div>
+  <div class="panel help">Junte <b>QUAISQUER 2 bonecos</b> e nasce um boneco <b>NOVO</b> com os poderes dos dois! Algumas combinações são <b>receitas secretas</b> com bonecos especiais! Os 2 precisam estar no <b>Nível 3</b> e ter <b>🧩 15 fragmentos</b> cada. Custa <b>💎 30 diamantes</b>. Você continua com os 2 bonecos!</div>
   <div id="fusList"></div>
   <button class="btn gray" onclick="openOv('menu')">← Voltar</button>
 </div>
@@ -376,6 +383,23 @@ const WORLDS = [
   { nome:'Ilha Assombrada', ic:'🏴‍☠️', troph:1800, chars:['pirata','fantasma','robo'], g1:'#e8d79a', g2:'#dfcd8e', bd:'#4a5a7a', bg:'#14202e', alvo:1.2 },
 ];
 if (!save.owned) save.owned = [...new Set([...STARTERS, 'pato', ...save.deck])];
+// bonecos de fusão livre que o jogador já criou
+function makeMix(a, b){
+  const id = mixId(a, b); if (CH[id]) return id;
+  const A = CH[a], B = CH[b];
+  const n1 = A.nomes[0].split(' ')[0], n2 = B.nomes[0].split(' ')[0];
+  const nome = n1.slice(0, Math.ceil(n1.length / 2)) + n2.slice(Math.floor(n2.length / 2)).toLowerCase();
+  CH[id] = { nomes:[nome, nome + ' Feroz', nome + ' Supremo'], lvl:1, hp:Math.round((A.hp + B.hp) * .6), dmg:Math.round((A.dmg + B.dmg) * .6),
+    range:A.range, cd:A.cd, spd:Math.round((A.spd + B.spd) / 2), r:Math.max(A.r, B.r), n:Math.max(1, Math.round((A.n + B.n) / 2)), nR:Math.max(3, Math.round((A.nR + B.nR) / 2)),
+    mix:[a, b], like:[a, b], cat:A.cat, desc:`Metade ${A.nomes[0]}, metade ${B.nomes[0]}: tem os poderes dos dois!`, evos:A.evos };
+  return id;
+}
+function registerMix(a, b){
+  const id = makeMix(a, b);
+  if (!TYPES.includes(id)) { TYPES.push(id); CATS.find(c => c.id === CH[id].cat).types.push(id); }
+  return id;
+}
+(save.mixes || []).forEach(m => { if (CH[m[0]] && CH[m[1]]) registerMix(m[0], m[1]); });
 save.gems = save.gems ?? 15; save.pe = save.pe ?? 5; save.bxp = save.bxp || {};
 save.troph = save.troph || 0; save.trophMax = Math.max(save.trophMax || 0, save.troph); save.world = save.world || 0;
 const unlocked = type => save.owned.includes(type);
@@ -385,6 +409,7 @@ function whereFrom(type){
   return null;
 }
 function howToGet(type){
+  if (CH[type].mix) return '🧪 Fusão';
   if (CH[type].fusao) { const r = FUS.find(x => x.r === type); return '🧪 Fusão: ' + CH[r.a].nomes[0] + ' + ' + CH[r.b].nomes[0]; }
   const o = whereFrom(type); if (!o) return '';
   const W = WORLDS[o.w];
@@ -513,6 +538,17 @@ function drawBee(c, x, y, k, f, t){
   ell(c, x + f * 5 * k, y - .5 * k, 1 * k, 1 * k, '#111', 0);
 }
 const FILT = { patodragao:'hue-rotate(-40deg) saturate(1.5)', slimefantasma:'saturate(.15) brightness(1.4)', robogladiador:'saturate(.15) brightness(1.05)', arvorevampira:'hue-rotate(-115deg) saturate(1.2)' };
+// fusão livre: metade de um boneco + metade do outro, com uma costura brilhante no meio
+function drawMix(c, type, evo, x, y, s, f, t, mv, flash, ex, atk){
+  const [a, b] = CH[type].mix, k = s * (1 + .12 * evo);
+  for (const [tp, sd] of [[a, -1], [b, 1]]) {
+    c.save(); c.beginPath(); c.rect(sd < 0 ? x - 90 * k : x, y - 90 * k, 90 * k, 180 * k); c.clip();
+    drawChar(c, tp, evo, x, y, s, f, t, mv, flash, ex, atk);
+    c.restore();
+  }
+  c.save(); c.globalAlpha = .55 + Math.sin(t * 6) * .25; c.lineWidth = 2.2 * s; c.strokeStyle = '#e07aff'; c.setLineDash([3 * s, 3 * s]);
+  c.beginPath(); c.moveTo(x, y - 32 * k); c.lineTo(x, y + 15 * k); c.stroke(); c.restore();
+}
 function drawFusion(c, type, evo, x, y, s, f, t, mv, flash, ex, atk){
   const k = s * (1 + .12 * evo);
   const Y = y + (mv ? Math.abs(Math.sin(t * 12)) * -2 * k : Math.sin(t * 3) * .8 * k);
@@ -624,6 +660,7 @@ function drawBody(c, type, evo, x, y, s, f, t, mv, flash, ex, atk){
   c.restore();
 }
 function drawChar(c, type, evo, x, y, s, f = 1, t = 0, mv = false, flash = 0, ex = 0, atk = 0){
+  if (CH[type] && CH[type].mix) { drawMix(c, type, evo, x, y, s, f, t, mv, flash, ex, atk); return; }
   if (CH[type] && CH[type].look) { drawFusion(c, type, evo, x, y, s, f, t, mv, flash, ex, atk); return; }
   if (BODY[type] && !ANIM.inHead) { drawBody(c, type, evo, x, y, s, f, t, mv, flash, ex, atk); return; }
   const k = s * (1 + .12 * evo), lw = 3.2 * s;
@@ -1821,30 +1858,61 @@ const FUS = [
 ];
 const FUSE = { gems:30, frag:15, lvl:3 };
 const fuseOk = t => unlocked(t) && bLvl(t) >= FUSE.lvl && (save.frag[t] || 0) >= FUSE.frag;
+// fusão livre: qualquer par vira um boneco novo (metade de cada um, com os poderes dos dois).
+// as 6 receitas especiais (FUS) viram bonecos com desenho próprio.
+function mixId(a, b){ return 'fx_' + a + '__' + b; }
+const baseTypes = () => TYPES.filter(t => !CH[t].fusao && !CH[t].mix);
+function fuseResult(a, b){ const r = FUS.find(x => (x.a === a && x.b === b) || (x.a === b && x.b === a)); return r ? r.r : mixId(a, b); }
+let FZ = { a:null, b:null };
+function pickFuse(t){
+  if (FZ.a === t) FZ.a = null; else if (FZ.b === t) FZ.b = null;
+  else if (!FZ.a) FZ.a = t; else FZ.b = t;
+  sfx('pick'); renderFusion();
+}
 function openFusion(){ openOv('fusao'); renderFusion(); }
 function renderFusion(){
   $('fusWallet').innerHTML = wallet();
-  const req = t => `<div class="fReq ${fuseOk(t) ? 'ok' : ''}"><canvas data-t="${t}" data-e="0" data-sil="${unlocked(t) ? '' : 1}"></canvas><b>${CH[t].nomes[0]}</b>
-    <span>${unlocked(t) ? `${bLvl(t) >= FUSE.lvl ? '✅' : '❌'} Nv ${bLvl(t)}/${FUSE.lvl}<br>${(save.frag[t] || 0) >= FUSE.frag ? '✅' : '❌'} 🧩 ${save.frag[t] || 0}/${FUSE.frag}` : '🔒 ' + howToGet(t)}</span></div>`;
-  $('fusList').innerHTML = FUS.map((r, i) => {
-    const got = unlocked(r.r), can = !got && fuseOk(r.a) && fuseOk(r.b) && save.gems >= FUSE.gems;
-    return `<div class="panel fusCard">
-      <div class="fusRow">${req(r.a)}<div class="fOp">+</div>${req(r.b)}<div class="fOp">=</div>
-        <div class="fReq res"><canvas data-t="${r.r}" data-e="0" data-sil="${got ? '' : 1}"></canvas><b>${got ? CH[r.r].nomes[0] : '???'}</b><span>${CH[r.r].desc}</span></div></div>
-      ${got ? `<button class="btn small blue" onclick="openFicha('${r.r}')">✅ Já é seu! Ver ficha</button>` : `<button class="btn small ${can ? 'purple' : 'gray'}" ${can ? '' : 'disabled'} onclick="doFuse(${i})">🧪 Fundir! 💎 ${FUSE.gems}</button>`}
-    </div>`;
-  }).join('');
+  const req = t => `<div class="fReq ${fuseOk(t) ? 'ok' : ''}" onclick="pickFuse('${t}')" style="cursor:pointer"><canvas data-t="${t}" data-e="0"></canvas><b>${CH[t].nomes[0]}</b>
+    <span>${bLvl(t) >= FUSE.lvl ? '✅' : '❌'} Nv ${bLvl(t)}/${FUSE.lvl}<br>${(save.frag[t] || 0) >= FUSE.frag ? '✅' : '❌'} 🧩 ${save.frag[t] || 0}/${FUSE.frag}</span></div>`;
+  const empty = n => `<div class="fReq"><div class="fEmpty">?</div><b>Boneco ${n}</b><span>escolha embaixo</span></div>`;
+  let res = null, special = false;
+  if (FZ.a && FZ.b) { res = fuseResult(FZ.a, FZ.b); special = !res.startsWith('fx_'); if (!CH[res]) makeMix(FZ.a, FZ.b); }
+  const got = res && unlocked(res);
+  const can = res && !got && fuseOk(FZ.a) && fuseOk(FZ.b) && save.gems >= FUSE.gems;
+  const secret = special && !got;
+  const resBox = res ? `<div class="fReq res"><canvas data-t="${res}" data-e="0" data-sil="${secret ? 1 : ''}"></canvas><b>${secret ? '???' : CH[res].nomes[0]}</b><span>${secret ? '✨ RECEITA SECRETA! Vira um boneco especial!' : CH[res].desc}</span></div>`
+    : `<div class="fReq res"><div class="fEmpty">✨</div><b>???</b><span>o boneco novo aparece aqui</span></div>`;
+  const myF = TYPES.filter(t => (CH[t].fusao || CH[t].mix) && unlocked(t));
+  $('fusList').innerHTML = `<div class="panel fusCard">
+      <div class="fusRow">${FZ.a ? req(FZ.a) : empty(1)}<div class="fOp">+</div>${FZ.b ? req(FZ.b) : empty(2)}<div class="fOp">=</div>${resBox}</div>
+      ${got ? `<button class="btn small blue" onclick="openFicha('${res}')">✅ Você já tem! Ver ficha</button>`
+        : `<button class="btn ${can ? 'purple' : 'gray'}" ${can ? '' : 'disabled'} onclick="doFuse()">🧪 Fundir! 💎 ${FUSE.gems}</button>`}
+      ${res && !got && !can ? `<div style="font-size:12px;margin-top:4px">${!fuseOk(FZ.a) || !fuseOk(FZ.b) ? 'Os 2 precisam de Nível 3 e 🧩 15. ' : ''}${save.gems < FUSE.gems ? 'Faltam 💎 diamantes.' : ''}</div>` : ''}
+    </div>
+    <div class="panel fusCard"><div style="font-weight:900;font-size:17px;margin-bottom:6px">Escolha 2 bonecos seus:</div>
+      <div class="fGrid">${baseTypes().filter(unlocked).map(t => `<div class="fPick ${FZ.a === t || FZ.b === t ? 'sel' : ''} ${fuseOk(t) ? '' : 'weak'}" onclick="pickFuse('${t}')"><canvas data-t="${t}" data-e="0"></canvas><b>${CH[t].nomes[0]}</b><span>Nv ${bLvl(t)} · 🧩 ${save.frag[t] || 0}</span></div>`).join('')}</div>
+      <div style="font-size:12px;margin-top:6px">A ordem muda o boneco: o 1º dá o jeito de atacar, o 2º soma os poderes dele!</div>
+    </div>
+    <div class="panel fusCard"><div style="font-weight:900;font-size:17px">✨ Receitas secretas: ${FUS.filter(r => unlocked(r.r)).length}/${FUS.length}</div>
+      <div class="fGrid">${FUS.map(r => `<div class="fPick" ${unlocked(r.r) ? `onclick="openFicha('${r.r}')"` : ''}><canvas data-t="${r.r}" data-e="0" data-sil="${unlocked(r.r) ? '' : 1}"></canvas><b>${unlocked(r.r) ? CH[r.r].nomes[0] : '???'}</b></div>`).join('')}</div>
+    </div>
+    ${myF.length ? `<div class="panel fusCard"><div style="font-weight:900;font-size:17px">🧪 Suas fusões</div>
+      <div class="fGrid">${myF.map(t => `<div class="fPick" onclick="openFicha('${t}')"><canvas data-t="${t}" data-e="0"></canvas><b>${CH[t].nomes[0]}</b></div>`).join('')}</div></div>` : ''}`;
   drawPortraits($('fusao'));
 }
-function doFuse(i){
-  const r = FUS[i];
-  if (unlocked(r.r) || save.gems < FUSE.gems || !fuseOk(r.a) || !fuseOk(r.b)) return;
-  save.gems -= FUSE.gems; save.frag[r.a] -= FUSE.frag; save.frag[r.b] -= FUSE.frag; save.owned.push(r.r); persist();
-  $('fuseAnim').innerHTML = `<div class="fuseStage"><canvas class="fa" data-t="${r.a}" data-e="0"></canvas><canvas class="fb" data-t="${r.b}" data-e="0"></canvas><div class="fflash"></div><canvas class="fr" data-t="${r.r}" data-e="0"></canvas></div>
-    <h2 class="fuseIn">🧪 ${CH[r.a].nomes[0]} + ${CH[r.b].nomes[0]}</h2>
-    <h1 class="logo fuseIn" style="font-size:clamp(34px,7vw,60px)">${CH[r.r].nomes[0]}!</h1>
-    <div class="panel fuseIn" style="font-weight:bold">${CH[r.r].desc}</div>
-    <div class="row fuseIn"><button class="btn green" onclick="openFusion();openFicha('${r.r}')">Ver ficha</button><button class="btn gray" onclick="openFusion()">Legal!</button></div>`;
+function doFuse(){
+  const a = FZ.a, b = FZ.b; if (!a || !b || a === b) return;
+  const r = fuseResult(a, b);
+  if (!CH[r]) makeMix(a, b);
+  if (unlocked(r) || save.gems < FUSE.gems || !fuseOk(a) || !fuseOk(b)) return;
+  save.gems -= FUSE.gems; save.frag[a] -= FUSE.frag; save.frag[b] -= FUSE.frag; save.owned.push(r);
+  if (CH[r].mix) { save.mixes = save.mixes || []; save.mixes.push([a, b]); registerMix(a, b); }
+  persist(); FZ = { a:null, b:null };
+  $('fuseAnim').innerHTML = `<div class="fuseStage"><canvas class="fa" data-t="${a}" data-e="0"></canvas><canvas class="fb" data-t="${b}" data-e="0"></canvas><div class="fflash"></div><canvas class="fr" data-t="${r}" data-e="0"></canvas></div>
+    <h2 class="fuseIn">🧪 ${CH[a].nomes[0]} + ${CH[b].nomes[0]}</h2>
+    <h1 class="logo fuseIn" style="font-size:clamp(34px,7vw,60px)">${CH[r].nomes[0]}!</h1>
+    <div class="panel fuseIn" style="font-weight:bold">${CH[r].fusao ? '✨ RECEITA SECRETA! ' : ''}${CH[r].desc}</div>
+    <div class="row fuseIn"><button class="btn green" onclick="openFusion();openFicha('${r}')">Ver ficha</button><button class="btn gray" onclick="openFusion()">Legal!</button></div>`;
   openOv('fuseAnim'); drawPortraits($('fuseAnim'));
   sfx('evo'); setTimeout(() => sfx('boom'), 1250); setTimeout(() => sfx('win'), 1600);
 }
@@ -1945,7 +2013,7 @@ function render(time){
       if (u.stunT > 0) { c.font = 'bold 14px sans-serif'; c.textAlign = 'center'; c.fillText('💫', u.x, u.y - u.r * 2.2); }
       else if (u.slowT > 0) { c.font = 'bold 12px sans-serif'; c.textAlign = 'center'; c.fillText('❄️', u.x + u.r, u.y - u.r * 1.6); }
       // barra de vida
-      const bw = Math.max(28, u.r * 2.2), by = u.y - u.r * (BODY[u.type] || (CH[u.type].look && BODY[CH[u.type].look]) ? 2.45 : 2.1) - 8;
+      const bw = Math.max(28, u.r * 2.2), by = u.y - u.r * (BODY[u.type] || (CH[u.type].look && BODY[CH[u.type].look]) || (CH[u.type].mix && CH[u.type].mix.some(m => BODY[m])) ? 2.45 : 2.1) - 8;
       c.fillStyle = OL; c.beginPath(); c.roundRect ? c.roundRect(u.x - bw / 2 - 2, by - 2, bw + 4, 9, 4) : c.rect(u.x - bw / 2 - 2, by - 2, bw + 4, 9); c.fill();
       c.fillStyle = u.side === 'p' ? '#5ab0ff' : '#ff5a5a'; c.fillRect(u.x - bw / 2, by, bw * Math.max(0, u.hp / u.max), 5);
       if (u.star > 1) { c.font = 'bold 11px sans-serif'; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = OL; c.strokeText('★'.repeat(u.star), u.x, by - 3); c.fillStyle = '#ffd23f'; c.fillText('★'.repeat(u.star), u.x, by - 3); }
