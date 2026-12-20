@@ -191,6 +191,49 @@
   .lojaTop { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
   .lojaTop .btn { min-width:0; font-size:16px; padding:6px 14px; display:flex; align-items:center; gap:6px; }
   .lojaTop .ico { width:26px; height:26px; }
+  /* tela de carregamento */
+  #loading { position:fixed; inset:0; z-index:100; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:22px; background:radial-gradient(circle at 50% 40%, #4e8a2e, #1c3412); transition:opacity .5s; }
+  #loading.hide { opacity:0; pointer-events:none; }
+  #loading .logo { animation:ldBounce 1s ease-in-out infinite alternate; }
+  @keyframes ldBounce { to { transform:rotate(-3deg) scale(1.06); } }
+  .ldBar { width:min(300px,70vw); height:22px; border:4px solid #1b1b1b; border-radius:14px; background:#2a2010; overflow:hidden; box-shadow:0 4px 0 #1b1b1b; }
+  .ldBar i { display:block; height:100%; width:0; background:linear-gradient(90deg,#ffd23f,#ff7a2e); animation:ldFill 1.5s ease-out forwards; }
+  @keyframes ldFill { to { width:100%; } }
+  .ldTip { max-width:min(420px,86vw); text-align:center; font-size:16px; color:#fff; -webkit-text-stroke:1px #1b1b1b; paint-order:stroke fill; text-shadow:0 2px 0 #1b1b1b; }
+  /* transição entre telas */
+  .ov.on:not(#pick):not(#packOpen):not(#fuseAnim) { animation:ovIn .28s ease-out; }
+  @keyframes ovIn { from { opacity:0; transform:translateY(26px) scale(.98); } to { opacity:1; transform:none; } }
+  /* botões com novidade pulam e brilham */
+  .tile.hot, .sideBtn.hot { animation:hotPulse .9s ease-in-out infinite alternate; }
+  .tile.hot::after, .sideBtn.hot::after { content:''; position:absolute; inset:0; border-radius:12px; background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.6) 50%,transparent 65%); background-size:250% 100%; animation:shine 1.8s linear infinite; pointer-events:none; }
+  @keyframes hotPulse { from { transform:scale(1); } to { transform:scale(1.07) rotate(-1.5deg); } }
+  @keyframes shine { from { background-position:150% 0; } to { background-position:-100% 0; } }
+  /* moedas voando */
+  .fly { position:fixed; z-index:60; font-size:26px; pointer-events:none; filter:drop-shadow(0 2px 0 rgba(0,0,0,.5)); }
+  /* perfil */
+  .profBtn { position:fixed; top:10px; left:66px; z-index:11; height:50px; display:flex; align-items:center; gap:7px; padding:3px 12px 3px 3px; background:#f6ead0; color:#2a2010; border:4px solid #1b1b1b; border-radius:14px; box-shadow:0 4px 0 #1b1b1b; cursor:pointer; text-align:left; font-family:'Fredoka',sans-serif; }
+  .profBtn canvas { width:38px; height:38px; border:3px solid #1b1b1b; border-radius:9px; background:#9ad46d; }
+  .profBtn b { display:block; font-family:'Lilita One',sans-serif; font-weight:400; font-size:15px; line-height:1; }
+  .profBtn small { font-size:11px; font-weight:700; }
+  .profCard { width:min(520px,94vw); display:flex; gap:14px; align-items:center; flex-wrap:wrap; justify-content:center; text-align:left; }
+  .profCard canvas { width:130px; height:130px; border:4px solid #1b1b1b; border-radius:16px; background:#9ad46d; }
+  .profCard input { font-family:'Lilita One',sans-serif; font-size:24px; width:200px; padding:4px 10px; border:4px solid #1b1b1b; border-radius:12px; background:#fff7e2; }
+  .fPick.fav { border-color:#ffd23f; background:#fff3c0; }
+  /* cartão do mundo */
+  .worldBox { border-width:5px !important; touch-action:pan-y; cursor:grab; }
+  .worldBox .wn { color:#fff; -webkit-text-stroke:1.5px #1b1b1b; paint-order:stroke fill; text-shadow:0 2px 0 #1b1b1b; }
+  .worldBox.slideL > div { animation:wSlideL .3s ease-out; } .worldBox.slideR > div { animation:wSlideR .3s ease-out; }
+  @keyframes wSlideL { from { transform:translateX(60px); opacity:0; } to { transform:none; opacity:1; } }
+  @keyframes wSlideR { from { transform:translateX(-60px); opacity:0; } to { transform:none; opacity:1; } }
+  /* temas do menu */
+  body[data-tema="azul"] .bottomZone .tiles { background:linear-gradient(#2a4a8a,#162c56); }
+  body[data-tema="roxo"] .bottomZone .tiles { background:linear-gradient(#5a2a8a,#321650); }
+  body[data-tema="noite"] .bottomZone .tiles { background:linear-gradient(#2a2a3a,#101018); }
+  body[data-tema="azul"] .dim { background:rgba(10,20,44,.75); }
+  body[data-tema="roxo"] .dim { background:rgba(30,10,46,.75); }
+  body[data-tema="noite"] .dim { background:rgba(6,6,12,.82); }
+  .tile.red { background:#e23b3b !important; }
+  @media (max-width:520px) { .profBtn { padding:3px; } .profBtn div { display:none; } #menu .wal { font-size:12px; padding:2px 5px; } #menu .topWal { gap:3px; } }
   .badge { display:inline-block; background:#e23b3b; color:#fff; border:2px solid #1b1b1b; border-radius:12px; padding:0 8px; font-size:15px; margin-left:4px; }
   #missList { width:min(560px,94vw); }
   .card.deal { animation:deal .45s backwards; }
@@ -280,6 +323,7 @@
 </style>
 </head>
 <body>
+<div id="loading"><h1 class="logo">DRAFT<span>RIVALS</span></h1><div class="ldBar"><i></i></div><div class="ldTip" id="ldTip"></div></div>
 <canvas id="cv"></canvas>
 
 <div id="hud">
@@ -301,11 +345,12 @@
 <!-- MENU -->
 <div id="menu" class="ov on mid">
   <button class="cfgBtn" id="cfgBtn" onclick="openCfg()"></button>
+  <button class="profBtn" id="profBtn" onclick="openProfile()"></button>
   <button class="passBtn" id="passBtn" onclick="openPass()"></button>
   <button class="sideBtn" id="missBtn" onclick="openMissions()"></button>
   <div class="topWal" id="menuWallet"></div>
   <h1 class="logo bounce">DRAFT<span>RIVALS</span></h1>
-  <div class="panel worldBox"><button class="btn small gray" id="wPrev" onclick="changeWorld(-1)">◀</button><div><div id="worldName" class="wn"></div><div class="teamRow" id="worldChars"></div></div><button class="btn small gray" id="wNext" onclick="changeWorld(1)">▶</button></div>
+  <div class="panel worldBox" id="worldBox"><button class="btn small gray" id="wPrev" onclick="changeWorld(-1)">◀</button><div><div id="worldName" class="wn"></div><div class="teamRow" id="worldChars"></div></div><button class="btn small gray" id="wNext" onclick="changeWorld(1)">▶</button></div>
   <div class="panel lvlBox"><span class="lvBadge" id="lvlTxt"></span><div class="xpbar"><i id="xpFill"></i></div><span id="xpTxt" style="font-size:12px"></span></div>
   <div class="bottomZone">
   <button class="btn hidden superBtn" id="superBtn" onclick="startMatch({ superMode:true })">MODO SUPER</button>
@@ -384,6 +429,12 @@
   <div class="panel help" style="text-align:center">🔵 Jogador 1 usa o seu deck. 🔴 <b>Jogador 2, escolha 4 bonecos!</b><br>Vocês jogam no mesmo aparelho: cada um escolhe a carta na sua vez. Partida amistosa, não vale troféu.</div>
   <div id="duoBox" class="fGrid" style="width:min(620px,94vw)"></div>
   <button class="btn green big" id="duoGo" onclick="startDuo()">⚔️ Começar!</button>
+  <button class="btn gray" onclick="openOv('menu')">← Voltar</button>
+</div>
+<div id="perfil" class="ov dim">
+  <h2>Perfil</h2>
+  <div class="panel profCard" id="profCard"></div>
+  <div class="panel fusCard"><div style="font-weight:900;font-size:17px;margin-bottom:6px">Escolha seu boneco favorito</div><div class="fGrid" id="favGrid"></div></div>
   <button class="btn gray" onclick="openOv('menu')">← Voltar</button>
 </div>
 <div id="compete" class="ov dim mid">
@@ -625,6 +676,7 @@ function changeWorld(d){
   let i = save.world + d;
   if (i < 0 || i >= WORLDS.length || !worldOpen(i)) return;
   save.world = i; persist(); renderMenu(); makeDeco();
+  const wb = $('worldBox'); wb.classList.remove('slideL', 'slideR'); void wb.offsetWidth; wb.classList.add(d > 0 ? 'slideL' : 'slideR'); sfx('pick');
 }
 // pacotes que saem nas partidas
 const TIERS = [
@@ -1346,7 +1398,7 @@ function drawAmb(c, t){
 function drawArena(c, t = 0){
   if (decoW !== curWorld()) makeDeco();
   const WP = WORLDS[curWorld()];
-  c.fillStyle = WP.bg; c.fillRect(-2000, -2000, W + 4000, H + 4000);
+  c.fillStyle = outerBg(WP.bg); c.fillRect(-2000, -2000, W + 4000, H + 4000);
   // sombra da arena
   c.beginPath(); c.roundRect ? c.roundRect(6, 10, W, H, 28) : c.rect(6, 10, W, H); c.fillStyle = 'rgba(0,0,0,.35)'; c.fill();
   c.save();
@@ -1397,6 +1449,7 @@ function startMatch(opts = {}){
   M.superMode = !!opts.superMode; M.super = M.superMode || (!opts.tour && !opts.duo && ((save.matchN || 0) + 1) % 5 === 0);
   if (opts.duo) { M.duo = true; M.rival = 'Jogador 2'; M.deckE = save.duoDeck.slice(); M.lvlE = Math.max(1, Math.round(M.deckE.reduce((a, t) => a + bLvl(t), 0) / 4)); M.evoCapE = Math.max(...M.deckE.map(evoUnlocked)); }
   makeDeco();
+  speed = save.spd || 1; $('spdBtn').textContent = '⏩ ' + speed + 'x';
   $('hud').classList.add('on');
   beginRound();
 }
@@ -1935,6 +1988,15 @@ function update(dt){
 }
 function endRound(w){
   M.ending = true;
+  // bonecos do seu time que sobraram viram moedas (não vale na rivalidade nem no super)
+  if (!M.duo && !M.riv && !M.super) {
+    const sv = M.units.filter(u => u.alive && u.side === 'p' && !CH[u.type].hidden);
+    if (sv.length) {
+      const g = sv.length * 2; save.coins += g; M.surv = (M.surv || 0) + g; persist();
+      sv.forEach((u, i) => M.texts.push({ x:u.x, y:u.y - u.r - 10, t:'+2💰', col:'#ffd23f', life:-Math.min(.5, i * .02) }));
+      M.texts.push({ x:W / 2, y:H / 2 + 60, t:`💰 +${g} (${sv.length} bonecos vivos)`, col:'#ffd23f', life:-.7, big:true });
+    }
+  }
   M.loser = w === 'p' ? 'e' : w === 'e' ? 'p' : null;
   if (w === 'p') { M.lives.e--; if (M.duo) bigMsg('🔵 JOGADOR 1 GANHOU!', '#5ab0ff'); else { M.won++; save.black++; persist(); bigMsg('+1 🖤 CORAÇÃO NEGRO!', '#c58aff'); } sfx('pick'); }
   else if (w === 'e') { M.lives.p--; bigMsg(M.duo ? '🔴 JOGADOR 2 GANHOU!' : 'PERDEU 1 VIDA...', M.duo ? '#ff5a5a' : '#ff6363'); }
@@ -2253,7 +2315,7 @@ function drawEmo(c, time){
     ell(c, 0, 0, 32, 28, '#fff', 3.5);
     c.font = '34px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(em.e, 0, 2); c.textBaseline = 'alphabetic';
     c.font = "12px 'Lilita One','Trebuchet MS',sans-serif"; c.lineWidth = 3; c.strokeStyle = OL;
-    const nm = s === 'p' ? (M.duo ? 'Jogador 1' : 'Você') : M.rival; c.strokeText(nm, 0, s === 'p' ? 42 : -36); c.fillStyle = s === 'p' ? '#8ac4ff' : '#ff8a8a'; c.fillText(nm, 0, s === 'p' ? 42 : -36);
+    const nm = s === 'p' ? (M.duo ? 'Jogador 1' : (save.nome || 'Você')) : M.rival; c.strokeText(nm, 0, s === 'p' ? 42 : -36); c.fillStyle = s === 'p' ? '#8ac4ff' : '#ff8a8a'; c.fillText(nm, 0, s === 'p' ? 42 : -36);
     c.restore();
   }
 }
@@ -2372,6 +2434,8 @@ function endMatch(){
   if (M.super) { if (win) save.gems += 5; }
   save.coins += coinGain;
   let lines = M.tour ? tourResult(win) : [`🏆 Troféus: ${tg > 0 ? '+' : ''}${tg} (total ${save.troph})`, ...ligaAdd(win)];
+  if (M.surv) lines.push(`💰 Bonecos que sobreviveram: +${M.surv}`);
+  lines.push(pxpAdd(win));
   if (M.super) lines.push(`<span style="color:#e0359a">⚡ Super Batalha: dobro de moedas${win ? ", +15 troféus e 💎 5" : ""}!</span>`);
   lines.push(...passAdd(win));
   lines.push(`💰 Moedas: +${coinGain}`, `🖤 Corações negros: +${M.won} (vidas que você tirou)`);
@@ -2447,7 +2511,11 @@ function renderMenu(){
   $('missBtn').innerHTML = ico('calendario') + '<span>Missões</span>' + (mr ? `<b class="tb">${mr}</b>` : '');
   $('duoBtn').innerHTML = ico('dupla') + '<span>2 Jogadores</span>';
   $('cfgBtn').innerHTML = ico('engrenagem');
-  $('tiles').innerHTML = T.map(([ic, nm, col, fn, bd]) => `<button class="tile" style="background:${col}" onclick="${fn}">${ico(ic)}<span>${nm}</span><b class="tb">${bd}</b></button>`).join('');
+  { const ft = favT(), d = ligaDiv(); $('profBtn').innerHTML = `<canvas data-t="${ft}" data-e="${evoUnlocked(ft)}"></canvas><div><b>${save.nome || 'Jogador'}</b><small>Nv ${pLvl()} · ${LIGAS[d].nome}</small></div>`; drawPortraits($('profBtn')); }
+  { const wb = $('worldBox'); wb.style.background = `repeating-conic-gradient(${Wd.g1} 0 25%, ${Wd.g2} 0 50%) 0 0/26px 26px`; wb.style.borderColor = Wd.bd; }
+  document.body.dataset.tema = save.tema || 'verde';
+  $('missBtn').classList.toggle('hot', !!mr);
+  $('tiles').innerHTML = T.map(([ic, nm, col, fn, bd]) => `<button class="tile ${bd ? 'hot' : ''}" style="background:${col}" onclick="${fn}">${ico(ic)}<span>${nm}</span><b class="tb">${bd}</b></button>`).join('');
 }
 // símbolos desenhados (SVG) dos botões
 const ICO = {
@@ -2467,6 +2535,8 @@ const ICO = {
   bau:'<path d="M3 10h18v10.5H3z"/><path d="M4 5.5h16l1 4.5H3z"/><rect x="10" y="9" width="4" height="4.5" rx="1"/>',
   presente:'<rect x="4" y="10" width="16" height="11" rx="1"/><rect x="3" y="6.5" width="18" height="4" rx="1"/><path class="nf" d="M12 6.5V21"/><path d="M12 6.5C9 2 5.5 4 8 6.5zM12 6.5C15 2 18.5 4 16 6.5z"/>',
   engrenagem:'<path d="M12 1.8l1.9 2.5 3-.9.5 3.1 3.1.5-.9 3 2.5 1.9-2.5 1.9.9 3-3.1.5-.5 3.1-3-.9L12 22.2l-1.9-2.5-3 .9-.5-3.1-3.1-.5.9-3L1.8 12l2.5-1.9-.9-3 3.1-.5.5-3.1 3 .9z"/><circle class="nf" cx="12" cy="12" r="3.6"/>',
+  raio:'<path d="M13.5 2L4 13.5h6.5L9 22l11-12.5h-6.8z"/>',
+  lixo:'<path d="M5 7h14l-1.3 14H6.3z"/><path class="nf" d="M3 7h18M9 7V4h6v3M10 11v6M14 11v6"/>',
   chave:'<circle cx="7.5" cy="12" r="4.5"/><path d="M11.5 10.5h10v3h-2v2.5h-3v-2.5h-5z"/><circle class="dot" cx="7" cy="12" r=".5"/>',
 };
 // tela Competir: liga + torneio no mesmo lugar
@@ -2481,7 +2551,11 @@ function openCfg(){ openOv('cfg'); renderCfg(); }
 function renderCfg(){
   $('cfgBox').innerHTML = `<button class="tile big" style="background:#8a8f99" onclick="toggleMute(); renderCfg()">${ico(save.mute ? 'mudo' : 'som')}<span>${save.mute ? 'Som desligado' : 'Som ligado'}</span><small>toque pra trocar</small></button>
     <button class="tile big" style="background:#4a7af0" onclick="openOv('howto')">${ico('ajuda')}<span>Como jogar</span><small>regras do jogo</small></button>
-    <button class="tile big" style="background:#3e8cf0" onclick="openCode()">${ico('chave')}<span>Código</span><small>códigos secretos</small></button>`;
+    <button class="tile big" style="background:#3e8cf0" onclick="openCode()">${ico('chave')}<span>Código</span><small>códigos secretos</small></button>
+    <button class="tile big" style="background:#ff7a2e" onclick="openProfile()">${ico('dupla')}<span>Seu nome</span><small>${save.nome || 'Jogador'}</small></button>
+    <button class="tile big" style="background:${(TEMAS.find(x => x[0] === (save.tema || 'verde')) || TEMAS[0])[2]}" onclick="cycleTema()">${ico('estrela')}<span>Tema</span><small>${(TEMAS.find(x => x[0] === (save.tema || 'verde')) || TEMAS[0])[1]} · toque pra trocar</small></button>
+    <button class="tile big" style="background:#2ec4b6" onclick="cycleSpd()">${ico('raio')}<span>Velocidade</span><small>luta começa em ${save.spd || 1}x</small></button>
+    <button class="tile big red" onclick="askReset()">${ico('lixo')}<span>Apagar save</span><small>começar do zero</small></button>`;
   $('cfgStats').innerHTML = `Vitórias: ${save.v} · Derrotas: ${save.d} · Torneios ganhos: ${save.tourWins || 0}`;
 }
 // desenho especial do passe: ingresso dourado com coroa e estrela
@@ -2494,6 +2568,74 @@ const PASS_SVG = `<svg class="passArt" viewBox="0 0 64 52">
   <circle cx="32" cy="3" r="2.4" fill="#ff5ad0" stroke="#1b1b1b" stroke-width="1.6"/>
   <path d="M9 18l5 0M9 22l3 0" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".8"/>
 </svg>`;
+// ----- PERFIL -----
+const pTot = l => 50 * l * (l - 1);
+function pLvl(){ let l = 1; while (pTot(l + 1) <= (save.pxp || 0)) l++; return l; }
+const favT = () => (save.fav && unlocked(save.fav)) ? save.fav : save.deck[0];
+function openProfile(){ openOv('perfil'); renderProfile(); }
+function renderProfile(){
+  const l = pLvl(), a = pTot(l), b = pTot(l + 1), x = save.pxp || 0, d = ligaDiv(), ft = favT();
+  const all = TYPES.filter(t => !CH[t].hidden && !CH[t].mix);
+  $('profCard').innerHTML = `<canvas data-t="${ft}" data-e="${evoUnlocked(ft)}"></canvas>
+    <div style="flex:1;min-width:220px">
+      <input id="nameIn" maxlength="14" value="${(save.nome || 'Jogador').replace(/"/g, '')}" onchange="setName(this.value)" onkeydown="if(event.key==='Enter')this.blur()">
+      <div style="font-weight:900;font-size:18px;margin-top:6px">Nível de jogador ${l}</div>
+      <div class="fbar"><i style="width:${(x - a) / (b - a) * 100}%;background:#3e8cf0"></i><span>${x - a} / ${b - a} xp</span></div>
+      <div style="font-size:14px;line-height:1.5">${LIGAS[d].ic} Liga ${LIGAS[d].nome} · 🏆 ${save.troph} troféus<br>Vitórias: <b>${save.v}</b> · Derrotas: <b>${save.d}</b> · Torneios: <b>${save.tourWins || 0}</b><br>Bonecos: <b>${all.filter(unlocked).length}/${all.length}</b> · Fusões: <b>${(save.mixes || []).length}</b></div>
+    </div>`;
+  $('favGrid').innerHTML = TYPES.filter(t => unlocked(t) && !CH[t].hidden).map(t => `<div class="fPick ${t === ft ? 'fav' : ''}" onclick="setFav('${t}')"><canvas data-t="${t}" data-e="0"></canvas><b>${CH[t].nomes[0]}</b></div>`).join('');
+  drawPortraits($('perfil'));
+}
+function setName(v){ v = v.replace(/[<>"']/g, '').trim().slice(0, 14); save.nome = v || 'Jogador'; persist(); }
+function setFav(t){ save.fav = t; persist(); sfx('pick'); renderProfile(); }
+function pxpAdd(win){ const b = pLvl(), g = win ? 30 : 12; save.pxp = (save.pxp || 0) + g; const a = pLvl(); return `👤 Nível de jogador: +${g} xp${a > b ? ` → <b style="color:#2a6ad0">NÍVEL ${a}!</b>` : ''}`; }
+
+// ----- MOEDAS VOANDO até o contador -----
+const WAL_IC = { coins:'💰', gems:'💎', black:'🖤', pe:'⚡' };
+let lastPt = { x:innerWidth / 2, y:innerHeight / 2 }, lastSeen = null;
+addEventListener('pointerdown', e => { lastPt = { x:e.clientX, y:e.clientY }; }, true);
+function flyTo(el, ic, n){
+  const r = el.getBoundingClientRect(), tx = r.left + 14, ty = r.top + r.height / 2;
+  for (let i = 0; i < n; i++) {
+    const s = document.createElement('span'); s.className = 'fly'; s.textContent = ic;
+    const sx = lastPt.x + (Math.random() - .5) * 70, sy = lastPt.y + (Math.random() - .5) * 50;
+    s.style.left = (sx - 13) + 'px'; s.style.top = (sy - 13) + 'px'; document.body.appendChild(s);
+    const an = s.animate([{ transform:'translate(0,0) scale(.4)', opacity:0 }, { transform:'translate(0,-30px) scale(1.2)', opacity:1, offset:.25 }, { transform:`translate(${tx - sx}px,${ty - sy}px) scale(.6)`, opacity:.9 }], { duration:650 + i * 45, delay:i * 45, easing:'cubic-bezier(.4,0,.6,1)', fill:'forwards' });
+    an.onfinish = () => { s.remove(); el.animate([{ transform:'scale(1)' }, { transform:'scale(1.25)' }, { transform:'scale(1)' }], { duration:180 }); };
+  }
+  sfx('pick');
+}
+function walletWatch(){
+  if (!save) return;
+  const cur = { coins:save.coins, gems:save.gems, black:save.black, pe:save.pe };
+  if (!lastSeen) { lastSeen = cur; return; }
+  const vis = [...document.querySelectorAll('.ov.on .wal')];
+  if (!vis.length) return;
+  for (const k in WAL_IC) {
+    const el = vis.find(w => w.dataset.k === k), d = cur[k] - lastSeen[k];
+    if (el) { el.textContent = WAL_IC[k] + ' ' + cur[k]; if (d > 0) flyTo(el, WAL_IC[k], Math.min(10, 3 + Math.floor(Math.log2(d + 1)))); }
+  }
+  lastSeen = cur;
+}
+setInterval(walletWatch, 250);
+
+// ----- CARTÃO DO MUNDO: arrastar pro lado troca -----
+(() => { let sx = null; const wb = () => $('worldBox');
+  addEventListener('pointerdown', e => { if (wb() && wb().contains(e.target) && e.target.tagName !== 'BUTTON') sx = e.clientX; });
+  addEventListener('pointerup', e => { if (sx == null) return; const dx = e.clientX - sx; sx = null; if (Math.abs(dx) > 40) changeWorld(dx < 0 ? 1 : -1); });
+})();
+
+// ----- TEMAS -----
+const TEMAS = [['verde', 'Verde', '#4e8a2e'], ['azul', 'Azul', '#2a4a8a'], ['roxo', 'Roxo', '#5a2a8a'], ['noite', 'Noite', '#2a2a3a']];
+const TEMA_BG = { azul:'#13284a', roxo:'#2a1440', noite:'#08080f' };
+const outerBg = def => TEMA_BG[save.tema] || def;
+function cycleTema(){ const i = TEMAS.findIndex(x => x[0] === (save.tema || 'verde')); save.tema = TEMAS[(i + 1) % TEMAS.length][0]; document.body.dataset.tema = save.tema; persist(); sfx('pick'); renderCfg(); }
+function cycleSpd(){ save.spd = (save.spd || 1) % 3 + 1; persist(); sfx('pick'); renderCfg(); }
+function askReset(){
+  $('cfgStats').innerHTML = `<b style="color:#c0392b;font-size:18px">Tem certeza? Isso apaga TUDO (bonecos, moedas, troféus) e não dá pra desfazer!</b><br><br>
+    <button class="btn small" style="background:#e23b3b" onclick="doReset()">Sim, apagar tudo</button> <button class="btn small gray" onclick="renderCfg()">Não</button>`;
+}
+function doReset(){ localStorage.removeItem(SAVE_KEY); location.reload(); }
 const ico = n => `<svg class="ico" viewBox="0 0 24 24">${ICO[n] || ''}</svg>`;
 function openDeck(){ openOv('deck'); $('toMast').innerHTML = ico('estrela') + 'Bonecos'; $('toFus').innerHTML = ico('frasco') + 'Fusão'; renderDeck(); }
 function bonecoCard(t, extra = ''){
@@ -2628,7 +2770,7 @@ function usePE(t, n){
   save.pe -= n; save.bxp[t] = (save.bxp[t] || 0) + n * 10;
   persist(); sfx('pick'); renderFicha();
 }
-const wallet = () => `<span class="wal">💰 ${save.coins}</span><span class="wal">💎 ${save.gems}</span><span class="wal">🖤 ${save.black}</span><span class="wal">⚡ ${save.pe}</span>`;
+const wallet = () => `<span class="wal" data-k="coins">💰 ${save.coins}</span><span class="wal" data-k="gems">💎 ${save.gems}</span><span class="wal" data-k="black">🖤 ${save.black}</span><span class="wal" data-k="pe">⚡ ${save.pe}</span>`;
 
 // =============== FUSÃO ===============
 const FUS = [
@@ -2774,7 +2916,7 @@ function frame(now){
 function render(time){
   const c = cx;
   c.setTransform(1, 0, 0, 1, 0, 0);
-  c.fillStyle = WORLDS[M && state !== 'menu' ? M.world : save.world].bg; c.fillRect(0, 0, cv.width, cv.height);
+  c.fillStyle = outerBg(WORLDS[M && state !== 'menu' ? M.world : save.world].bg); c.fillRect(0, 0, cv.width, cv.height);
   let sh = 0;
   if (M && state === 'fight') for (const f of M.fx) if (f.k === 'boom' && f.life >= 0 && f.life < .2) sh = Math.max(sh, Math.min(7, f.r / 14) * (1 - f.life / .2));
   c.setTransform(VIEW.s, 0, 0, VIEW.s, VIEW.ox + (Math.random() - .5) * sh * VIEW.s, VIEW.oy + (Math.random() - .5) * sh * VIEW.s);
@@ -2894,6 +3036,10 @@ function render(time){
   drawAmb(c, time);
   drawEmo(c, time);
 }
+const TIPS = ['Quem perde a rodada ganha 1 carta a mais!', 'A carta x2 vira x4 na rivalidade!', 'Junte 2 bonecos na Fusão e nasce um novo!', 'Ache as 6 receitas secretas pra abrir um mundo escondido...', 'Bonecos vivos no fim da luta viram moedas!', 'Use o Raio na hora certa: 1 vez por luta!', 'Tem códigos secretos nas Configurações!', 'A cada 5 partidas vem uma Super Batalha!'];
+$('ldTip').textContent = 'Dica: ' + TIPS[Math.floor(Math.random() * TIPS.length)];
+document.body.dataset.tema = save.tema || 'verde';
+Promise.all([new Promise(r => setTimeout(r, 1500)), (document.fonts ? document.fonts.ready : Promise.resolve())]).then(() => { $('loading').classList.add('hide'); setTimeout(() => $('loading').remove(), 600); });
 renderMenu();
 requestAnimationFrame(frame);
 </script>
