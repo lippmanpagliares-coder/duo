@@ -70,6 +70,18 @@
   .fuseIn { opacity:0; animation:fuseShow .4s 1.8s forwards; }
   @keyframes fuseShow { to { opacity:1; } }
   @media (max-width:640px) { .fReq { width:88px; } .fReq canvas { width:64px; height:64px; } .fOp { font-size:22px; margin-top:20px; } }
+  .card.rara { background:linear-gradient(160deg,#fff6c0,#ffd23f 60%,#ffb020); box-shadow:0 6px 0 #1b1b1b, 0 0 22px 4px rgba(255,210,63,.8); }
+  .card.rara .ck { background:#c48a1f; }
+  .card.rara .espIc { background:radial-gradient(circle,#fff,#ffd23f 55%,#c48a1f); animation:raraPulse 1s infinite alternate; }
+  @keyframes raraPulse { to { transform:scale(1.05) rotate(-3deg); } }
+  .btn.orange { background:#ff7a2e !important; color:#fff; }
+  .tBracket { display:flex; gap:10px; align-items:center; justify-content:center; width:min(620px,96vw); box-sizing:border-box; overflow-x:auto; }
+  .tCol { display:flex; flex-direction:column; justify-content:space-around; gap:4px; min-height:260px; }
+  .tName { background:#fff7e2; border:3px solid #1b1b1b; border-radius:8px; padding:3px 7px; font-weight:bold; font-size:12px; white-space:nowrap; }
+  .tName.me { background:#8ac4ff; } .tName.out { opacity:.4; text-decoration:line-through; }
+  .tGap { height:8px; }
+  .codeIn { font-size:26px; font-weight:900; text-align:center; text-transform:uppercase; padding:10px; width:min(320px,80vw); border:4px solid #1b1b1b; border-radius:14px; background:#fff7e2; font-family:inherit; }
+  .fPick span { font-size:9px; text-align:center; color:#6a5a3a; }
   .badge { display:inline-block; background:#e23b3b; color:#fff; border:2px solid #1b1b1b; border-radius:12px; padding:0 8px; font-size:15px; margin-left:4px; }
   #missList { width:min(560px,94vw); }
   .card.deal { animation:deal .45s backwards; }
@@ -175,16 +187,21 @@
   <div class="panel worldBox"><button class="btn small gray" id="wPrev" onclick="changeWorld(-1)">◀</button><div><div id="worldName" class="wn"></div><div class="teamRow" id="worldChars"></div></div><button class="btn small gray" id="wNext" onclick="changeWorld(1)">▶</button></div>
   <div class="panel lvlBox"><span class="lvBadge" id="lvlTxt"></span><div class="xpbar"><i id="xpFill"></i></div><span id="xpTxt" style="font-size:12px"></span></div>
   <button class="btn green big" onclick="startMatch()">⚔️ JOGAR</button>
-  <button class="btn blue" id="missBtn" onclick="openMissions()">📅 Missões do dia</button>
   <div class="menuGrid">
+    <button class="btn" style="background:#ffb020" id="tourBtn" onclick="openTour()">🏆 Torneio</button>
+    <button class="btn" style="background:#ff5ad0;color:#fff" id="ligaBtn" onclick="openLiga()">🏅 Liga</button>
+    <button class="btn blue" id="missBtn" onclick="openMissions()">📅 Missões do dia</button>
+    <button class="btn gray" id="chestBtn" onclick="openChest()">🎁 Baú grátis</button>
     <button class="btn blue" onclick="openDeck()">🃏 Deck</button>
     <button class="btn purple" onclick="openMastery()">⭐ Bonecos</button>
     <button class="btn" onclick="openShop()">🎁 Recompensas</button>
     <button class="btn" style="background:#d65ad0;color:#fff" onclick="openFusion()">🧪 Fusão</button>
-    <button class="btn gray" onclick="openOv('howto')">📖 Como jogar</button>
+    <button class="btn" style="background:#3ab08a;color:#fff" onclick="openAlbum()">📖 Álbum</button>
+    <button class="btn gray" onclick="openOv('howto')">❓ Como jogar</button>
   </div>
   <div class="row">
     <button class="btn small gray" id="muteBtn" onclick="toggleMute()"></button>
+    <button class="btn small gray" onclick="openCode()">🔑 Código</button>
     <span style="font-weight:bold" class="out" id="recTxt"></span>
   </div>
 </div>
@@ -230,6 +247,32 @@
   <button class="btn gray" onclick="openOv('menu')">← Voltar</button>
 </div>
 <div id="fuseAnim" class="ov dim mid"></div>
+<div id="liga" class="ov dim">
+  <div class="topWal" id="ligaWallet"></div>
+  <h2>🏅 Liga</h2>
+  <div id="ligaBox" style="display:flex;flex-direction:column;align-items:center;gap:8px"></div>
+  <button class="btn gray" onclick="openOv('menu')">← Voltar</button>
+</div>
+<div id="torneio" class="ov dim">
+  <div class="topWal" id="tourWallet"></div>
+  <h2>🏆 Torneio</h2>
+  <div id="tourBox" style="display:flex;flex-direction:column;align-items:center;gap:10px"></div>
+  <button class="btn gray" onclick="openOv('menu')">← Voltar</button>
+</div>
+<div id="album" class="ov dim">
+  <div class="topWal" id="albumWallet"></div>
+  <h2>📖 Álbum</h2>
+  <div id="albumBox" style="display:flex;flex-direction:column;align-items:center;gap:10px"></div>
+  <button class="btn gray" onclick="openOv('menu')">← Voltar</button>
+</div>
+<div id="codigo" class="ov dim mid">
+  <h2>🔑 Código</h2>
+  <div class="panel help" style="text-align:center">Digite um código secreto pra ganhar prêmios! Cada código só pode ser usado uma vez.</div>
+  <input id="codeIn" class="codeIn" maxlength="24" placeholder="DIGITE AQUI" onkeydown="if(event.key==='Enter')useCode()">
+  <button class="btn green" onclick="useCode()">✅ Usar código</button>
+  <div id="codeMsg" class="panel" style="display:none;font-weight:900;text-align:center"></div>
+  <button class="btn gray" onclick="openOv('menu')">← Voltar</button>
+</div>
 <div id="missoes" class="ov dim">
   <div class="topWal" id="missWallet"></div>
   <h2>📅 Missões do dia</h2>
@@ -254,6 +297,7 @@
     🟣 <b>Evoluir</b> — seus bonecos daquele tipo mudam de forma (estágio). Só aparece se você liberou na Maestria.<br>
     🔴 <b>Especial</b> — ☄️ Chuva de Meteoros, 🛡️ Escudo pra Todos ou 🔥 Fúria. Vale só naquela rodada!<br><br>
     🧪 <b>Fusão</b>: junte 2 bonecos e nasce um NOVO. 💎 Diamantes compram moedas. Os bonecos que você usa ganham <b>⭐ exp</b> (ou gaste <b>⚡ pontos de evolução</b>) pra subir de nível.<br>
+    🏅 <b>Liga</b>: suba de divisão vencendo. 🏆 <b>Torneio</b>: ganhe 3 lutas seguidas pra ser campeão. ✨ <b>Cartas raras</b> douradas aparecem às vezes. 🎁 Baú grátis a cada 3 horas. 🔑 Tem <b>códigos secretos</b>!<br>
     🏆 Ganhe troféus pra abrir <b>mundos novos</b>, cada um com bonecos novos. 📅 Faça as <b>missões do dia</b> pra ganhar prêmios!<br>
     💰 Moedas + 🧩 fragmentos (dos pacotes) sobem o <b>nível</b> dos bonecos. Subir o seu <b>nível de jogador</b> (XP) libera bonecos novos!
   </div>
@@ -271,7 +315,8 @@
   <h1 class="logo" id="resTitle" style="font-size:clamp(46px,9vw,90px)"></h1>
   <div class="panel rew" id="resRew"></div>
   <button class="btn purple hidden" id="packBtn" onclick="openLastPack()">🎁 Abrir pacote!</button>
-  <button class="btn green" onclick="startMatch()">🔁 Jogar de novo</button>
+  <button class="btn green" id="tourNext" onclick="openTour()">🏆 Continuar torneio</button>
+  <button class="btn green" id="againBtn" onclick="startMatch()">🔁 Jogar de novo</button>
   <button class="btn gray" onclick="openOv('menu')">🏠 Menu</button>
 </div>
 
@@ -322,6 +367,13 @@ const CH = {
                desc:'Morde e rouba a vida pra ele.', evos:['Asas de morcego: mais rápido e rouba mais','Suga a vida de todos em volta'] },
   fantasma:  { nomes:['Fantasma','Assombração','Rei Fantasma'], lvl:1, hp:80, dmg:14, range:8, cd:.8, spd:60, r:14, n:2, nR:7,
                desc:'Atravessa todo mundo, pula os tanques e às vezes o golpe passa direto nele!', evos:['Assusta: deixa o inimigo lento','Quase invisível: desvia muito mais'] },
+  // ----- MUNDO SECRETO (sombrios) -----
+  dragaosombrio: { nomes:['Dragão Sombrio','Dragão do Eclipse','Dragão do Vazio'], lvl:1, hp:180, dmg:18, range:90, cd:1.2, spd:44, r:17, n:1, nR:4, sombra:true, look:'dragao', like:['dragao','fantasma'],
+                   desc:'Cospe fogo escuro e os golpes às vezes passam direto nele!', evos:['Fogo maior','Fogo deixa queimando'] },
+  reisombrio:    { nomes:['Rei Sombrio','Rei da Noite Eterna','Imperador Sombrio'], lvl:1, hp:340, dmg:26, range:10, cd:1.4, spd:26, r:19, n:1, nR:3, sombra:true, look:'reiciclope', like:['reiciclope','vampiro'],
+                   desc:'Cresce sem parar e rouba a vida de quem bate!', evos:['Cresce mais rápido','Pancada em área'] },
+  ninjasombrio:  { nomes:['Ninja Sombrio','Sombra Mortal','Lâmina do Vazio'], lvl:1, hp:110, dmg:20, range:8, cd:.6, spd:78, r:14, n:2, nR:7, sombra:true, look:'ninja', like:['ninja','assassino'],
+                   desc:'Teleporta pra trás do inimigo e dá golpes críticos!', evos:['Mais críticos','Críticos triplos'] },
   // ----- FUSÕES: nascem juntando 2 bonecos -----
   patodragao:    { nomes:['Patodragão','Patodragão Feroz','Patodragão Rei'], lvl:1, hp:110, dmg:12, range:80, cd:1.2, spd:50, r:14, n:2, nR:8, fusao:true, look:'pato', like:['dragao'],
                    desc:'Pato com asas de dragão: cospe fogo e vem em bando!', evos:['Fogo maior','Fogo deixa queimando'] },
@@ -342,10 +394,10 @@ const TYPES = Object.keys(CH).filter(t => !CH[t].hidden);
 const EVO = [1, 1.35, 1.8];
 // categorias: da frente para trás na arena
 const CATS = [
-  { id:'tanque',    nome:'Tanques',     ic:'🛡️', types:['arvore','golem','caratanque','reiciclope','arvorevampira'] },
-  { id:'lutador',   nome:'Lutadores',   ic:'⚔️', types:['gladiador','ninja','pato','assassino','slime','toupeira','vampiro','fantasma','robogladiador','slimefantasma','ninjatoupeira'] },
+  { id:'tanque',    nome:'Tanques',     ic:'🛡️', types:['arvore','golem','caratanque','reiciclope','arvorevampira','reisombrio'] },
+  { id:'lutador',   nome:'Lutadores',   ic:'⚔️', types:['gladiador','ninja','pato','assassino','slime','toupeira','vampiro','fantasma','robogladiador','slimefantasma','ninjatoupeira','ninjasombrio'] },
   { id:'explosivo', nome:'Explosivos',  ic:'💣', types:['bombinha','devastador'] },
-  { id:'atirador',  nome:'Atiradores',  ic:'🏹', types:['arqueiro','gelo','dragao','pirata','robo','patodragao','piratabomba'] },
+  { id:'atirador',  nome:'Atiradores',  ic:'🏹', types:['arqueiro','gelo','dragao','pirata','robo','patodragao','piratabomba','dragaosombrio'] },
   { id:'suporte',   nome:'Suporte',     ic:'💚', types:['curandeira','construtor','colmeia'] },
 ];
 const MAST = [0, 150, 400, 800, 1400];   // xp para maestria 1..5
@@ -381,6 +433,7 @@ const WORLDS = [
   { nome:'Montanha Gelada', ic:'🏔️', troph:850, chars:['gelo','toupeira','reiciclope'], g1:'#dfeef7', g2:'#d3e6f2', bd:'#7a9ab8', bg:'#2a3a4e', alvo:1.1 },
   { nome:'Floresta Tóxica', ic:'☣️', troph:1300, chars:['devastador','colmeia','vampiro'], g1:'#a6c45a', g2:'#9cba50', bd:'#5a3a6a', bg:'#2a1a34', alvo:1.15 },
   { nome:'Ilha Assombrada', ic:'🏴‍☠️', troph:1800, chars:['pirata','fantasma','robo'], g1:'#e8d79a', g2:'#dfcd8e', bd:'#4a5a7a', bg:'#14202e', alvo:1.2 },
+  { nome:'Mundo das Sombras', ic:'🌙', troph:0, secret:true, chars:['dragaosombrio','reisombrio','ninjasombrio'], g1:'#5e4e80', g2:'#564775', bd:'#2a1a4a', bg:'#0e0a1a', alvo:1.25 },
 ];
 if (!save.owned) save.owned = [...new Set([...STARTERS, 'pato', ...save.deck])];
 // bonecos de fusão livre que o jogador já criou
@@ -403,12 +456,13 @@ function registerMix(a, b){
 save.gems = save.gems ?? 15; save.pe = save.pe ?? 5; save.bxp = save.bxp || {};
 save.troph = save.troph || 0; save.trophMax = Math.max(save.trophMax || 0, save.troph); save.world = save.world || 0;
 const unlocked = type => save.owned.includes(type);
-const worldOpen = i => save.trophMax >= WORLDS[i].troph;
+const worldOpen = i => WORLDS[i].secret ? FUS.every(r => unlocked(r.r)) : save.trophMax >= WORLDS[i].troph;
 function whereFrom(type){
   for (let i = 0; i < WORLDS.length; i++) { const k = WORLDS[i].chars.indexOf(type); if (k >= 0) return { w:i, k }; }
   return null;
 }
 function howToGet(type){
+  { const o = whereFrom(type); if (o && WORLDS[o.w].secret && o.k === 0) return '🌙 Ache as 6 receitas secretas da Fusão'; }
   if (CH[type].mix) return '🧪 Fusão';
   if (CH[type].fusao) { const r = FUS.find(x => x.r === type); return '🧪 Fusão: ' + CH[r.a].nomes[0] + ' + ' + CH[r.b].nomes[0]; }
   const o = whereFrom(type); if (!o) return '';
@@ -537,7 +591,7 @@ function drawBee(c, x, y, k, f, t){
   c.fillStyle = OL; c.fillRect(x - 1.5 * k, y - 4.3 * k, 1.6 * k, 8.6 * k); c.fillRect(x + 1.8 * k, y - 4 * k, 1.4 * k, 8 * k);
   ell(c, x + f * 5 * k, y - .5 * k, 1 * k, 1 * k, '#111', 0);
 }
-const FILT = { patodragao:'hue-rotate(-40deg) saturate(1.5)', slimefantasma:'saturate(.15) brightness(1.4)', robogladiador:'saturate(.15) brightness(1.05)', arvorevampira:'hue-rotate(-115deg) saturate(1.2)' };
+const FILT = { dragaosombrio:'brightness(.5) saturate(1.8) hue-rotate(230deg)', reisombrio:'brightness(.5) saturate(1.6) hue-rotate(200deg)', ninjasombrio:'brightness(.75) saturate(1.5) hue-rotate(250deg)', patodragao:'hue-rotate(-40deg) saturate(1.5)', slimefantasma:'saturate(.15) brightness(1.4)', robogladiador:'saturate(.15) brightness(1.05)', arvorevampira:'hue-rotate(-115deg) saturate(1.2)' };
 // fusão livre: metade de um boneco + metade do outro, com uma costura brilhante no meio
 function drawMix(c, type, evo, x, y, s, f, t, mv, flash, ex, atk){
   const [a, b] = CH[type].mix, k = s * (1 + .12 * evo);
@@ -552,6 +606,7 @@ function drawMix(c, type, evo, x, y, s, f, t, mv, flash, ex, atk){
 function drawFusion(c, type, evo, x, y, s, f, t, mv, flash, ex, atk){
   const k = s * (1 + .12 * evo);
   const Y = y + (mv ? Math.abs(Math.sin(t * 12)) * -2 * k : Math.sin(t * 3) * .8 * k);
+  if (CH[type].sombra) { c.save(); c.globalAlpha = .3 + Math.sin(t * 4) * .1; ell(c, x, y - 4 * k, 22 * k, 26 * k, '#a04aff', 0); c.globalAlpha = .6; for (let i = 0; i < 3; i++) { const a = t * 2 + i * 2.1; ell(c, x + Math.cos(a) * 20 * k, y - 6 * k + Math.sin(a) * 10 * k, 2 * k, 2 * k, '#d6b0ff', 0); } c.restore(); }
   // se o boneco base tem corpo, os enfeites vão na cabeça (menor e mais alta)
   const hd = () => { if (BODY[CH[type].look]) { c.translate(x, Y + 2 * k - 15 * k); c.scale(.74, .74); c.translate(-x, -Y); } };
   // atrás
@@ -1079,7 +1134,7 @@ function drawArena(c){
 
 // =============== PARTIDA ===============
 let state = 'menu', M = null, speed = 1;
-function startMatch(){
+function startMatch(opts = {}){
   if (save.deck.length !== 4) { openDeck(); return; }
   const wi = save.world, Wd = WORLDS[wi];
   const allowed = [...STARTERS]; WORLDS.slice(0, wi + 1).forEach(w => allowed.push(...w.chars));
@@ -1089,9 +1144,11 @@ function startMatch(){
     round:0, lives:{ p:4, e:4 }, won:0, deckE:pool.slice(0, 4), loser:null,
     lvlE: Math.max(1, Math.min(MAXB, Math.floor(avg))), world:wi, alvo:Wd.alvo,
     smart: .5 + wi * .2, evoCapE: Math.min(wi, Math.max(...save.deck.map(evoUnlocked))),
-    rival: NOMES_RIVAL[Math.floor(Math.random() * NOMES_RIVAL.length)],
+    rival: opts.rival || NOMES_RIVAL[Math.floor(Math.random() * NOMES_RIVAL.length)], tour:!!opts.tour,
     dmg:{}, used:{}, roster:{ p:{}, e:{} }, catLbl:{ p:[], e:[] }, units:[], proj:[], fx:[], texts:[], time:0, picks:{ p:[], e:[] },
   };
+  M.alvo += ligaDiv() * .02;
+  if (opts.tour) { M.alvo += .05 + opts.stage * .07; M.smart = Math.min(1, M.smart + .15 + opts.stage * .1); }
   makeDeco();
   $('hud').classList.add('on');
   beginRound();
@@ -1126,6 +1183,9 @@ const ESP = {
   meteoro:{ ic:'☄️', nome:'Chuva de Meteoros', desc:'Na luta caem meteoros em cima dos inimigos!' },
   escudo: { ic:'🛡️', nome:'Escudo pra Todos', desc:'Todos os seus bonecos começam a luta com um escudo.' },
   furia:  { ic:'🔥', nome:'Fúria', desc:'Seus bonecos atacam bem mais rápido nesta luta!' },
+  chefao: { ic:'👹', nome:'Chama o Chefão', desc:'Um boneco GIGANTE do seu time entra na luta!', rare:true },
+  troca:  { ic:'🔀', nome:'Troca de Lado', desc:'3 bonecos do rival passam pro seu time nesta luta!', rare:true },
+  reviver:{ ic:'💖', nome:'Segunda Chance', desc:'Seus bonecos que caírem levantam de novo uma vez!', rare:true },
 };
 function buildPool(side){
   const deck = side === 'p' ? save.deck : M.deckE;
@@ -1140,7 +1200,7 @@ function buildPool(side){
     if (have(side, type) && cur < cap) pool.push({ k:'evo', type, evo:cur + 1, n:0, w:2.4 });
   }
   // cartas especiais: valem só nesta rodada
-  for (const s in ESP) if (!M.spec[side].includes(s)) pool.push({ k:'esp', spec:s, type:null, evo:0, n:0, w:.9 });
+  for (const s in ESP) if (!M.spec[side].includes(s)) pool.push({ k:'esp', spec:s, type:null, evo:0, n:0, w:ESP[s].rare ? .22 : .9 });
   return pool;
 }
 function draw3(pool){
@@ -1180,7 +1240,7 @@ function enemyChoice(){
     if (o.k === 'esp') {}
     else if (o.k === 'evo') { if (R[o.type]) R[o.type].evo = o.evo; }
     else { const add = o.k === 'x2' ? cur : o.n; if (add > 0) R[o.type] = { n:cur + add, evo:(R[o.type] || {}).evo || 0, lvl:M.lvlE }; }
-    const after = armyPower(R) * (o.k === 'esp' ? 1.18 : 1);
+    const after = armyPower(R) * (o.k === 'esp' ? (ESP[o.spec].rare ? 1.3 : 1.18) : 1);
     const target = Math.max(1, pP) * M.alvo * (M.lives.e < M.lives.p ? 1.08 : 1);
     let s = Math.abs(after - target) / Math.max(1, target) + Math.random() * (1 - M.smart) * .5;
     if (o.k === 'x2' && !cur) s += 2;
@@ -1189,7 +1249,7 @@ function enemyChoice(){
   return best;
 }
 function cardInfo(o){
-  if (o.k === 'esp') return { lab:'ESPECIAL', title:ESP[o.spec].nome, desc:ESP[o.spec].desc };
+  if (o.k === 'esp') return { lab:ESP[o.spec].rare ? '✨ RARA' : 'ESPECIAL', title:ESP[o.spec].nome, desc:ESP[o.spec].desc };
   const nome = CH[o.type].nomes[o.evo];
   if (o.k === 'evo') return { lab:'EVOLUIR', title:'Evoluir ' + CH[o.type].nomes[o.evo - 1], desc:'Seus ' + have('p', o.type) + ' viram ' + nome + '! ' + CH[o.type].evos[o.evo - 1] + '.' };
   if (o.k === 'x2') { const h = have('p', o.type); return { lab:'x2', title:nome, desc:h ? 'Dobra! Você tem ' + h + ' → fica com ' + Math.min(99, h * 2) : 'Você não tem nenhum... não faz nada!' }; }
@@ -1200,7 +1260,7 @@ function renderPick(mine){
   $('pickTitle').style.color = mine ? '#ffd23f' : '#ff8a8a';
   $('pickCards').innerHTML = mine ? curOpts.map((o, i) => {
     const d = cardInfo(o);
-    return `<div class="card ${o.k} deal" style="animation-delay:${i * .1}s" onclick="choose(${i})">
+    return `<div class="card ${o.k} ${o.k === 'esp' && ESP[o.spec].rare ? 'rara' : ''} deal" style="animation-delay:${i * .1}s" onclick="choose(${i})">
       <div class="ck">${d.lab}</div><div class="x2tag">${o.k === 'x2' ? 'x2' : o.k === 'evo' ? '⬆' : o.k === 'esp' ? '★' : '+' + o.n}</div>
       ${o.k === 'esp' ? `<div class="espIc">${ESP[o.spec].ic}</div>` : `<canvas data-t="${o.type}" data-e="${o.evo}"></canvas>`}
       <div class="cn">${d.title}</div><div class="cd">${d.desc}</div><div class="cl">${o.k === 'esp' ? 'Só nesta rodada' : CATS.find(c => c.id === CH[o.type].cat).ic + ' Nv ' + bLvl(o.type)}</div></div>`;
@@ -1298,6 +1358,17 @@ function startFight(){
     const mine = M.units.filter(u => u.side === s);
     if (sp === 'escudo') mine.forEach(u => u.shield = u.max * .4);
     if (sp === 'furia') mine.forEach(u => { u.cdMax *= .6; u.spd *= 1.15; u.fury = true; });
+    if (sp === 'chefao') {
+      const R = M.roster[s], ts = Object.keys(R).filter(x => R[x].n > 0).sort((a, b) => CH[b].hp * CH[b].dmg - CH[a].hp * CH[a].dmg);
+      if (ts.length) {
+        const tp = ts[0], y0 = s === 'p' ? H / 2 + 80 : H / 2 - 80;
+        const bu = mkUnit(tp, R[tp].lvl || 1, 2, s, W / 2, y0);
+        bu.max = bu.hp = bu.max * 6; bu.dmg *= 2.5; bu.r *= 1.7; bu.base = bu.r; bu.spd *= .8; bu.boss = true;
+        M.units.push(bu); M.fx.push({ k:'boom', x:W / 2, y:y0, life:0, max:.5, r:70 }); sfx('boom');
+      }
+    }
+    if (sp === 'troca') M.units.filter(u => u.side !== s && u.alive && !CH[u.type].hidden).sort(() => Math.random() - .5).slice(0, 3).forEach(u => { u.side = s; u.f = s === 'p' ? 1 : -1; M.fx.push({ k:'ring', x:u.x, y:u.y, life:0, max:.6, r:28, col:'#c58aff' }); });
+    if (sp === 'reviver') mine.forEach(u => u.revive = true);
     if (sp === 'meteoro') for (let i = 0; i < (M.riv ? 6 : 3); i++) M.meteors.push({ side:s, t:1 + i * .7, fall:false });
   }
 }
@@ -1331,6 +1402,7 @@ function hurt(src, t, n, opts = {}){
   t.hp -= n; t.flash = .14;
   if (src) addDmg(src, Math.min(n, n + Math.min(0, t.hp)));
   text(t.x + (Math.random() * 14 - 7), t.y - t.r - 6, (opts.crit ? '💥' : '') + n, opts.crit ? '#ffd23f' : '#fff', opts.crit);
+  if (t.hp <= 0 && t.revive) { t.revive = false; t.hp = t.max * .5; text(t.x, t.y - t.r - 14, '💖', '#ff7ab0', true); M.fx.push({ k:'ring', x:t.x, y:t.y, life:0, max:.45, r:30, col:'#ff7ab0' }); return; }
   if (t.hp <= 0) {
     t.alive = false; onDeath(t);
     if (t.side === 'e' && !CH[t.type].hidden) M.kills = (M.kills || 0) + 1;
@@ -1647,22 +1719,194 @@ function claimBonus(){
   showPack(TIERS[2].ic + ' Pacote ' + TIERS[2].nome, TIERS[2].cor, got, 'openMissions()');
 }
 
+// =============== LIGA ===============
+const LIGAS = [
+  { nome:'Bronze',   ic:'🥉', pts:0,    cor:'#c67a3a', rew:{ coins:100 } },
+  { nome:'Prata',    ic:'🥈', pts:150,  cor:'#aab4c0', rew:{ coins:250, gems:5 } },
+  { nome:'Ouro',     ic:'🥇', pts:400,  cor:'#ffd23f', rew:{ coins:500, gems:15 } },
+  { nome:'Diamante', ic:'💎', pts:800,  cor:'#4ad0ff', rew:{ coins:800, gems:30, pack:3 } },
+  { nome:'Lenda',    ic:'👑', pts:1300, cor:'#ff5ad0', rew:{ coins:1500, gems:60, pack:3 } },
+];
+const seasonNow = () => Math.floor((Date.now() - new Date(2026, 0, 5).getTime()) / (7 * 864e5));
+const divOf = p => { let d = 0; LIGAS.forEach((l, i) => { if (p >= l.pts) d = i; }); return d; };
+function ligaCheck(){
+  const s = seasonNow();
+  if (!save.liga || save.liga.s !== s) save.liga = { s, pts:0, best:0 };
+}
+const ligaDiv = () => { ligaCheck(); return divOf(save.liga.pts); };
+const rewStr = r => [r.coins ? '💰 ' + r.coins : '', r.gems ? '💎 ' + r.gems : '', r.pack != null ? TIERS[r.pack].ic + ' Pacote ' + TIERS[r.pack].nome : ''].filter(Boolean).join(' + ');
+function openLiga(){ openOv('liga'); renderLiga(); }
+function renderLiga(){
+  ligaCheck();
+  const p = save.liga.pts, d = divOf(p), nx = LIGAS[d + 1];
+  const end = new Date(2026, 0, 5).getTime() + (seasonNow() + 1) * 7 * 864e5, left = end - Date.now();
+  const dias = Math.floor(left / 864e5), hrs = Math.floor(left % 864e5 / 36e5);
+  $('ligaWallet').innerHTML = wallet();
+  $('ligaBox').innerHTML = `<div class="panel" style="text-align:center;width:min(520px,94vw);box-sizing:border-box">
+      <div style="font-size:60px">${LIGAS[d].ic}</div><div style="font-weight:900;font-size:26px;color:${LIGAS[d].cor};-webkit-text-stroke:1px #1b1b1b">Liga ${LIGAS[d].nome}</div>
+      <div class="fbar"><i style="width:${nx ? (p - LIGAS[d].pts) / (nx.pts - LIGAS[d].pts) * 100 : 100}%;background:${LIGAS[d].cor}"></i><span>🏅 ${p}${nx ? ' / ' + nx.pts : ''}</span></div>
+      <div style="font-size:13px">Vitória: <b>+30 🏅</b> · Derrota: <b>-10 🏅</b> · A temporada acaba em <b>${dias}d ${hrs}h</b> e a liga recomeça!</div></div>` +
+    LIGAS.slice().reverse().map((l, ri) => { const i = LIGAS.length - 1 - ri, got = save.liga.best >= i;
+      return `<div class="panel rrow ${got ? '' : 'off'}" style="width:min(520px,94vw);box-sizing:border-box;border-left:10px solid ${l.cor}"><span style="font-size:30px">${l.ic}</span><span style="flex:1"><b>${l.nome}</b> (${l.pts} 🏅)<br><span style="font-size:12px">Prêmio ao chegar: ${rewStr(l.rew)}</span></span>${got ? '✅' : d >= i ? '' : '🔒'}</div>`; }).join('');
+}
+// chamada no fim da partida: devolve linhas pro resultado
+function ligaAdd(win){
+  ligaCheck();
+  const L = save.liga, before = divOf(L.pts), g = win ? 30 : -10;
+  L.pts = Math.max(0, L.pts + g);
+  const d = divOf(L.pts), out = [`🏅 Liga: ${g > 0 ? '+' : ''}${g} (${LIGAS[d].ic} ${LIGAS[d].nome} · ${L.pts})`];
+  if (d > L.best) {
+    for (let i = L.best + 1; i <= d; i++) {
+      const r = LIGAS[i].rew; save.coins += r.coins || 0; save.gems += r.gems || 0;
+      if (r.pack != null) openTierPack(r.pack, save.world);
+      out.push(`<span style="color:#c0249a">🎉 Subiu pra Liga ${LIGAS[i].ic} ${LIGAS[i].nome}! Ganhou ${rewStr(r)}</span>`);
+    }
+    L.best = d;
+  }
+  return out;
+}
+
+// =============== TORNEIO ===============
+const TOUR_COST = 100;
+const STAGES = ['Quartas de final', 'Semifinal', 'FINAL'];
+const TOUR_PRIZE = [{ coins:50 }, { coins:150, gems:5 }, { coins:300, gems:10 }, { coins:600, gems:25, pack:3 }];
+function openTour(){ openOv('torneio'); renderTour(); }
+function startTour(){
+  if (save.tour || save.coins < TOUR_COST) return;
+  save.coins -= TOUR_COST;
+  const nomes = NOMES_RIVAL.concat(['Duque Brócolis', 'Vovó Couve', 'Barão Milho']).sort(() => Math.random() - .5).slice(0, 7);
+  save.tour = { br:[['Você', ...nomes]], st:0 };
+  persist(); sfx('evo'); renderTour();
+}
+function renderTour(){
+  $('tourWallet').innerHTML = wallet();
+  const T = save.tour;
+  if (!T) {
+    $('tourBox').innerHTML = `<div class="panel help" style="text-align:center">8 lutadores, chave eliminatória: <b>Quartas → Semi → FINAL</b>. Perdeu, tá fora! Cada luta é mais difícil.<br><br>
+      <b>Prêmios:</b><br>Sai nas quartas: ${rewStr(TOUR_PRIZE[0])}<br>Sai na semi: ${rewStr(TOUR_PRIZE[1])}<br>Vice-campeão: ${rewStr(TOUR_PRIZE[2])}<br>🏆 <b>CAMPEÃO: ${rewStr(TOUR_PRIZE[3])}</b><br><br>Torneios ganhos: <b>${save.tourWins || 0}</b></div>
+      <button class="btn green big" ${save.coins >= TOUR_COST ? '' : 'disabled'} onclick="startTour()">🏆 Entrar: 💰 ${TOUR_COST}</button>`;
+    return;
+  }
+  const col = (list, i) => `<div class="tCol">${list.map((n, j) => `<div class="tName ${n === 'Você' ? 'me' : ''} ${T.br[i + 1] && !T.br[i + 1].includes(n) ? 'out' : ''}">${n}</div>${j % 2 ? '<div class="tGap"></div>' : ''}`).join('')}</div>`;
+  const rival = T.br[T.st][1];
+  $('tourBox').innerHTML = `<div class="panel tBracket">${T.br.map((l, i) => col(l, i)).join('')}${T.br.length < 4 ? '<div class="tCol"><div class="tName">🏆 ?</div></div>' : ''}</div>
+    <div class="panel" style="font-weight:bold;text-align:center">${STAGES[T.st]}: Você x ${rival}</div>
+    <button class="btn green big" onclick="startMatch({ tour:true, rival:'${rival}', stage:${T.st} })">⚔️ Lutar!</button>`;
+}
+// depois da partida do torneio
+function tourResult(win){
+  const T = save.tour, out = [];
+  if (win) {
+    const cur = T.br[T.st], next = [];
+    for (let i = 0; i < cur.length; i += 2) next.push(cur[i] === 'Você' ? 'Você' : (Math.random() < .5 ? cur[i] : cur[i + 1]));
+    // coloca você sempre em primeiro na próxima chave
+    T.br.push(next); T.st++;
+    if (T.st >= 3) {
+      const r = TOUR_PRIZE[3]; save.coins += r.coins; save.gems += r.gems; save.tourWins = (save.tourWins || 0) + 1;
+      lastPack = { ti:r.pack, got:openTierPack(r.pack, save.world) };
+      out.push(`<span style="color:#c48a1f;font-size:20px">🏆 VOCÊ É O CAMPEÃO DO TORNEIO!</span>`, `Ganhou ${rewStr(r)}!`);
+      save.tour = null;
+    } else out.push(`<span style="color:#2a8a2a">✅ Passou! Próxima: ${STAGES[T.st]} contra ${next[1]}</span>`);
+  } else {
+    const r = TOUR_PRIZE[T.st]; save.coins += r.coins || 0; save.gems += r.gems || 0;
+    out.push(`<span style="color:#c0392b">❌ Saiu do torneio na ${STAGES[T.st]}.</span>`, `Prêmio: ${rewStr(r)}`);
+    save.tour = null;
+  }
+  return out;
+}
+
+// =============== ÁLBUM ===============
+function openAlbum(){ openOv('album'); renderAlbum(); }
+function albumGroups(){
+  const g = [{ id:'ini', nome:'⭐ Iniciais', list:STARTERS }];
+  WORLDS.forEach((w, i) => g.push({ id:'w' + i, nome:w.ic + ' ' + (w.secret && !worldOpen(i) ? '??? (mundo secreto)' : w.nome), list:w.chars, rew:{ coins:300, gems:15 } }));
+  g.push({ id:'fus', nome:'✨ Receitas secretas', list:FUS.map(r => r.r), rew:{ gems:50 } });
+  return g;
+}
+function renderAlbum(){
+  save.album = save.album || {};
+  const G = albumGroups(), all = G.flatMap(g => g.list), have = all.filter(unlocked).length;
+  $('albumWallet').innerHTML = wallet();
+  $('albumBox').innerHTML = `<div class="panel" style="font-weight:900;font-size:18px;text-align:center">📖 ${have} / ${all.length} bonecos · 🧪 ${(save.mixes || []).length} fusões livres</div>` + G.map(g => {
+    const n = g.list.filter(unlocked).length, done = n === g.list.length, claimed = save.album[g.id];
+    return `<div class="panel fusCard"><div style="font-weight:900;font-size:17px">${g.nome} <span style="font-size:13px">(${n}/${g.list.length})</span></div>
+      <div class="fGrid">${g.list.map(t => `<div class="fPick" ${unlocked(t) ? `onclick="openFicha('${t}')"` : ''} title="${howToGet(t)}"><canvas data-t="${t}" data-e="0" data-sil="${unlocked(t) ? '' : 1}"></canvas><b>${unlocked(t) ? CH[t].nomes[0] : '???'}</b>${unlocked(t) ? '' : `<span>${howToGet(t)}</span>`}</div>`).join('')}</div>
+      ${g.rew ? (claimed ? '<b>✅ Prêmio pego!</b>' : `<button class="btn small ${done ? 'green' : 'gray'}" ${done ? '' : 'disabled'} onclick="claimAlbum('${g.id}')">Completo: ${rewStr(g.rew)}</button>`) : ''}</div>`;
+  }).join('');
+  drawPortraits($('album'));
+}
+function claimAlbum(id){
+  const g = albumGroups().find(x => x.id === id);
+  if (!g || save.album[id] || !g.list.every(unlocked)) return;
+  save.album[id] = true; save.coins += g.rew.coins || 0; save.gems += g.rew.gems || 0;
+  persist(); sfx('win'); renderAlbum();
+}
+
+// =============== BAÚ GRÁTIS ===============
+const CHEST_MS = 3 * 36e5;
+function chestLeft(){ return Math.max(0, (save.chestAt || 0) - Date.now()); }
+function updChest(){
+  const b = $('chestBtn'); if (!b) return;
+  const l = chestLeft();
+  if (!l) { b.innerHTML = '🎁 Baú grátis! <span class="badge">!</span>'; b.classList.remove('gray'); b.classList.add('orange'); }
+  else { const h = Math.floor(l / 36e5), m = Math.floor(l % 36e5 / 6e4), s = Math.floor(l % 6e4 / 1000); b.innerHTML = `🎁 Baú em ${h}h ${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s`; b.classList.add('gray'); b.classList.remove('orange'); }
+}
+setInterval(updChest, 1000);
+function openChest(){
+  if (chestLeft()) return;
+  save.chestAt = Date.now() + CHEST_MS;
+  const got = [], c = 60 + Math.floor(Math.random() * 100);
+  save.coins += c; got.push({ t:null, txt:'+' + c + ' 💰' });
+  save.owned.filter(t => !CH[t].mix).sort(() => Math.random() - .5).slice(0, 2).forEach(t => { const n = 4 + Math.floor(Math.random() * 5); save.frag[t] = (save.frag[t] || 0) + n; got.push({ t, txt:'+' + n + ' 🧩' }); });
+  if (Math.random() < .35) { const g = 2 + Math.floor(Math.random() * 3); save.gems += g; got.push({ t:null, txt:'+' + g + ' 💎', ic:'💎' }); }
+  if (Math.random() < .35) { save.pe += 3; got.push({ t:null, txt:'+3 ⚡', ic:'⚡' }); }
+  persist(); updChest();
+  showPack('🎁 Baú Grátis', '#ffb020', got, "openOv('menu')");
+}
+
+// =============== CÓDIGOS ===============
+const CODES = {
+  BONECOS:   { coins:500 },
+  DIAMANTE:  { gems:50 },
+  FUSAO:     { gems:30, frag:20 },
+  PATOREI:   { pack:3 },
+  DUO2026:   { coins:1000, gems:20, pe:20 },
+  ARENA:     { pe:15, coins:200 },
+};
+function openCode(){ openOv('codigo'); $('codeIn').value = ''; $('codeMsg').style.display = 'none'; setTimeout(() => $('codeIn').focus(), 50); }
+function useCode(){
+  const raw = $('codeIn').value, code = raw.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '').toUpperCase();
+  const msg = (txt, ok) => { const m = $('codeMsg'); m.style.display = ''; m.innerHTML = txt; m.style.color = ok ? '#2a8a2a' : '#c0392b'; };
+  save.codes = save.codes || [];
+  if (!code) return msg('Digite um código!', false);
+  const r = CODES[code];
+  if (!r) { sfx('ko'); return msg('❌ Código errado 😅', false); }
+  if (save.codes.includes(code)) { sfx('ko'); return msg('Você já usou esse código!', false); }
+  save.codes.push(code);
+  save.coins += r.coins || 0; save.gems += r.gems || 0; save.pe += r.pe || 0;
+  if (r.frag) for (const t of save.deck) save.frag[t] = (save.frag[t] || 0) + Math.ceil(r.frag / 4);
+  persist(); sfx('win');
+  if (r.pack != null) { const got = openTierPack(r.pack, save.world); persist(); showPack('🔑 ' + code + ': ' + TIERS[r.pack].ic + ' Pacote ' + TIERS[r.pack].nome, TIERS[r.pack].cor, got, 'openCode()'); return; }
+  msg('✅ Código ' + code + ': ' + [r.coins ? '💰 ' + r.coins : '', r.gems ? '💎 ' + r.gems : '', r.pe ? '⚡ ' + r.pe : '', r.frag ? '🧩 ' + r.frag + ' pro deck' : ''].filter(Boolean).join(' + ') + '!', true);
+}
+
 // =============== FIM DA PARTIDA ===============
 function endMatch(){
-  state = 'result';
+  state = 'result'; lastPack = null;
   const win = M.lives.p > M.lives.e;
   if (win) { save.v++; sfx('win'); } else { save.d++; sfx('lose'); }
   mission('play'); if (win) mission('win'); if (M.won) mission('hearts', M.won); if (M.kills) mission('kills', M.kills);
   const oldMax = save.trophMax;
-  const tg = win ? 30 : -12;
+  const tg = M.tour ? 0 : win ? 30 : -12;
   save.troph = Math.max(0, save.troph + tg); save.trophMax = Math.max(save.trophMax, save.troph);
   const coinGain = 25 + M.won * 15 + (win ? 50 : 0);
   save.coins += coinGain;
-  let lines = [`🏆 Troféus: ${tg > 0 ? '+' : ''}${tg} (total ${save.troph})`, `💰 Moedas: +${coinGain}`, `🖤 Corações negros: +${M.won} (vidas que você tirou)`];
+  let lines = M.tour ? tourResult(win) : [`🏆 Troféus: ${tg > 0 ? '+' : ''}${tg} (total ${save.troph})`, ...ligaAdd(win)];
+  lines.push(`💰 Moedas: +${coinGain}`, `🖤 Corações negros: +${M.won} (vidas que você tirou)`);
 
   WORLDS.forEach((w, i) => { if (w.troph > oldMax && w.troph <= save.trophMax) { const c = w.chars[0]; if (!unlocked(c)) save.owned.push(c); save.world = i; lines.push(`<span style="color:#2a8a2a">🌍 Novo mundo: ${w.ic} ${w.nome}! Ganhou o boneco ${CH[c].nomes[0]} e 💎 20!</span>`); save.gems += 20; } });
-  const ti = rollTier(win); lastPack = { ti, got:openTierPack(ti, M.world) };
-  lines.push(`<span style="color:#7a3ac0">${TIERS[ti].ic} Você ganhou um Pacote ${TIERS[ti].nome}!</span>`);
+  const ti = rollTier(win); if (!lastPack) lastPack = { ti, got:openTierPack(ti, M.world) };
+  lines.push(`<span style="color:#7a3ac0">${TIERS[lastPack.ti].ic} Você ganhou um Pacote ${TIERS[lastPack.ti].nome}!</span>`);
 
   if (false) {
     lines.push(`<span style="color:#2a8a2a">⬆️ Subiu para o NÍVEL ${save.lvl}!</span>`);
@@ -1694,23 +1938,31 @@ function endMatch(){
   $('resRew').innerHTML = `<div style="font-size:20px;text-align:center">❤️ ${M.lives.p} x ${M.lives.e} ❤️ contra ${M.rival}</div>` + lines.join('<br>');
   $('hud').classList.remove('on');
   $('packBtn').classList.remove('hidden');
+  $('againBtn').classList.toggle('hidden', !!save.tour || M.tour);
+  $('tourNext').classList.toggle('hidden', !save.tour);
   setTimeout(() => openOv('result'), 400);
 }
 
 // =============== MENU / DECK / MAESTRIA ===============
 function renderMenu(){
-  const Wd = WORLDS[save.world], nx = WORLDS.find(w => w.troph > save.trophMax);
+  // mundo secreto: abre quando acha as 6 receitas secretas da fusão
+  const SW = WORLDS.findIndex(w => w.secret);
+  if (worldOpen(SW) && !save.secretOpen) { save.secretOpen = true; const c0 = WORLDS[SW].chars[0]; if (!unlocked(c0)) save.owned.push(c0); save.gems += 50; persist(); setTimeout(() => alert('🌙 Você achou todas as receitas secretas!\nO MUNDO DAS SOMBRAS abriu e você ganhou o ' + CH[c0].nomes[0] + ' e 💎 50!'), 300); }
+  const Wd = WORLDS[save.world], nx = WORLDS.find(w => !w.secret && w.troph > save.trophMax);
   $('lvlTxt').textContent = '🏆 ' + save.troph;
   { const mr = missReady(); $('missBtn').innerHTML = '📅 Missões do dia' + (mr ? ' <span class="badge">' + mr + '</span>' : ''); }
   $('worldName').textContent = Wd.ic + ' ' + Wd.nome;
   $('wPrev').disabled = save.world <= 0; $('wNext').disabled = !(save.world + 1 < WORLDS.length && worldOpen(save.world + 1));
-  $('worldChars').innerHTML = Wd.chars.map((t, k) => `<div class="mini" title="${howToGet(t)}" style="${unlocked(t) ? '' : 'filter:brightness(0) opacity(.5)'}"><canvas data-t="${t}" data-e="0"></canvas><b>${['🌍', '🥈', '💎'][k]}</b></div>`).join('');
+  $('worldChars').innerHTML = Wd.chars.map((t, k) => `<div class="mini" title="${howToGet(t)}"><canvas data-t="${t}" data-e="0" data-sil="${unlocked(t) ? '' : 1}"></canvas><b>${['🌍', '🥈', '💎'][k]}</b></div>`).join('');
   drawPortraits($('worldChars'));
   $('xpFill').style.width = (nx ? Math.min(100, save.trophMax / nx.troph * 100) : 100) + '%';
   $('xpTxt').textContent = nx ? 'Próximo mundo: ' + nx.ic + ' ' + nx.troph + ' 🏆' : 'Todos os mundos liberados!';
   $('muteBtn').textContent = save.mute ? '🔇 Som' : '🔊 Som';
   $('recTxt').textContent = `Vitórias: ${save.v} · Derrotas: ${save.d}`;
   $('menuWallet').innerHTML = wallet();
+  $('ligaBtn').innerHTML = LIGAS[ligaDiv()].ic + ' Liga ' + LIGAS[ligaDiv()].nome;
+  $('tourBtn').innerHTML = save.tour ? '🏆 Torneio <span class="badge">' + STAGES[save.tour.st] + '</span>' : '🏆 Torneio';
+  updChest();
 }
 function openDeck(){ openOv('deck'); renderDeck(); }
 function bonecoCard(t, extra = ''){
