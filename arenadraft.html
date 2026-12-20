@@ -142,7 +142,15 @@
   .tile .ico { width:32px; height:32px; }
   #menu .btn.big { padding:8px 30px; font-size:28px; }
   #menu .superBtn { padding:6px 20px; font-size:18px; min-width:200px; }
-  .tiles { display:grid; grid-template-columns:repeat(4, 1fr); gap:9px; width:min(440px,94vw); }
+  .tiles { display:flex; flex-wrap:wrap; justify-content:center; gap:9px; width:min(440px,94vw); }
+  .tiles .tile { width:calc(25% - 7px); }
+  .tile.big { width:170px; height:150px; font-size:21px; gap:4px; }
+  .tile.big .ico { width:60px; height:60px; }
+  .tile.big small { font-family:'Fredoka',sans-serif; font-size:13px; -webkit-text-stroke:0; color:#fff; text-shadow:0 1px 0 #1b1b1b, 0 -1px 0 #1b1b1b, 1px 0 0 #1b1b1b, -1px 0 0 #1b1b1b; }
+  .compBox { display:flex; gap:14px; flex-wrap:wrap; justify-content:center; }
+  .cfgBtn { position:fixed; top:10px; left:10px; z-index:11; width:50px; height:50px; padding:0; display:flex; align-items:center; justify-content:center; background:#8a8f99; border:4px solid #1b1b1b; border-radius:14px; box-shadow:0 4px 0 #1b1b1b; cursor:pointer; }
+  .cfgBtn:active { transform:translateY(3px); box-shadow:0 1px 0 #1b1b1b; }
+  .cfgBtn .ico { width:32px; height:32px; }
   .tile { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; height:66px; border:4px solid #1b1b1b; border-radius:16px; box-shadow:0 5px 0 #1b1b1b; cursor:pointer; color:#fff; font-family:'Lilita One','Fredoka',sans-serif; font-size:12.5px; -webkit-text-stroke:1px #1b1b1b; paint-order:stroke fill; padding:4px 2px; transition:transform .1s; }
   .tile:hover { transform:translateY(-3px); }
   .tile:active { transform:translateY(3px); box-shadow:0 2px 0 #1b1b1b; }
@@ -263,6 +271,7 @@
 
 <!-- MENU -->
 <div id="menu" class="ov on mid">
+  <button class="cfgBtn" id="cfgBtn" onclick="openCfg()"></button>
   <div class="topWal" id="menuWallet"></div>
   <h1 class="logo bounce">DRAFT<span>RIVALS</span></h1>
   <div class="panel worldBox"><button class="btn small gray" id="wPrev" onclick="changeWorld(-1)">◀</button><div><div id="worldName" class="wn"></div><div class="teamRow" id="worldChars"></div></div><button class="btn small gray" id="wNext" onclick="changeWorld(1)">▶</button></div>
@@ -275,6 +284,10 @@
 <!-- DECK -->
 <div id="deck" class="ov dim">
   <h2>🃏 Meu Deck</h2>
+  <div class="lojaTop">
+    <button class="btn purple" id="toMast" onclick="openMastery()"></button>
+    <button class="btn" style="background:#d65ad0" id="toFus" onclick="openFusion()"></button>
+  </div>
   <div class="panel" style="font-weight:bold">Toque num boneco pra ver a ficha e colocar no deck. Escolha 4: na partida, as cartas saem só deles!</div>
   <div class="deckSlots" id="deckSlots"></div>
   <div id="deckGrid"></div>
@@ -289,7 +302,7 @@
     <b>Maestria</b> (ganha jogando e principalmente <b>vencendo</b> com ele): <b>Maestria 2</b> libera o <b>Estágio 2</b> e <b>Maestria 4</b> o <b>Estágio 3</b> — ele muda de forma e fica MUITO mais forte.<br>
     Todo boneco começa a partida no Estágio 1. Pra mudar de estágio você precisa pegar a carta <b>EVOLUIR</b>, que só aparece se você já liberou.</div>
   <div id="mastList"></div>
-  <button class="btn gray" onclick="openOv('menu')">← Voltar</button>
+  <button class="btn gray" onclick="openDeck()">← Voltar</button>
 </div>
 
 <!-- RECOMPENSAS -->
@@ -310,7 +323,7 @@
   <h2>🧪 Fusão</h2>
   <div class="panel help">Junte <b>QUAISQUER 2 bonecos</b> e nasce um boneco <b>NOVO</b> com os poderes dos dois! Algumas combinações são <b>receitas secretas</b> com bonecos especiais! Os 2 precisam estar no <b>Nível 3</b> e ter <b>🧩 15 fragmentos</b> cada. Custa <b>💎 30 diamantes</b>. Você continua com os 2 bonecos!</div>
   <div id="fusList"></div>
-  <button class="btn gray" onclick="openOv('menu')">← Voltar</button>
+  <button class="btn gray" onclick="openDeck()">← Voltar</button>
 </div>
 <div id="fuseAnim" class="ov dim mid"></div>
 <div id="loja" class="ov dim">
@@ -337,17 +350,29 @@
   <button class="btn green big" id="duoGo" onclick="startDuo()">⚔️ Começar!</button>
   <button class="btn gray" onclick="openOv('menu')">← Voltar</button>
 </div>
+<div id="compete" class="ov dim mid">
+  <div class="topWal" id="compWallet"></div>
+  <h2>Competir</h2>
+  <div class="compBox" id="compBox"></div>
+  <button class="btn gray" onclick="openOv('menu')">← Voltar</button>
+</div>
+<div id="cfg" class="ov dim mid">
+  <h2>Configurações</h2>
+  <div class="compBox" id="cfgBox"></div>
+  <div class="panel" id="cfgStats" style="text-align:center;font-weight:bold"></div>
+  <button class="btn gray" onclick="openOv('menu')">← Voltar</button>
+</div>
 <div id="liga" class="ov dim">
   <div class="topWal" id="ligaWallet"></div>
   <h2>🏅 Liga</h2>
   <div id="ligaBox" style="display:flex;flex-direction:column;align-items:center;gap:8px"></div>
-  <button class="btn gray" onclick="openOv('menu')">← Voltar</button>
+  <button class="btn gray" onclick="openCompete()">← Voltar</button>
 </div>
 <div id="torneio" class="ov dim">
   <div class="topWal" id="tourWallet"></div>
   <h2>🏆 Torneio</h2>
   <div id="tourBox" style="display:flex;flex-direction:column;align-items:center;gap:10px"></div>
-  <button class="btn gray" onclick="openOv('menu')">← Voltar</button>
+  <button class="btn gray" onclick="openCompete()">← Voltar</button>
 </div>
 <div id="album" class="ov dim">
   <div class="topWal" id="albumWallet"></div>
@@ -2377,18 +2402,14 @@ function renderMenu(){
   const mr = missReady(), pr = passReady(), lj = !save.loja.b.includes('free') || !chestLeft();
   const T = [
     ['deck', 'Deck', '#3e8cf0', 'openDeck()', ''],
-    ['estrela', 'Bonecos', '#a45ff0', 'openMastery()', ''],
-    ['frasco', 'Fusão', '#d65ad0', 'openFusion()', ''],
-    ['livro', 'Álbum', '#3ab08a', 'openAlbum()', ''],
     ['loja', 'Loja', '#2ec4b6', 'openLoja()', lj ? '!' : ''],
-    ['trofeu', 'Torneio', '#ffb020', 'openTour()', save.tour ? '!' : ''],
-    ['medalha', 'Liga ' + LIGAS[ligaDiv()].nome, LIGAS[ligaDiv()].cor, 'openLiga()', ''],
+    ['trofeu', 'Competir', '#ffb020', 'openCompete()', save.tour ? '!' : ''],
     ['calendario', 'Missões', '#4a7af0', 'openMissions()', mr || ''],
+    ['livro', 'Álbum', '#3ab08a', 'openAlbum()', ''],
     ['ingresso', 'Passe', '#c058ff', 'openPass()', pr || ''],
     ['dupla', '2 Jogadores', '#ff7a2e', 'openDuo()', ''],
-    ['ajuda', 'Ajuda', '#8a8f99', "openOv('howto')", ''],
-    [save.mute ? 'mudo' : 'som', save.mute ? 'Sem som' : 'Som', '#8a8f99', 'toggleMute()', ''],
   ];
+  $('cfgBtn').innerHTML = ico('engrenagem');
   $('tiles').innerHTML = T.map(([ic, nm, col, fn, bd]) => `<button class="tile" style="background:${col}" onclick="${fn}">${ico(ic)}<span>${nm}</span><b class="tb">${bd}</b></button>`).join('');
 }
 // símbolos desenhados (SVG) dos botões
@@ -2408,10 +2429,26 @@ const ICO = {
   mudo:'<path d="M3 9h4l5-4.5v15L7 15H3z"/><path class="nf" d="M15.5 9l6 6M21.5 9l-6 6"/>',
   bau:'<path d="M3 10h18v10.5H3z"/><path d="M4 5.5h16l1 4.5H3z"/><rect x="10" y="9" width="4" height="4.5" rx="1"/>',
   presente:'<rect x="4" y="10" width="16" height="11" rx="1"/><rect x="3" y="6.5" width="18" height="4" rx="1"/><path class="nf" d="M12 6.5V21"/><path d="M12 6.5C9 2 5.5 4 8 6.5zM12 6.5C15 2 18.5 4 16 6.5z"/>',
+  engrenagem:'<path d="M12 1.8l1.9 2.5 3-.9.5 3.1 3.1.5-.9 3 2.5 1.9-2.5 1.9.9 3-3.1.5-.5 3.1-3-.9L12 22.2l-1.9-2.5-3 .9-.5-3.1-3.1-.5.9-3L1.8 12l2.5-1.9-.9-3 3.1-.5.5-3.1 3 .9z"/><circle class="nf" cx="12" cy="12" r="3.6"/>',
   chave:'<circle cx="7.5" cy="12" r="4.5"/><path d="M11.5 10.5h10v3h-2v2.5h-3v-2.5h-5z"/><circle class="dot" cx="7" cy="12" r=".5"/>',
 };
+// tela Competir: liga + torneio no mesmo lugar
+function openCompete(){
+  openOv('compete'); $('compWallet').innerHTML = wallet(); ligaCheck();
+  const d = ligaDiv(), T = save.tour;
+  $('compBox').innerHTML = `<button class="tile big" style="background:${LIGAS[d].cor}" onclick="openLiga()">${ico('medalha')}<span>Liga</span><small>${LIGAS[d].nome} · ${save.liga.pts} pts</small></button>
+    <button class="tile big" style="background:#ffb020" onclick="openTour()">${ico('trofeu')}<span>Torneio</span><small>${T ? 'Em andamento: ' + STAGES[T.st] : 'Entrar: 💰 ' + TOUR_COST}</small>${T ? '<b class="tb">!</b>' : ''}</button>`;
+}
+// configurações (botão em cima no menu)
+function openCfg(){ openOv('cfg'); renderCfg(); }
+function renderCfg(){
+  $('cfgBox').innerHTML = `<button class="tile big" style="background:#8a8f99" onclick="toggleMute(); renderCfg()">${ico(save.mute ? 'mudo' : 'som')}<span>${save.mute ? 'Som desligado' : 'Som ligado'}</span><small>toque pra trocar</small></button>
+    <button class="tile big" style="background:#4a7af0" onclick="openOv('howto')">${ico('ajuda')}<span>Como jogar</span><small>regras do jogo</small></button>
+    <button class="tile big" style="background:#3e8cf0" onclick="openCode()">${ico('chave')}<span>Código</span><small>códigos secretos</small></button>`;
+  $('cfgStats').innerHTML = `Vitórias: ${save.v} · Derrotas: ${save.d} · Torneios ganhos: ${save.tourWins || 0}`;
+}
 const ico = n => `<svg class="ico" viewBox="0 0 24 24">${ICO[n] || ''}</svg>`;
-function openDeck(){ openOv('deck'); renderDeck(); }
+function openDeck(){ openOv('deck'); $('toMast').innerHTML = ico('estrela') + 'Bonecos'; $('toFus').innerHTML = ico('frasco') + 'Fusão'; renderDeck(); }
 function bonecoCard(t, extra = ''){
   const lock = !unlocked(t);
   const inD = save.deck.includes(t);
