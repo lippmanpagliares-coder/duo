@@ -98,6 +98,18 @@ input[type=range]{width:100%;accent-color:#ffc96b}
 @keyframes ban{0%{opacity:0;transform:scale(1.3)}10%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0}}
 #prompt{position:absolute;left:50%;top:62%;transform:translateX(-50%);font-size:20px;font-weight:700;background:rgba(10,5,30,.6);padding:6px 14px;border:1px solid rgba(127,224,255,.5)}
 
+#obj{position:absolute;top:88px;left:50%;transform:translateX(-50%);font-size:18px;font-weight:700;letter-spacing:1px;background:rgba(10,5,30,.5);padding:4px 14px;border-left:3px solid #ffc96b;white-space:nowrap}
+#obj:empty{display:none}
+#beacon{position:absolute;top:122px;left:50%;transform:translateX(-50%);width:260px;text-align:center;font-family:'Orbitron';font-size:10px;letter-spacing:2px;color:#ff9ae6}
+#beacon .bar{height:8px;border:1px solid #ff9ae6;margin-top:3px}#beacon .bar i{display:block;height:100%;background:linear-gradient(90deg,#ff5ad8,#ffd0f4)}
+#wp{position:absolute;transform:translate(-50%,-100%);text-align:center;font-family:'Orbitron';font-size:12px;color:#ffc96b;text-shadow:0 0 6px #000}
+#wp:before{content:'';display:block;width:14px;height:14px;margin:0 auto 2px;border:2px solid #ffc96b;transform:rotate(45deg);background:rgba(255,201,107,.25)}
+#sub{position:fixed;left:50%;bottom:13%;transform:translateX(-50%);max-width:min(760px,92vw);text-align:center;font-size:22px;font-weight:700;background:rgba(6,2,16,.65);padding:8px 18px;pointer-events:none;z-index:5}
+#sub b{font-family:'Orbitron';font-size:13px;letter-spacing:2px;display:block}
+#lb{position:fixed;inset:0;pointer-events:none;z-index:4}
+#lb:before,#lb:after{content:'';position:absolute;left:0;right:0;height:11vh;background:#000}
+#lb:before{top:0}#lb:after{bottom:0}
+#skip{position:fixed;right:20px;bottom:calc(11vh + 12px);z-index:6;font-size:13px;padding:8px 14px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.4)}
 /* ---------- touch ---------- */
 #touch{position:fixed;inset:0;pointer-events:none}
 #tstick{position:absolute;left:0;bottom:0;width:45%;height:65%;pointer-events:auto}
@@ -131,8 +143,9 @@ input[type=range]{width:100%;accent-color:#ffc96b}
 
 <div id="menu" class="hide">
   <div class="title">CRISTALY</div>
-  <div class="sub">Aegis 09 · Guerra no Vale de Cristal</div>
-  <button class="mbtn big" id="bPlay">JOGAR</button>
+  <div class="sub">Aegis 09 · A guerra pelo Cristal do Poder</div>
+  <button class="mbtn big" id="bCamp">CAMPANHA</button>
+  <button class="mbtn" id="bPlay">SOBREVIVÊNCIA (ONDAS)</button>
   <div class="lbl">Dificuldade</div>
   <div class="diffs" id="diffs"></div>
   <button class="mbtn" id="bBest">BESTIÁRIO</button>
@@ -187,7 +200,7 @@ input[type=range]{width:100%;accent-color:#ffc96b}
 </div></div>
 
 <div id="over" class="center hide"><div class="box">
-  <h2 style="color:#ff6b7a">AEGIS 09 CAIU</h2>
+  <h2 style="color:#ff6b7a" id="oTitle">AEGIS 09 CAIU</h2>
   <div class="stat">Onda alcançada: <b id="oWave">1</b></div>
   <div class="stat">Pontos: <b id="oScore">0</b></div>
   <div class="stat">Abates: <b id="oKills">0</b></div>
@@ -213,7 +226,21 @@ input[type=range]{width:100%;accent-color:#ffc96b}
   <div id="medal"></div>
   <div id="banner"><div class="b1"></div><div class="b2"></div></div>
   <div id="prompt" class="hide"></div>
+  <div id="obj"></div>
+  <div id="beacon" class="hide">CRISTAL DO PODER · <span id="bTime"></span><div class="bar"><i id="bFill"></i></div></div>
+  <div id="wp" class="hide"></div>
 </div>
+<div id="sub" class="hide"></div>
+<div id="lb" class="hide"></div>
+<button id="skip" class="hide">PULAR ▸</button>
+<div id="win" class="center hide"><div class="box">
+  <h2 style="color:#ffc96b">MISSÃO CUMPRIDA</h2>
+  <div class="stat">O Cristal do Poder está a salvo.</div>
+  <div class="stat">Pontos: <b id="wScore">0</b></div>
+  <div class="stat">Abates: <b id="wKills">0</b></div>
+  <div class="stat">Tempo: <b id="wTime">0</b></div>
+  <button class="mbtn big" id="bWinMenu">MENU</button>
+</div></div>
 
 <div id="touch" class="hide">
   <div id="tstick"></div><div id="tlook"></div><div id="knob"><i></i></div>
@@ -533,7 +560,7 @@ function buildArconde(blade) {
     const b = new THREE.Group(); b.position.set(.46, 1.05, .35); g.add(b);
     box(.08, .1, .14, A, 0, 0, 0, b);
     box(.035, .08, .95, new THREE.MeshBasicMaterial({ color: 0x9ff3ff }), 0, 0, .52, b);
-    b.add(Object.assign(glowSprite(0x4fd8ff, 1.3), { position: new THREE.Vector3(0, 0, .5) }));
+    { const gs = glowSprite(0x4fd8ff, 1.3); gs.position.set(0, 0, .5); b.add(gs); }
     P.blade = b;
   } else {
     P.armR.rotation.x = -1.2;
@@ -658,7 +685,23 @@ function block(x, z, w, d, h, m = stoneM, y0 = 0, col = true) {
   if (col) addCol(x - w / 2, x + w / 2, z - d / 2, z + d / 2, y0, y0 + h);
   return o;
 }
-function skyAndPlanet(scn) {
+function starGeo(R, r, depth, bevel, n = 6) {
+  const s = new THREE.Shape();
+  for (let i = 0; i < n * 2; i++) { const a = i / (n * 2) * Math.PI * 2 + Math.PI / 2, rad = i % 2 ? r : R; const x = Math.cos(a) * rad, y = Math.sin(a) * rad; i ? s.lineTo(x, y) : s.moveTo(x, y); }
+  s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel * .8, bevelSegments: 2 });
+  g.center(); g.computeVertexNormals(); return g;
+}
+function starPlanet(R) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(starGeo(R, R * .5, R * .45, R * .14), new THREE.MeshStandardMaterial({ color: 0x8fd0ff, emissive: 0x3a5aa8, emissiveIntensity: .6, roughness: .2, metalness: .1, flatShading: true, fog: false }));
+  g.add(body);
+  const core = new THREE.Mesh(new THREE.SphereGeometry(R * .42, 32, 20), new THREE.MeshStandardMaterial({ color: 0xb39cff, emissive: 0x6a4ad0, emissiveIntensity: .5, roughness: .5, fog: false }));
+  g.add(core);
+  const halo = glowSprite(0x9fd8ff, R * 4.2); halo.material = halo.material.clone(); halo.material.opacity = .45; halo.position.z = -R * .5; g.add(halo);
+  g.userData.body = body; return g;
+}
+function skyAndPlanet(scn, starSky) {
   const skyMat = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
     vertexShader: 'varying vec3 vp;void main(){vp=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -671,12 +714,22 @@ function skyAndPlanet(scn) {
       gl_FragColor=vec4(c,1.);}`
   });
   const sky = new THREE.Mesh(new THREE.SphereGeometry(600, 32, 16), skyMat); sky.renderOrder = -1; scn.add(sky);
-  const pc = document.createElement('canvas'); pc.width = 256; pc.height = 128; const g = pc.getContext('2d');
-  const cols = ['#e7b38f', '#c98a7a', '#f2d2b0', '#a8728a', '#d9a089', '#8f6a92'];
-  for (let y = 0; y < 128; y += 4) { g.fillStyle = cols[Math.floor(Math.abs(Math.sin(y * .21)) * cols.length) % cols.length]; g.fillRect(0, y, 256, 4 + Math.random() * 6); }
-  const pt = new THREE.CanvasTexture(pc); pt.colorSpace = THREE.SRGBColorSpace;
-  const planet = new THREE.Mesh(new THREE.SphereGeometry(70, 48, 32), new THREE.MeshBasicMaterial({ map: pt, fog: false }));
-  planet.position.set(-230, 150, -420); planet.rotation.z = .35; scn.add(planet);
+  if (starSky) {
+    // o planeta Cristaly visto de longe: uma estrela de cristal de 6 pontas
+    const planet = starPlanet(60);
+    planet.position.set(-200, 150, -400); planet.lookAt(0, 0, 0); scn.add(planet); scn.userData.star = planet;
+  } else {
+    // de dentro do planeta: as outras 5 pontas da estrela aparecem no horizonte como torres gigantes
+    const spireM = new THREE.MeshStandardMaterial({ color: 0x9fd8ff, emissive: 0x5070c0, emissiveIntensity: .55, roughness: .15, flatShading: true, fog: false, transparent: true, opacity: .92 });
+    for (let k = 0; k < 5; k++) {
+      const a = (k + 1) / 6 * Math.PI * 2 + 1.1, R = 430;
+      const m = new THREE.Mesh(octGeo, spireM); m.scale.set(55, 330, 55);
+      m.position.set(Math.cos(a) * R, -40, Math.sin(a) * R);
+      m.quaternion.setFromAxisAngle(new THREE.Vector3(-Math.sin(a), 0, Math.cos(a)), -.42);
+      scn.add(m);
+      const gl = glowSprite(0x7fb8ff, 260); gl.position.set(Math.cos(a) * (R + 40), 140, Math.sin(a) * (R + 40)); gl.material = gl.material.clone(); gl.material.opacity = .35; scn.add(gl);
+    }
+  }
   const moon = new THREE.Mesh(new THREE.SphereGeometry(12, 24, 16), new THREE.MeshBasicMaterial({ color: 0xbfe9ff, fog: false }));
   moon.position.set(160, 210, -380); scn.add(moon);
   return sky;
@@ -711,11 +764,17 @@ const floaters = [];
   }
   block(-3.8, 4.4, 3, .5, 1, stoneM, 1.6); block(3.8, -4.4, 3, .5, 1, stoneM, 1.6);
   block(4.4, 3.4, .5, 2.6, 1, stoneM, 1.6); block(-4.4, -3.4, .5, 2.6, 1, stoneM, 1.6);
-  // obelisco de cristal
-  const ob = new THREE.Mesh(octGeo, CRY[1]); ob.scale.set(.9, 4.2, .9); ob.position.set(0, 1.6 + 3.6, 0); scene.add(ob); ob.userData.spin = .3;
-  addCol(-.8, .8, -.8, .8, 1.6, 8);
-  const obl = new THREE.PointLight(0x6fe3ff, 30, 22); obl.position.set(0, 5, 0); scene.add(obl);
-  window.__ob = ob;
+  // o Cristal do Poder: estrela de 6 pontas flutuando sobre um pedestal
+  block(0, 0, 2.2, 2.2, .8, darkStoneM, 1.6);
+  const ob = new THREE.Group(); ob.position.set(0, 4.6, 0); scene.add(ob);
+  const powerM = new THREE.MeshStandardMaterial({ color: 0xffe6a0, emissive: 0xffb84a, emissiveIntensity: 1.1, roughness: .1, metalness: .2, flatShading: true });
+  ob.add(new THREE.Mesh(starGeo(1.5, .7, .45, .18), powerM));
+  ob.add(glowSprite(0xffc96b, 6));
+  addCol(-1.1, 1.1, -1.1, 1.1, 1.6, 6.5);
+  const obl = new THREE.PointLight(0xffc070, 40, 24); obl.position.set(0, 5, 0); scene.add(obl);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(11, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff5ad8, transparent: true, opacity: .22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+  dome.visible = false; scene.add(dome);
+  window.__ob = ob; window.__dome = dome;
   // arcos de ruina
   for (let k = 0; k < 4; k++) {
     const a = Math.PI / 4 + k * Math.PI / 2, cx = Math.cos(a) * 32, cz = Math.sin(a) * 32;
@@ -726,7 +785,7 @@ const floaters = [];
     block(cx, cz, alongX ? 6.7 : .1, alongX ? .1 : 6.7, .06, trimM, 5.6, false);
   }
   // cobertura espalhada
-  const placed = [[0, 0, 12], [0, 28, 5]];
+  const placed = [[0, 0, 12], [0, 28, 5], [0, 54, 10], [44, -12, 6], [20, -46, 6], [-42, -26, 6]];
   const arches = [[22.6, 22.6], [-22.6, 22.6], [22.6, -22.6], [-22.6, -22.6]];
   const free = (x, z, rr) => placed.every(([px, pz, pr]) => Math.hypot(x - px, z - pz) > pr + rr) && arches.every(([ax, az]) => Math.hypot(x - ax, z - az) > 5 + rr);
   let tries = 0, n = 0;
@@ -786,7 +845,7 @@ const floaters = [];
 })();
 
 // ================= cena do menu =================
-const menuSky = skyAndPlanet(menuScene);
+const menuSky = skyAndPlanet(menuScene, true);
 menuScene.add(new THREE.HemisphereLight(0xc8b0ff, 0x2a2040, 1.2));
 const mSun = new THREE.DirectionalLight(0xffe0c0, 2.6); mSun.position.set(6, 12, 8); mSun.castShadow = true;
 mSun.shadow.mapSize.set(1024, 1024); Object.assign(mSun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8 }); menuScene.add(mSun);
@@ -807,13 +866,13 @@ const rimL2 = new THREE.PointLight(0xff6fd8, 8, 20); rimL2.position.set(4, 2, -3
 }
 const SHOW = [
   { key: 'aegis', b: buildAegis(), h: 1.95, role: 'Supersoldado · você', name: 'AEGIS 09',
-    desc: 'Último soldado da Ordem Prisma. Armadura de combate com escudo de energia que recarrega sozinho, visor dourado em T e respiradores duplos no capacete.',
+    desc: 'Último soldado da Ordem Prisma, enviado a Cristaly — o planeta-estrela de seis pontas — para proteger o Cristal do Poder. Escudo que recarrega sozinho, visor dourado em T e respiradores duplos.',
     tip: 'Fique atrás da cobertura até o escudo voltar. Granada + soco resolvem quase tudo.' },
   { key: 'mitter', b: buildMitter(), h: 1.25, role: 'Infantaria · fraco', name: 'MITTER',
     desc: 'Pequenos, barulhentos e sempre em bando. Respiram gás de cristal por um tanque nas costas. Quando um Arconde cai, eles entram em pânico e saem correndo.',
     tip: 'Mire na cabeça ou no tanque de cristal das costas — estoura rapidinho.' },
   { key: 'arconde', b: buildArconde(false), h: 2.3, role: 'Comandante · perigoso', name: 'ARCONDES',
-    desc: 'Guerreiros altos com escudo de energia. Desviam quando você mira neles, jogam granadas de cristal e alguns atacam com lâmina de energia.',
+    desc: 'Líderes da invasão: querem o Cristal do Poder para dominar a galáxia. Guerreiros altos com escudo de energia. Desviam quando você mira neles, jogam granadas de cristal e alguns atacam com lâmina de energia.',
     tip: 'Derrube o escudo com a Lança Prisma e termine com um tiro de pistola na cabeça.' },
   { key: 'raptor', b: buildRaptor(), h: 1.85, role: 'Atirador · ágil', name: 'RAPTORS',
     desc: 'Caçadores de bico comprido e penas de espinho. Carregam um escudo de energia hexagonal no braço que bloqueia tiros pela frente.',
@@ -862,7 +921,38 @@ const TYPES = {
     gun: [.98, 1.57, 1.4], fire: { burst: 1, int: 0, cd: [3.2, 4.8], dmg: 42, speed: 20, spread: .012, color: 0xff8a1a, size: .35, splash: 4 },
     zones: [{ k: 'weak', c: [0, 1.95, -.74], r: .38, m: 4 }, { k: 'weak', c: [0, 1.35, .54], r: .24, m: 2.5 }, { k: 'armor', c: [0, 2.0, 0], r: .85, m: .12 }, { k: 'armor', c: [0, 2.72, .45], r: .3, m: .3 }, { k: 'leg', c: [-.52, .7, 0], r: .42, m: .35 }, { k: 'leg', c: [.52, .7, 0], r: .42, m: .35 }] },
 };
-const BUILD = { mitter: buildMitter, arconde: buildArconde, raptor: buildRaptor, colosso: buildColosso };
+TYPES.pilar = { name: 'Pilar de energia', hp: 260, shield: 0, static: true, speed: 0, r: 1.1, h: 5, dist: 0, eye: 3, turn: 0, score: 150, blood: 0xff5ad8,
+  zones: [{ k: 'weak', c: [0, 2.9, 0], r: .75, m: 1.5 }, { k: 'body', c: [0, 1.6, 0], r: 1.0, m: .6 }, { k: 'body', c: [0, .5, 0], r: 1.15, m: .4 }] };
+function buildPilar() {
+  const g = new THREE.Group(), P = {};
+  const A = mat(0x3a2a55, .7, .35), Au = mat(0xd8a640, .85, .25);
+  box(2.2, .5, 2.2, A, 0, .25, 0, g); box(1.4, .6, 1.4, Au, 0, .8, 0, g);
+  for (const [x, z] of [[-.8, -.8], [.8, -.8], [-.8, .8], [.8, .8]]) { const l = box(.25, 2.6, .25, A, x * .8, 2.1, z * .8, g); l.rotation.z = -x * .12; l.rotation.x = z * .12; }
+  const c = new THREE.Mesh(octGeo, crystalMat(0xff5ad8)); c.scale.set(.55, 1.4, .55); c.position.y = 2.9; g.add(c); P.core = c;
+  P.rings = [];
+  for (const y of [2.2, 3.6]) { const r = new THREE.Mesh(new THREE.TorusGeometry(1.05, .06, 6, 28), emat(0xff5ad8, 1.6)); r.position.y = y; r.rotation.x = Math.PI / 2; g.add(r); P.rings.push(r); }
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(.18, .18, 80, 8, 1, true), new THREE.MeshBasicMaterial({ color: 0xff5ad8, transparent: true, opacity: .35, blending: THREE.AdditiveBlending, depthWrite: false }));
+  beam.position.y = 44; g.add(beam);
+  { const gs = glowSprite(0xff5ad8, 4); gs.position.set(0, 2.9, 0); g.add(gs); }
+  return { g: shadow(g), P };
+}
+function buildShip() {
+  const g = new THREE.Group();
+  const H = mat(0x55687a, .6, .4), D = mat(0x26303a, .4, .6), glass = new THREE.MeshStandardMaterial({ color: 0xffb020, emissive: 0xff8a00, emissiveIntensity: .6, roughness: .1 });
+  box(3, 1.5, 7.5, H, 0, 0, 0, g);
+  const nose = box(2.4, 1.1, 2, H, 0, -.15, 4.5, g); nose.rotation.x = .25;
+  box(1.6, .5, 1.3, glass, 0, .55, 4.2, g);
+  box(8, .25, 2.2, D, 0, .3, -.6, g);
+  for (const s of [-1, 1]) {
+    cyl(.6, .7, 2.4, H, s * 4.1, 0, -.6, g);
+    const fl = glowSprite(0x6fd8ff, 3); fl.position.set(s * 4.1, -1.5, -.6); g.add(fl);
+    box(.2, 1.5, 1.8, H, s * 1, 1.2, -3.2, g).rotation.z = s * .3;
+  }
+  box(2.4, .12, 1.8, D, 0, -.8, -4.2, g);
+  box(3.05, .1, 7.55, emat(0x4fc8ff, 1.2), 0, -.3, 0, g);
+  return shadow(g);
+}
+const BUILD = { mitter: buildMitter, arconde: buildArconde, raptor: buildRaptor, colosso: buildColosso, pilar: buildPilar };
 const enemies = [], projs = [], nades = [], pickups = [], fxs = [], hits = [];
 let score = 0, kills = 0, lastKillT = -9, multi = 0;
 const W = { n: 0, queue: [], spawnT: 0, inter: 0, active: false };
@@ -1101,7 +1191,7 @@ function usePickup() {
 // ================= inimigos =================
 function spawnEnemy(type, x, z) {
   const T = TYPES[type];
-  const blade = type === 'arconde' && W.n >= 4 && Math.random() < .3;
+  const blade = type === 'arconde' && (W.n >= 4 || mode === 'campaign' && M.i >= 7) && Math.random() < .3;
   const b = BUILD[type](blade);
   b.g.rotation.order = 'YXZ';
   const e = {
@@ -1113,6 +1203,7 @@ function spawnEnemy(type, x, z) {
     rMax: 55 * DIFF.hp, rshield: 55 * DIFF.hp, rDown: 0, discFlash: 0, grow: 0,
   };
   e.mesh.position.copy(e.pos); e.mesh.rotation.y = e.yaw; e.mesh.scale.setScalar(.01);
+  if (T.static) { e.col = { minX: x - .9, maxX: x + .9, minZ: z - .9, maxZ: z + .9, minY: 0, maxY: 4.5 }; boxes.push(e.col); }
   scene.add(e.mesh); enemies.push(e); return e;
 }
 function damageEnemy(e, base, zone, opt = {}) {
@@ -1149,6 +1240,14 @@ function killEnemy(e, opt) {
     score += Math.round(pts * DIFF.score);
     feed(`${e.T.name} abatido  +${Math.round(pts * DIFF.score)}`);
     if (med.length) medal(med[med.length - 1]);
+  }
+  if (e.T.static) {
+    const i = boxes.indexOf(e.col); if (i >= 0) boxes.splice(i, 1);
+    explosionFx(_t.set(e.pos.x, 2.9, e.pos.z).clone(), 6, 0xff5ad8); S.boom(dP); shake(.5);
+    if (e.pk !== undefined) M.done.add(e.pk);
+    const left = 3 - M.done.size;
+    if (mode === 'campaign') say('LUMEN', left > 0 ? `Pilar destruído! Faltam ${left}.` : 'Último pilar no chão!');
+    return;
   }
   const r = Math.random();
   if (e.type === 'arconde' && !e.blade && r < .5) spawnPickup('prisma', e.pos);
@@ -1192,9 +1291,15 @@ function updateEnemy(e, dt) {
     if (e.dieT > 4.5) { scene.remove(e.mesh); e.gone = true; }
     return;
   }
+  if (T.static) {
+    for (const [i, r] of P.rings.entries()) r.rotation.z += dt * (i ? -1.5 : 1.2);
+    P.core.rotation.y += dt; P.core.position.y = 2.9 + Math.sin(gt * 2) * .1;
+    e.mesh.position.set(e.pos.x, 0, e.pos.z); return;
+  }
   const dx = pl.pos.x - e.pos.x, dz = pl.pos.z - e.pos.z, dist = Math.hypot(dx, dz) || .001, ux = dx / dist, uz = dz / dist;
   e.losT -= dt; if (e.losT <= 0) { e.losT = .2 + Math.random() * .15; e.los = pl.alive && losCheck(e); }
   if (e.los) e.seen.set(pl.pos.x, pl.pos.z);
+  if (!e.alert && (dist < 24 || e.los && dist < 36)) { e.alert = true; if (e.type === 'mitter') S.scream(dist); }
   // escudos
   if (e.maxShield > 0) {
     if (e.shieldDelay > 0) e.shieldDelay -= dt;
@@ -1222,6 +1327,13 @@ function updateEnemy(e, dt) {
     if (dist > want + 3) f = 1; else if (dist < want - 3) f = -.8;
     mx = ux * f - uz * e.strafe * .8; mz = uz * f + ux * e.strafe * .8;
   }
+  if (!e.alert) { mx = mz = 0; face = e.yaw + Math.sin(gt * .7 + e.walkT) * .02; }
+  // indo atras do Cristal do Poder
+  if (e.goal && e.fear <= 0 && e.alert) {
+    const gx = e.goal.x - e.pos.x, gz = e.goal.z - e.pos.z, gd = Math.hypot(gx, gz);
+    if (gd > 9.5 && (dist > 12 || !e.los)) { mx = gx / gd; mz = gz / gd; if (!e.los) face = Math.atan2(mx, mz); }
+    else if (gd <= 10.5) { mx = -gz / gd * e.strafe * .35; mz = gx / gd * e.strafe * .35; }
+  }
   const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
   if (e.dodge > 0) { e.dodge -= dt; mx = e.dodgeX; mz = e.dodgeZ; spd = 9; }
   if (e.attackT > 0 || e.charge > 0) spd *= .15;
@@ -1246,7 +1358,7 @@ function updateEnemy(e, dt) {
   e.mesh.rotation.y = e.yaw;
   const aimErr = Math.abs(Math.atan2(Math.sin(Math.atan2(dx, dz) - e.yaw), Math.cos(Math.atan2(dx, dz) - e.yaw)));
   // ataques
-  if (pl.alive && e.fear <= 0) {
+  if (pl.alive && e.fear <= 0 && e.alert && state === 'playing') {
     e.meleeCd -= dt; e.dodgeCd -= dt;
     if (e.type === 'colosso') {
       if (e.attackT > 0) {
@@ -1354,7 +1466,7 @@ function hurtPlayer(d, src, scale = true) {
 }
 function playerDie() {
   pl.alive = false; pl.hp = 0; pl.dieT = 0; S.die();
-  save.bestScore = Math.max(save.bestScore, score); persist();
+  if (mode === 'survival') { save.bestScore = Math.max(save.bestScore, score); persist(); }
   setTimeout(showOver, 2600);
 }
 function equip() { for (const k in VM) VM[k].visible = false; VM[pl.slots[pl.cur].id].visible = true; }
@@ -1535,6 +1647,243 @@ function updateViewmodel(dt) {
   else fist.visible = false;
 }
 
+// ================= campanha =================
+let mode = 'survival';
+const M = { i: 0, step: null, list: [], timer: 0, beacon: 100, spawnT: 0, done: new Set(), cp: null, pre: null, t0: 0, domeCol: null };
+const PYL = [[44, -12], [20, -46], [-42, -26]];
+const GUARDS = [[['arconde', 0, 4], ['mitter', 3, 2.5], ['mitter', -3, 2.5]], [['raptor', 3, 3], ['raptor', -3, 3], ['mitter', 0, 5]], [['arconde', 0, 4.5], ['raptor', 4, 1.5], ['mitter', -3.5, 3], ['mitter', -1, 5]]];
+const MISSION = [
+  { cut: 'intro' },
+  { chap: ['CAPÍTULO 1', 'A Queda'], kill: [['mitter', -4, 34], ['mitter', 2, 37], ['mitter', -1, 40]], calm: true, obj: 'Elimine a patrulha de Mitters',
+    say: [['LUMEN', 'Contatos à frente: Mitters. Eles fogem quando o líder cai.']] },
+  { goto: [22.6, 22.6], r: 5, obj: 'Avance até o arco leste', say: [['COMANDO', 'Boa, Nove. Os pilares de energia dos Arcondes ficam depois das ruínas.']] },
+  { kill: [['raptor', 31, 12], ['raptor', 36, 18], ['mitter', 27, 8], ['mitter', 33, 6]], obj: 'Limpe o caminho',
+    say: [['LUMEN', 'Raptors! O escudo deles bloqueia pela frente. Mire na cabeça ou nas pernas.']] },
+  { chap: ['CAPÍTULO 2', 'Os Pilares'], destroy: true, obj: 'Destrua os pilares de energia',
+    say: [['COMANDO', 'Três pilares alimentam o escudo em volta do Cristal do Poder. Derrube todos!'], ['LUMEN', 'Granadas funcionam bem nos pilares. O núcleo rosa é o ponto fraco.']] },
+  { cut: 'shield' },
+  { goto: [0, 0], r: 5, high: true, obj: 'Suba no templo até o Cristal do Poder' },
+  { chap: ['CAPÍTULO 3', 'O Cristal'], defend: 75, obj: 'Proteja o Cristal do Poder',
+    say: [['COMANDO', 'Eles querem o cristal a qualquer custo. Segura até a nave chegar!'], ['LUMEN', 'Se eles chegarem perto do templo, vão drenar o cristal. Não deixe!']] },
+  { cut: 'colossi' },
+  { chap: ['CAPÍTULO 4', 'Gigantes'], kill: [['colosso', -5, -46], ['colosso', 5, -46]], obj: 'Derrote os Colossos',
+    say: [['LUMEN', 'Eles viram devagar. Dê a volta e atire no núcleo laranja das costas.']] },
+  { goto: [0, 58], r: 6, obj: 'Vá para a zona de resgate', say: [['COMANDO', 'O cristal está seguro. A nave está descendo, corre!']] },
+  { cut: 'ending' },
+];
+const wpBeam = new THREE.Mesh(new THREE.CylinderGeometry(.6, .6, 60, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xffc96b, transparent: true, opacity: .25, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+wpBeam.visible = false; scene.add(wpBeam);
+function setDome(on) {
+  window.__dome.visible = on; window.__dome.material.opacity = .22;
+  if (on && !M.domeCol) { M.domeCol = { minX: -8.6, maxX: 8.6, minZ: -8.6, maxZ: 8.6, minY: 0, maxY: 12 }; boxes.push(M.domeCol); }
+  if (!on && M.domeCol) { const i = boxes.indexOf(M.domeCol); if (i >= 0) boxes.splice(i, 1); M.domeCol = null; }
+}
+function startCampaign() {
+  mode = 'campaign'; M.done.clear(); M.pre = null; M.t0 = performance.now();
+  startGame(0, true); setDome(true);
+  startStep(0);
+}
+function startStep(i) {
+  M.i = i; const s = MISSION[i]; M.step = s; M.list = []; wpBeam.visible = false;
+  if (!s) { showWin(); return; }
+  if (s.cut) { startCut(s.cut); return; }
+  M.cp = { i, x: pl.pos.x, y: pl.pos.y, z: pl.pos.z, yaw: pl.yaw };
+  if (s.chap) banner(s.chap[0], s.chap[1]);
+  (s.say || []).forEach(([w, t], k) => say(w, t, (s.chap ? 2.5 : .4) + k * 5));
+  if (s.kill) {
+    if (M.pre) { M.list = M.pre; M.pre = null; }
+    else {
+      if (!s.calm) { const cx = s.kill.reduce((a, k) => a + k[1], 0) / s.kill.length, cz = s.kill.reduce((a, k) => a + k[2], 0) / s.kill.length; portalFx(cx, cz, s.kill[0][0] === 'colosso' ? 0xff8a1a : 0xb18cff, s.kill[0][0] === 'colosso' ? 1.6 : 1); }
+      for (const [t, x, z] of s.kill) { const e = spawnEnemy(t, x, z); if (s.calm) { e.grow = 1; e.mesh.scale.setScalar(1); e.alert = false; e.yaw = e.mesh.rotation.y = Math.PI * Math.random() * 2; } M.list.push(e); }
+    }
+  }
+  if (s.destroy) PYL.forEach(([x, z], k) => {
+    if (M.done.has(k)) return;
+    const p = spawnEnemy('pilar', x, z); p.grow = 1; p.mesh.scale.setScalar(1); p.pk = k; M.list.push(p);
+    for (const [t, ox, oz] of GUARDS[k]) { const e = spawnEnemy(t, x + ox, z + oz); e.grow = 1; e.mesh.scale.setScalar(1); e.alert = false; e.yaw = e.mesh.rotation.y = Math.atan2(ox, oz); }
+  });
+  if (s.defend) { M.timer = s.defend; M.beacon = 100; M.spawnT = 3; }
+  if (s.goto) { wpBeam.position.set(s.goto[0], 30, s.goto[1]); wpBeam.visible = true; }
+}
+function nextStep() { startStep(M.i + 1); }
+function updateMission(dt) {
+  const s = M.step; if (!s || s.cut || !pl.alive) return;
+  if (s.goto) { if (Math.hypot(pl.pos.x - s.goto[0], pl.pos.z - s.goto[1]) < s.r && (!s.high || pl.pos.y > 1.4)) nextStep(); }
+  else if (s.kill) { if (M.list.every(e => !e.alive)) { S.medal(); nextStep(); } }
+  else if (s.destroy) { if (M.done.size >= 3) nextStep(); }
+  else if (s.defend) {
+    M.timer -= dt; M.spawnT -= dt;
+    const alive = enemies.filter(e => e.alive).length;
+    if (M.spawnT <= 0 && alive < 12 && M.timer > 8) {
+      M.spawnT = rand(7, 10);
+      const g = [['mitter', 'mitter', 'mitter'], ['arconde', 'mitter', 'mitter'], ['raptor', 'raptor', 'mitter'], ['arconde', 'raptor']][Math.floor(Math.random() * 4)];
+      const a = Math.random() * Math.PI * 2, x = Math.cos(a) * 55, z = Math.sin(a) * 55;
+      portalFx(x, z, 0xb18cff);
+      g.forEach((t, k) => setTimeout(() => { if (state !== 'playing' && state !== 'paused') return; const e = spawnEnemy(t, x + (k ? rand(-3, 3) : 0), z + (k ? rand(-3, 3) : 0)); e.goal = { x: 0, z: 0 }; }, 350 + k * 200));
+    }
+    let drain = 0;
+    for (const e of enemies) if (e.alive && !e.T.static && Math.hypot(e.pos.x, e.pos.z) < 11.5) drain++;
+    if (drain) { M.beacon -= drain * 2.2 * DIFF.dmg * dt; if (Math.random() < dt * 2) particles(_t.set(0, 4.6, 0), 0xff5ad8, 3, 3, .3, .5, 0); }
+    if (M.beacon <= 0) { M.beacon = 0; failMission('OS ARCONDES ROUBARAM O CRISTAL'); }
+    else if (M.timer <= 0) { say('COMANDO', 'Nave chegando! Espera... o que é isso nos sensores?'); nextStep(); }
+  }
+}
+function objTarget() {
+  const s = M.step; if (!s || mode !== 'campaign') return null;
+  if (s.goto) return _t.set(s.goto[0], 1.5, s.goto[1]);
+  if (s.defend) return _t.set(0, 4.6, 0);
+  let best = null, bd = 1e9;
+  for (const e of M.list) if (e.alive) { const d = e.pos.distanceTo(pl.pos); if (d < bd) { bd = d; best = e; } }
+  return best ? _t.set(best.pos.x, best.T.h + .4, best.pos.z) : null;
+}
+function failMission(why) {
+  if (!pl.alive) return;
+  pl.alive = false; pl.hp = 0; pl.dieT = 0; S.die(); M.failWhy = why;
+  setTimeout(showOver, 2600);
+}
+function retryCheckpoint() {
+  const cp = M.cp; clearWorld();
+  Object.assign(pl, { shield: 100, hp: 100, lastHit: -99, alive: true, zoom: false, trigger: false, switching: 0, meleeT: 0, dieT: 0, pitch: 0, yaw: cp.yaw, onGround: true });
+  pl.grenades = Math.max(pl.grenades, 2);
+  for (const w of pl.slots) { const D = WDEF[w.id]; if (D.type === 'mag') { w.mag = D.mag; w.reserve = Math.max(w.reserve, D.reserve * .6 | 0); } else w.battery = Math.max(w.battery, 60); w.reloading = 0; }
+  pl.pos.set(cp.x, cp.y, cp.z); pl.vel.set(0, 0, 0); pl.camY = cp.y + 1.65; M.failWhy = null;
+  state = 'playing'; show('hud', ...(isTouch ? ['touch'] : [])); lock();
+  startStep(cp.i);
+}
+function showWin() {
+  state = 'win'; save.campDone = true; save.campScore = Math.max(save.campScore || 0, score); persist();
+  const s = Math.round((performance.now() - M.t0) / 1000);
+  $('wScore').textContent = score.toLocaleString('pt-BR'); $('wKills').textContent = kills; $('wTime').textContent = `${Math.floor(s / 60)}min ${s % 60}s`;
+  show('win'); setMusic(.9); if (document.pointerLockElement) document.exitPointerLock();
+}
+
+// ---------- falas ----------
+const WHO = { COMANDO: '#ffc96b', LUMEN: '#7fe0ff', 'AEGIS 09': '#9cff9c', ARCONDE: '#ff5ad8' };
+const subQ = []; let subT = 0;
+function say(who, text, delay = 0) { if (delay > 0) setTimeout(() => subQ.push([who, text]), delay * 1000); else subQ.push([who, text]); }
+function updateSub(dt) {
+  const el = $('sub');
+  if (subT > 0) { subT -= dt; if (subT <= 0) el.classList.add('hide'); return; }
+  if (!subQ.length) return;
+  const [who, text] = subQ.shift();
+  el.innerHTML = `<b style="color:${WHO[who] || '#fff'}">${who}</b>${text}`; el.classList.remove('hide');
+  subT = clamp(text.length * .065, 2.8, 6.5); tn(1200, 1200, .04, 'square', .04); tn(900, 900, .04, 'square', .03, .06);
+}
+
+// ---------- cutscenes ----------
+const spaceScene = new THREE.Scene();
+spaceScene.add(new THREE.AmbientLight(0x6a6aa0, .9));
+{ const l = new THREE.DirectionalLight(0xfff0d0, 3); l.position.set(100, 60, 120); spaceScene.add(l); }
+{
+  const n = 2500, p = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { const v = new THREE.Vector3().randomDirection().multiplyScalar(500 + Math.random() * 200); p.set([v.x, v.y, v.z], i * 3); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  spaceScene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, sizeAttenuation: false })));
+}
+const spacePlanet = starPlanet(55); spaceScene.add(spacePlanet);
+const spaceShip = buildShip(); spaceShip.scale.setScalar(.6); spaceScene.add(spaceShip);
+const cutShip = buildShip(); cutShip.visible = false; scene.add(cutShip);
+const cutAegis = buildAegis(); cutAegis.g.visible = false; scene.add(cutAegis.g);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+const seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
+function camAt(p, l) { camera.position.copy(p); camera.lookAt(l); }
+let cut = null;
+const CUTS = {
+  intro: {
+    dur: 22,
+    lines: [[.3, 'COMANDO', 'Aquele é Cristaly: o planeta-estrela de seis pontas.'], [3.6, 'COMANDO', 'No coração dele está o Cristal do Poder. E os Arcondes vieram roubá-lo.'],
+      [7, 'LUMEN', 'Entrando na atmosfera. Armadura on-line, escudo a 100%.'], [10.3, 'COMANDO', 'Aegis 09, retome o templo e proteja o cristal. Você é tudo o que temos.'],
+      [15.6, 'AEGIS 09', 'Entendido. Vou abrir caminho.']],
+    update(t) {
+      if (t < 6.5) {
+        cut.space = true; const k = ease(t / 6.5);
+        spacePlanet.rotation.z = t * .05; spacePlanet.rotation.y = .3 + t * .02;
+        spaceShip.position.lerpVectors(V(-30, 18, 210), V(0, 4, 80), k); spaceShip.lookAt(0, 0, 0);
+        camAt(V(25, 14, 240).lerp(V(14, 8, 150), k), V(0, 0, 0).lerp(spaceShip.position, .4));
+        return;
+      }
+      cut.space = false; cutShip.visible = true;
+      const hover = V(0, 6.5, 62);
+      if (t < 12) { const k = ease(seg(t, 6.5, 11.5)); cutShip.position.lerpVectors(V(-80, 45, 140), hover, k); cutShip.lookAt(hover.x, hover.y, hover.z - 40); cutShip.rotation.z = (1 - k) * .3; camAt(V(6, 8, 36), cutShip.position); }
+      else if (t < 15.5) {
+        cutShip.position.copy(hover); cutShip.position.y += Math.sin(t * 2) * .1;
+        const k = seg(t, 12.4, 13.6); cutAegis.g.visible = t > 12.4; cutAegis.g.rotation.y = Math.PI;
+        cutAegis.g.position.set(0, 5.6 * (1 - k) + Math.sin(k * Math.PI) * 1.2, 62 - 4 * k);
+        cutAegis.P.legL.rotation.x = k < 1 ? -.6 : 0; cutAegis.P.legR.rotation.x = k < 1 ? .4 : 0;
+        if (k >= 1 && !cut.land) { cut.land = true; particles(V(0, .1, 58), 0xbfa8ff, 20, 4, .4, .6); shake(.3); S.melee(); }
+        camAt(V(5, 2, 51), V(0, 1.3, 58).lerp(cutAegis.g.position, .5));
+      } else {
+        const k = ease(seg(t, 15.5, 19)); cutShip.position.lerpVectors(hover, V(50, 50, 150), k); cutShip.rotation.x = -k * .3;
+        cutAegis.g.position.set(0, 0, 58);
+        const k2 = ease(seg(t, 18.5, 21.5));
+        camAt(V(0, 2.9, 64).lerp(V(0, 1.65, 58), k2), V(0, 2, 40).lerp(V(0, 1.65, 40), k2));
+        cutAegis.g.visible = k2 < .75;
+      }
+    },
+    end() { pl.pos.set(0, 0, 58); pl.yaw = 0; pl.pitch = 0; pl.camY = 1.65; cutShip.visible = false; },
+  },
+  shield: {
+    dur: 9,
+    lines: [[.3, 'LUMEN', 'Último pilar caiu. O escudo do templo está desligando!'], [4.6, 'COMANDO', 'Suba lá e fique de guarda junto ao Cristal do Poder.']],
+    update(t) {
+      const a = .4 + t * .12; camAt(V(Math.sin(a) * 24, 9 - t * .3, Math.cos(a) * 24), V(0, 3.5, 0));
+      if (t > 2) { window.__dome.material.opacity = Math.max(0, .22 * (1 - (t - 2) / 2)) * (Math.random() < .3 ? .3 : 1); }
+      if (t > 4) setDome(false);
+    },
+    end() { setDome(false); },
+  },
+  colossi: {
+    dur: 9,
+    lines: [[.3, 'LUMEN', 'Assinatura gigante chegando pelo norte... são dois.'], [4.4, 'COMANDO', 'Colossos! A frente deles é blindada. Mire no núcleo das costas!']],
+    start() { portalFx(0, -50, 0xff8a1a, 1.8); M.pre = [spawnEnemy('colosso', -5, -48), spawnEnemy('colosso', 5, -48)]; setTimeout(() => S.roar(10), 2500); },
+    update(t) { const k = ease(t / 9); camAt(V(-6, 1.2, -32).lerp(V(-10, 3, -28), k), V(0, 2.6, -46)); },
+  },
+  ending: {
+    dur: 13,
+    lines: [[.3, 'COMANDO', 'Nave na zona de resgate. Embarque, Nove!'], [5.4, 'AEGIS 09', 'O Cristal do Poder continua em Cristaly. Por enquanto.'], [9, 'COMANDO', 'Missão cumprida, Aegis 09. Bem-vindo a bordo.']],
+    start() { cutAegis.g.position.set(pl.pos.x, 0, pl.pos.z); cutAegis.g.visible = true; cutShip.visible = true; },
+    update(t) {
+      const land = V(0, 2.2, 62);
+      const k = ease(seg(t, 0, 5)); cutShip.position.lerpVectors(V(-60, 40, 120), land, k); cutShip.lookAt(0, 2.2, 22); cutShip.rotation.z = (1 - k) * .3;
+      const a = cutAegis.g.position;
+      if (t > 5 && t < 7.5) { a.lerp(V(0, a.y, 58.5), dt_ * 2.5); cutAegis.g.rotation.y = Math.atan2(-a.x, 58.5 - a.z + .001); const s = Math.sin(t * 9) * .5; cutAegis.P.legL.rotation.x = s; cutAegis.P.legR.rotation.x = -s; }
+      if (t > 7.5) cutAegis.g.visible = false;
+      if (t > 8) { const k2 = ease(seg(t, 8, 13)); cutShip.position.lerpVectors(land, V(30, 90, 220), k2); cutShip.rotation.x = -k2 * .4; }
+      camAt(V(16, 3, 44), t < 8 ? V(0, 1.5, 58).lerp(cutShip.position, .5) : cutShip.position);
+    },
+    end() { cutShip.visible = false; cutAegis.g.visible = false; },
+  },
+};
+let dt_ = .016;
+function startCut(name) {
+  const d = CUTS[name]; cut = { name, def: d, t: 0, said: 0, space: false };
+  state = 'cutscene'; pl.trigger = false; touch.fire = false; pl.zoom = false;
+  for (const p of projs) scene.remove(p.g); projs.length = 0;
+  for (const n of nades) scene.remove(n.g); nades.length = 0;
+  subQ.length = 0; subT = 0; $('sub').classList.add('hide');
+  show(); $('lb').classList.remove('hide'); $('skip').classList.remove('hide');
+  camera.fov = 55; camera.updateProjectionMatrix();
+  d.start && d.start();
+}
+function updateCut(dt) {
+  cut.t += dt; const d = cut.def;
+  while (cut.said < d.lines.length && d.lines[cut.said][0] <= cut.t) { const [, w, tx] = d.lines[cut.said++]; subQ.length = 0; subT = 0; say(w, tx); }
+  d.update(cut.t);
+  if (cut.t >= d.dur) endCut();
+}
+function endCut() {
+  if (!cut) return;
+  const d = cut.def; d.update(d.dur); d.end && d.end(); cut = null;
+  cutAegis.g.visible = false;
+  subQ.length = 0; subT = 0; $('sub').classList.add('hide');
+  $('lb').classList.add('hide'); $('skip').classList.add('hide');
+  camera.fov = 75; camera.updateProjectionMatrix();
+  state = 'playing'; show('hud', ...(isTouch ? ['touch'] : [])); lock();
+  nextStep();
+}
+$('skip').onclick = () => endCut();
+
 // ================= HUD =================
 const el = {}; ['shieldFill', 'shieldWrap', 'hpFill', 'wname', 'ammo', 'heat', 'heatFill', 'nades', 'waveT', 'scoreT', 'leftT', 'cross', 'hitm', 'feed', 'medal', 'banner', 'prompt', 'dmgVig', 'lowVig', 'scope', 'radar', 'ind'].forEach(k => el[k] = $(k));
 const setT = (e, v) => { if (e._v !== v) { e._v = v; e.innerHTML = v; } };
@@ -1555,10 +1904,30 @@ function updateHUD(dt) {
   if (D.type === 'mag') { setT(el.ammo, w.reloading > 0 ? '<span style="font-size:20px">RECARREGANDO</span>' : `${w.mag}<small>/ ${w.reserve}</small>`); el.heat.classList.add('hide'); }
   else { setT(el.ammo, w.overheat > 0 ? '<span style="font-size:20px;color:#ff6060">SUPERAQUECEU</span>' : `${Math.ceil(w.battery)}<small>% bateria</small>`); el.heat.classList.remove('hide'); el.heatFill.style.width = w.heat + '%'; }
   setT(el.nades, '◆'.repeat(pl.grenades) + '<span style="opacity:.3">' + '◆'.repeat(4 - pl.grenades) + '</span>');
-  setT(el.waveT, `ONDA ${W.n}`);
+  if (mode === 'campaign') {
+    const ch = MISSION.slice(0, M.i + 1).reverse().find(s => s.chap);
+    setT(el.waveT, ch ? ch.chap[1].toUpperCase() : 'CAMPANHA');
+    const s = M.step || {};
+    let o = s.obj || '';
+    if (s.destroy) o += ` (${M.done.size}/3)`;
+    if (s.kill && !s.calm) o += ` (${M.list.filter(e => !e.alive).length}/${M.list.length})`;
+    setT($('obj'), o ? '◆ ' + o : '');
+    $('beacon').classList.toggle('hide', !s.defend);
+    if (s.defend) { $('bFill').style.width = Math.max(0, M.beacon) + '%'; setT($('bTime'), `${Math.floor(Math.max(0, M.timer) / 60)}:${String(Math.ceil(Math.max(0, M.timer)) % 60).padStart(2, '0')}`); }
+    const tg = objTarget(), wp = $('wp');
+    if (tg && pl.alive) {
+      const d = Math.round(Math.hypot(tg.x - pl.pos.x, tg.z - pl.pos.z));
+      const v = tg.clone().project(camera); let x = v.x, y = v.y;
+      if (v.z > 1) { x = -x; y = -1; }
+      x = clamp(x, -.92, .92); y = clamp(y, -.85, .8);
+      wp.style.left = ((x * .5 + .5) * innerWidth) + 'px'; wp.style.top = ((-y * .5 + .5) * innerHeight) + 'px';
+      setT(wp, d + 'm'); wp.classList.remove('hide');
+    } else wp.classList.add('hide');
+  } else { setT($('obj'), ''); $('beacon').classList.add('hide'); $('wp').classList.add('hide'); }
+  if (mode !== 'campaign') setT(el.waveT, `ONDA ${W.n}`);
   setT(el.scoreT, score.toLocaleString('pt-BR'));
   const left = enemies.filter(e => e.alive).length + W.queue.reduce((a, g) => a + g.length, 0);
-  setT(el.leftT, W.active ? `INIMIGOS: ${left}` : W.inter > 0 ? `PRÓXIMA ONDA EM ${Math.ceil(W.inter)}` : '');
+  setT(el.leftT, mode === 'campaign' ? '' : W.active ? `INIMIGOS: ${left}` : W.inter > 0 ? `PRÓXIMA ONDA EM ${Math.ceil(W.inter)}` : '');
   // mira vermelha
   camera.getWorldDirection(_f);
   const tW = rayWorld(camera.position, _f, 80); let onE = false;
@@ -1589,7 +1958,8 @@ function drawRadar() {
     c.beginPath(); c.arc(sd * sc, -ah * sc, s, 0, 7); c.fillStyle = col; c.fill();
   };
   for (const k of pickups) if (WDEF[k.type]) dot(k.g.position.x, k.g.position.z, 'rgba(208,112,255,.8)', 3);
-  for (const e of enemies) if (e.alive) dot(e.pos.x, e.pos.z, e.moveSpeed > .4 || e.burst > 0 ? '#ff4d5e' : 'rgba(255,77,94,.5)', e.type === 'colosso' ? 7 : e.type === 'arconde' ? 5 : 4);
+  for (const e of enemies) if (e.alive && e.T.static) dot(e.pos.x, e.pos.z, '#ff5ad8', 7);
+  for (const e of enemies) if (e.alive && !e.T.static) dot(e.pos.x, e.pos.z, e.moveSpeed > .4 || e.burst > 0 ? '#ff4d5e' : 'rgba(255,77,94,.5)', e.type === 'colosso' ? 7 : e.type === 'arconde' ? 5 : 4);
   c.beginPath(); c.moveTo(0, -7); c.lineTo(5, 5); c.lineTo(-5, 5); c.closePath(); c.fillStyle = '#ffc96b'; c.fill();
   c.restore(); c.fillStyle = 'rgba(127,224,255,.7)'; c.font = '11px Orbitron,sans-serif'; c.fillText(range + 'm', 140, 176);
 }
@@ -1610,6 +1980,7 @@ const touch = { mx: 0, my: 0, fire: false, sprint: false, stickId: null, lookId:
 const playing = () => state === 'playing' && pl.alive;
 addEventListener('keydown', e => {
   keys[e.code] = true;
+  if (state === 'cutscene' && ['Space', 'Enter', 'Escape'].includes(e.code)) { endCut(); return; }
   if (state !== 'playing') return;
   if (e.code === 'Space') { pl.jumpQ = true; e.preventDefault(); }
   if (!pl.alive) return;
@@ -1684,17 +2055,19 @@ tbtn('tUse', () => playing() && usePickup());
 tbtn('tPause', () => pause());
 
 // ================= fluxo de telas =================
-const panels = ['menu', 'bestiary', 'help', 'cfg', 'pause', 'over', 'hud', 'touch'];
+const panels = ['menu', 'bestiary', 'help', 'cfg', 'pause', 'over', 'hud', 'touch', 'win', 'lb', 'skip'];
 function show(...ids) { for (const p of panels) $(p).classList.toggle('hide', !ids.includes(p)); }
 function refreshMenu() {
   $('diffs').innerHTML = DIFFS.map((d, i) => `<button data-d="${i}" class="${i === save.diff ? 'on' : ''}">${d.n}</button>`).join('');
+  $('bCamp').textContent = save.campDone ? 'CAMPANHA ✓' : 'CAMPANHA';
   $('rec').innerHTML = save.best ? `Recorde: <b>onda ${save.best}</b> · <b>${save.bestScore.toLocaleString('pt-BR')}</b> pontos` : 'Sobreviva o máximo de ondas que conseguir!';
   $('quals').innerHTML = ['Leve', 'Bonito'].map((n, i) => `<button data-q="${i}" class="${i === save.quality ? 'on' : ''}">${n}</button>`).join('');
 }
 $('diffs').addEventListener('click', e => { const d = e.target.dataset.d; if (d === undefined) return; save.diff = +d; DIFF = DIFFS[save.diff]; persist(); refreshMenu(); });
 $('quals').addEventListener('click', e => { const q = e.target.dataset.q; if (q === undefined) return; save.quality = +q; persist(); applyQuality(); refreshMenu(); });
 function toMenu() {
-  state = 'menu'; clearWorld(); showIdx = 0; setShow(0); show('menu'); refreshMenu(); setMusic(.9);
+  state = 'menu'; mode = 'survival'; cut = null; M.step = null; setDome(false); subQ.length = 0; subT = 0; $('sub').classList.add('hide'); cutShip.visible = false; cutAegis.g.visible = false; wpBeam.visible = false;
+  clearWorld(); showIdx = 0; setShow(0); show('menu'); refreshMenu(); setMusic(.9);
   if (document.pointerLockElement) document.exitPointerLock();
 }
 function setShow(i) {
@@ -1703,7 +2076,9 @@ function setShow(i) {
   const s = SHOW[showIdx];
   $('bName').textContent = s.name; $('bRole').textContent = s.role; $('bDesc').textContent = s.desc; $('bTip').textContent = '💡 ' + s.tip;
 }
-$('bPlay').onclick = () => { initAudio(); startGame(1, true); };
+$('bPlay').onclick = () => { initAudio(); mode = 'survival'; setDome(false); startGame(1, true); };
+$('bCamp').onclick = () => { initAudio(); startCampaign(); };
+$('bWinMenu').onclick = toMenu;
 $('bBest').onclick = () => { initAudio(); state = 'bestiary'; setShow(1); show('bestiary'); };
 $('bPrev').onclick = () => setShow(showIdx - 1);
 $('bNext').onclick = () => setShow(showIdx + 1);
@@ -1715,7 +2090,7 @@ $('vol').oninput = e => { save.vol = +e.target.value; if (master) master.gain.va
 $('bReset').onclick = () => { if (confirm('Apagar o recorde?')) { save.best = 0; save.bestScore = 0; persist(); refreshMenu(); } };
 $('bResume').onclick = () => { initAudio(); state = 'playing'; show('hud', ...(isTouch ? ['touch'] : [])); lock(); last = performance.now(); };
 $('bQuit').onclick = toMenu;
-$('bRetry').onclick = () => { initAudio(); startGame(retryWave, false); };
+$('bRetry').onclick = () => { initAudio(); if (mode === 'campaign') retryCheckpoint(); else startGame(retryWave, false); };
 $('bMenu').onclick = toMenu;
 let retryWave = 1;
 function pause() {
@@ -1726,14 +2101,18 @@ function pause() {
 function showOver() {
   if (state !== 'playing' && state !== 'paused') return;
   state = 'over'; retryWave = Math.max(1, W.n);
+  const camp = mode === 'campaign';
+  $('oTitle').textContent = camp && M.failWhy ? M.failWhy : 'AEGIS 09 CAIU';
+  $('oWave').parentNode.style.display = camp ? 'none' : '';
   $('oWave').textContent = W.n; $('oScore').textContent = score.toLocaleString('pt-BR'); $('oKills').textContent = kills;
   $('oRec').innerHTML = `Recorde: onda <b>${save.best}</b> · <b>${save.bestScore.toLocaleString('pt-BR')}</b> pts`;
-  $('bRetry').textContent = `TENTAR A ONDA ${retryWave} DE NOVO`;
+  $('bRetry').textContent = camp ? 'VOLTAR AO CHECKPOINT' : `TENTAR A ONDA ${retryWave} DE NOVO`;
+  if (camp) $('oRec').innerHTML = '';
   show('over', 'hud');
   if (document.pointerLockElement) document.exitPointerLock();
 }
 function clearWorld() {
-  for (const e of enemies) scene.remove(e.mesh); enemies.length = 0;
+  for (const e of enemies) { scene.remove(e.mesh); if (e.col) { const i = boxes.indexOf(e.col); if (i >= 0) boxes.splice(i, 1); } } enemies.length = 0;
   for (const p of projs) scene.remove(p.g); projs.length = 0;
   for (const n of nades) scene.remove(n.g); nades.length = 0;
   for (const k of pickups) scene.remove(k.g); pickups.length = 0;
@@ -1744,7 +2123,7 @@ function clearWorld() {
 function startGame(wave, fresh) {
   clearWorld();
   Object.assign(pl, { shield: 100, hp: 100, lastHit: -99, alive: true, grenades: 2, zoom: false, trigger: false, cur: 0, switching: 0, meleeT: 0, bloom: 0, recoil: 0, dieT: 0, yaw: 0, pitch: 0, camY: 1.65, onGround: true });
-  pl.pos.set(0, 0, 28); pl.vel.set(0, 0, 0);
+  pl.pos.set(0, 0, mode === 'campaign' ? 58 : 28); pl.vel.set(0, 0, 0);
   pl.slots = [makeWeapon('rifle'), makeWeapon('pistol')]; equip();
   if (fresh || wave === 1) { score = 0; kills = 0; }
   else { score = 0; kills = 0; pl.grenades = 3; }
@@ -1753,7 +2132,7 @@ function startGame(wave, fresh) {
   state = 'playing'; show('hud', ...(isTouch ? ['touch'] : []));
   camera.fov = 75; camera.updateProjectionMatrix();
   lock(); setMusic(.28);
-  startWave(wave);
+  if (wave > 0) startWave(wave);
 }
 
 // ================= loop =================
@@ -1786,9 +2165,15 @@ function frame(now) {
     if (pl.alive) updateWeapons(dt);
     for (const e of enemies) updateEnemy(e, dt);
     for (let i = enemies.length - 1; i >= 0; i--) if (enemies[i].gone) enemies.splice(i, 1);
-    updateProjs(dt); updateNades(dt); updatePickups(dt); updateFx(dt); updateWaves(dt);
+    updateProjs(dt); updateNades(dt); updatePickups(dt); updateFx(dt);
+    if (mode === 'campaign') updateMission(dt); else updateWaves(dt);
     updateViewmodel(dt); updateHUD(dt);
+  } else if (state === 'cutscene' && cut) {
+    gt += dt; dt_ = dt;
+    for (const e of enemies) updateEnemy(e, dt);
+    updateFx(dt); updateCut(dt);
   }
+  updateSub(dt);
   sky.position.copy(camera.position);
   sun.position.set(pl.pos.x + 40, 70, pl.pos.z + 25); sun.target.position.set(pl.pos.x, 0, pl.pos.z);
   renderer.clear();
@@ -1805,10 +2190,12 @@ function frame(now) {
     if (s.b.P.legL) { s.b.P.legL.rotation.x = 0; s.b.P.legR.rotation.x = 0; }
     s.b.g.position.y = .35 + Math.sin(mt * 1.6) * .01;
     menuSky.position.copy(menuCam.position);
+    if (menuScene.userData.star) menuScene.userData.star.userData.body.rotation.z += dt * .04;
     renderer.render(menuScene, menuCam);
   } else {
-    renderer.render(scene, camera);
-    if (state !== 'over') { renderer.clearDepth(); renderer.render(vmScene, camera); }
+    if (state === 'cutscene' && cut && cut.space) renderer.render(spaceScene, camera);
+    else renderer.render(scene, camera);
+    if (state !== 'over' && state !== 'cutscene' && state !== 'win') { renderer.clearDepth(); renderer.render(vmScene, camera); }
   }
 }
 addEventListener('resize', () => {
@@ -1823,7 +2210,7 @@ renderer.compile(scene, camera); renderer.compile(menuScene, menuCam);
 requestAnimationFrame(t => { last = t; frame(t); });
 setTimeout(() => { $('loading').classList.add('hide'); toMenu(); }, 300);
 addEventListener('pointerdown', initAudio, { once: true });
-window.__cristaly = { pl, enemies, W, startGame, spawnEnemy, shoot: id => shoot(WDEF[id]), rayEnemy, camera, explode, get score() { return score; }, get state() { return state; } };
+window.__cristaly = { pl, enemies, W, startGame, spawnEnemy, shoot: id => shoot(WDEF[id]), rayEnemy, camera, explode, M, startCampaign, startStep, endCut, get cut() { return cut; }, get score() { return score; }, get state() { return state; } };
 </script>
 </body>
 </html>
